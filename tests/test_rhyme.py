@@ -132,3 +132,9 @@ def test_report_compares_against_the_usual_shorts_of_the_same_days():
     assert "usual: 1 Shorts" in lines[2]
     assert st.rhyme_lines([_row("a", "2026-11-25T10:00")]) == []
     assert any("Space rhymes" in ln for ln in st.report_lines(rows, NOV26.date(), NOV26.date()))
+
+
+def test_six_hook_two_calm_keeps_the_test_slots_calm():
+    s = _cfg().shorts
+    assert [n for n in range(8) if is_hook(s, n)] == [1, 2, 3, 5, 6, 7]
+    assert not any(is_hook(s, n) for n in range(64) if n % 16 in (0, 4, 8, 12))

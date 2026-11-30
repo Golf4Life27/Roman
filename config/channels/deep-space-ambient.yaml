@@ -327,6 +327,11 @@ shorts:
   # both styles, inside noise, and round 1 was a draw, so neither style wins
   # and they keep alternating. hook_slots (settings) can split 6 and 2 if a
   # later test names a winner.
+  # Nov 30 call (tests.md): hook won on subscribers. Nov 14-19 hook 7 vs calm 1,
+  # Nov 23-30 hook 3 vs calm 0: 10 vs 1 over two separate weeks, the 10-sub
+  # bar met. 6 hook and 2 calm in every 8 from Nov 30. Slots 0 and 4 (n % 8)
+  # stay calm: the reach, rhyme and scale tests use them.
+  hook_slots: [1, 2, 3, 5, 6, 7]
   # Nov 16 call (tests.md): galaxies won the subject test, 0.36 subscribers
   # per Short (13 from 36) against nebulae 0.12 and clusters 0.22, so a
   # galaxy image gets a lift when a Short picks its picture.
