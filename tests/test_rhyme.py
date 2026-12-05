@@ -138,3 +138,32 @@ def test_six_hook_two_calm_keeps_the_test_slots_calm():
     s = _cfg().shorts
     assert [n for n in range(8) if is_hook(s, n)] == [1, 2, 3, 5, 6, 7]
     assert not any(is_hook(s, n) for n in range(64) if n % 16 in (0, 4, 8, 12))
+
+
+class _Videos:
+    def __init__(self, items):
+        self._items = items
+
+    def list(self, **kw):
+        ids = kw["id"].split(",")
+        items = [i for i in self._items if i["id"] in ids]
+        return type("R", (), {"execute": lambda self_: {"items": items}})()
+
+
+class _YT:
+    def __init__(self, items):
+        self._v = _Videos(items)
+
+    def videos(self):
+        return self._v
+
+
+def test_status_lines_show_why_a_short_has_no_views():
+    yt = _YT([{"id": "abc", "snippet": {"title": "Hello, Moon!", "publishedAt": "2026-11-27T22:40:00Z"},
+               "status": {"uploadStatus": "processed", "privacyStatus": "public", "madeForKids": True,
+                          "selfDeclaredMadeForKids": True},
+               "statistics": {"viewCount": "0"}, "contentDetails": {"duration": "PT12S"}}])
+    lines = st.status_lines(yt, ["abc", "gone"])
+    assert "upload processed, privacy public, made for kids True" in lines[1] and "views 0" in lines[1]
+    assert "not returned" in lines[2]
+    assert st.status_lines(yt, []) == []
