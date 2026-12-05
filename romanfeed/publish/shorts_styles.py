@@ -346,6 +346,33 @@ def rhyme_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("usual", usual)]
 
 
+def status_lines(yt, ids: list[str]) -> list[str]:
+    """Upload, privacy and made-for-kids state of the given videos, read live:
+    what to look at when a Short shows no views."""
+    ids = [i.strip() for i in ids if i.strip()]
+    if not ids:
+        return []
+    out = ["Video status (live):"]
+    found: dict[str, dict] = {}
+    for i in range(0, len(ids), 50):
+        for item in yt.videos().list(part="snippet,status,statistics,contentDetails",
+                                     id=",".join(ids[i:i + 50])).execute().get("items") or []:
+            found[item["id"]] = item
+    for vid in ids:
+        item = found.get(vid)
+        if item is None:
+            out.append(f"  {vid}: not returned (deleted, private to another account, or wrong id)")
+            continue
+        st, sn, stt = item.get("status") or {}, item.get("snippet") or {}, item.get("statistics") or {}
+        reason = st.get("rejectionReason") or st.get("failureReason") or "-"
+        out.append(f"  {vid}: upload {st.get('uploadStatus', '?')}, privacy {st.get('privacyStatus', '?')}, "
+                   f"made for kids {st.get('madeForKids', '?')} (self {st.get('selfDeclaredMadeForKids', '?')}), "
+                   f"embeddable {st.get('embeddable', '?')}, reason {reason}, views {stt.get('viewCount', '?')}, "
+                   f"length {(item.get('contentDetails') or {}).get('duration', '?')}, "
+                   f"published {sn.get('publishedAt', '?')}, {sn.get('title', '')[:60]}")
+    return out
+
+
 def _mmss(s: float) -> str:
     return f"{int(s) // 60}:{int(s) % 60:02d}"
 

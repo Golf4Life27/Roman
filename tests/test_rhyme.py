@@ -146,3 +146,30 @@ def test_fly_into_comes_back_dec_6_to_19():
     assert fly_into.in_window(s, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
     assert not fly_into.in_window(s, datetime(2026, 12, 3, 18, tzinfo=timezone.utc))
     assert not fly_into.in_window(s, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
+class _Videos:
+    def __init__(self, items):
+        self._items = items
+
+    def list(self, **kw):
+        ids = kw["id"].split(",")
+        items = [i for i in self._items if i["id"] in ids]
+        return type("R", (), {"execute": lambda self_: {"items": items}})()
+
+
+class _YT:
+    def __init__(self, items):
+        self._v = _Videos(items)
+
+    def videos(self):
+        return self._v
+
+
+def test_status_lines_show_why_a_short_has_no_views():
+    yt = _YT([{"id": "abc", "snippet": {"title": "Hello, Moon!", "publishedAt": "2026-11-27T22:40:00Z"},
+               "status": {"uploadStatus": "processed", "privacyStatus": "public", "madeForKids": True,
+                          "selfDeclaredMadeForKids": True},
+               "statistics": {"viewCount": "0"}, "contentDetails": {"duration": "PT12S"}}])
+    lines = st.status_lines(yt, ["abc", "gone"])
+    assert "upload processed, privacy public, made for kids True" in lines[1] and "views 0" in lines[1]
+    assert "not returned" in lines[2]
+    assert st.status_lines(yt, []) == []
