@@ -278,9 +278,14 @@ def _cmd_shorts_styles(args) -> int:
     cfg = load_config(args.config)
     today = date.today()
     since = date.fromisoformat(args.since) if args.since else today - timedelta(days=7)
+    yt = client()
     with Ledger(Path(args.data_dir) / "state.db") as ledger:
-        rows = ss.collect(client(), analytics_client(), ledger, cfg.channel.slug, since, today)
+        rows = ss.collect(yt, analytics_client(), ledger, cfg.channel.slug, since, today)
     print("\n".join(ss.report_lines(rows, since, today)))
+    probe = [v for v in (args.probe or "").split(",") if v.strip()]
+    probe += [r.video_id for r in rows if r.rhyme and r.video_id not in probe]
+    if probe:
+        print("\n".join(ss.status_lines(yt, probe)))
     return 0
 
 
@@ -702,6 +707,7 @@ def main(argv: list[str] | None = None) -> int:
     ss = sub.add_parser("shorts-styles", help="hook-style against calm Shorts: views, view length, subscribers")
     ss.add_argument("--config", default="config/channels/deep-space-ambient.yaml")
     ss.add_argument("--since", help="first day to count, YYYY-MM-DD (default: 7 days ago)")
+    ss.add_argument("--probe", default="", help="comma-separated video ids: print their upload, privacy and kids state")
     ss.set_defaults(fn=_cmd_shorts_styles)
 
     st = sub.add_parser("stats", help="weekly subscriber / watch-hour report against the YPP goal")
