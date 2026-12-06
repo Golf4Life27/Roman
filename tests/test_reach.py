@@ -9,7 +9,7 @@ from romanfeed import fly_into, reach, scale, sky_events
 from romanfeed.config import load_config
 from romanfeed.publish import shorts_styles as st
 from romanfeed.publish.shorts_styles import ShortNumbers
-from romanfeed.shorts import end_card_due, is_hook
+from romanfeed.shorts import end_card_due
 
 ROOT = Path(__file__).resolve().parents[1]
 DURING = datetime(2026, 11, 25, 18, tzinfo=timezone.utc)
@@ -24,7 +24,6 @@ def test_slots_are_calm_and_no_other_test_uses_them():
     on = [n for n in range(32) if reach.slot_due(s, n, 0, DURING)]
     assert on == [8, 12, 24, 28]
     for n in on:
-        assert not is_hook(s, n)
         assert not end_card_due(s, n, DURING)
         assert not sky_events.slot_due(s, n, DURING)
         assert not fly_into.slot_due(s, n, DURING)

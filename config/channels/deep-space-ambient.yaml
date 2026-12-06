@@ -331,7 +331,13 @@ shorts:
   # Nov 23-30 hook 3 vs calm 0: 10 vs 1 over two separate weeks, the 10-sub
   # bar met. 6 hook and 2 calm in every 8 from Nov 30. Slots 0 and 4 (n % 8)
   # stay calm: the reach, rhyme and scale tests use them.
-  hook_slots: [1, 2, 3, 5, 6, 7]
+  # Dec 6 call (tests.md, test 23): the rhyme Shorts drew 1 view between
+  # them in 6-9 days; every made-for-kids Short sits at 0-2 views while
+  # hook Shorts average 82. Calm ran 0.9 subscribers per 1,000 views vs 2.1
+  # for hook, and the scale, reach and rhyme tests that held slots 0 and 4
+  # are over, so all 8 regular slots are hook from Dec 6. Fly-into and
+  # sky-event slots still come first.
+  hook_slots: [0, 1, 2, 3, 4, 5, 6, 7]
   # Nov 16 call (tests.md): galaxies won the subject test, 0.36 subscribers
   # per Short (13 from 36) against nebulae 0.12 and clusters 0.22, so a
   # galaxy image gets a lift when a Short picks its picture.
