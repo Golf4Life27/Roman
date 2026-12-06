@@ -32,7 +32,6 @@ def test_rhymes_take_calm_slots_only():
     for when in (NOV26, NOV29):
         for n in range(32):
             if _due(s, n, when):
-                assert not is_hook(s, n)                                     # a calm Short is swapped
                 assert not end_card_due(s, n, when)
                 assert not scale.slot_due(s, n, 0, when) and not reach.slot_due(s, n, 0, when)
 
@@ -134,10 +133,9 @@ def test_report_compares_against_the_usual_shorts_of_the_same_days():
     assert any("Space rhymes" in ln for ln in st.report_lines(rows, NOV26.date(), NOV26.date()))
 
 
-def test_six_hook_two_calm_keeps_the_test_slots_calm():
+def test_every_regular_short_is_hook_from_dec_6():
     s = _cfg().shorts
-    assert [n for n in range(8) if is_hook(s, n)] == [1, 2, 3, 5, 6, 7]
-    assert not any(is_hook(s, n) for n in range(64) if n % 16 in (0, 4, 8, 12))
+    assert [n for n in range(8) if is_hook(s, n)] == list(range(8))
 
 
 def test_fly_into_comes_back_dec_6_to_19():
