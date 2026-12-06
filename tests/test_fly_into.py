@@ -67,9 +67,9 @@ def test_the_window_is_central_time_and_off_without_dates():
                    for n in range(16))
 
 
-def test_the_channel_config_runs_the_test_nov_21_to_27_in_slots_the_sky_events_leave(tmp_path):
+def test_the_channel_config_runs_fly_into_dec_6_to_19_in_slots_the_sky_events_leave(tmp_path):
     s = load_config("config/channels/deep-space-ambient.yaml").shorts
-    assert (s.fly_into_from, s.fly_into_until, s.fly_into_per_day) == ("2026-11-21", "2026-11-27", 2)
+    assert (s.fly_into_from, s.fly_into_until, s.fly_into_per_day) == ("2026-12-06", "2026-12-19", 2)
     assert sorted(s.fly_into_slots) == [2, 4, 9, 15]
     assert not set(s.fly_into_slots) & set(s.sky_event_slots)
     assert (s.test_per_day, s.sky_event_slots) == (8, [0, 6, 11, 13])

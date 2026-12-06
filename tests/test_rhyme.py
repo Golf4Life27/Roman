@@ -27,7 +27,7 @@ def _due(s, n, when):
 
 def test_rhymes_take_calm_slots_only():
     s = _cfg().shorts
-    assert [n for n in range(32) if _due(s, n, NOV26)] == [0, 16]          # fly-into keeps 4 to Nov 27
+    assert [n for n in range(32) if _due(s, n, NOV26)] == [0, 4, 16, 20]   # fly-into off Nov 28 - Dec 5
     assert [n for n in range(32) if _due(s, n, NOV29)] == [0, 4, 16, 20]
     for when in (NOV26, NOV29):
         for n in range(32):
@@ -140,6 +140,12 @@ def test_six_hook_two_calm_keeps_the_test_slots_calm():
     assert not any(is_hook(s, n) for n in range(64) if n % 16 in (0, 4, 8, 12))
 
 
+def test_fly_into_comes_back_dec_6_to_19():
+    s = _cfg().shorts
+    assert fly_into.in_window(s, datetime(2026, 12, 6, 18, tzinfo=timezone.utc))
+    assert fly_into.in_window(s, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
+    assert not fly_into.in_window(s, datetime(2026, 12, 3, 18, tzinfo=timezone.utc))
+    assert not fly_into.in_window(s, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
 class _Videos:
     def __init__(self, items):
         self._items = items

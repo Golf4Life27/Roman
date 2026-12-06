@@ -413,8 +413,12 @@ shorts:
   # out of those tests' numbers; called on views per Short and subscribers per
   # 1,000 views against calm-style Shorts. If one cannot be made the slot is a
   # normal Short and the log says why.
-  fly_into_from: "2026-11-21"
-  fly_into_until: "2026-11-27"
+  # Dec 5 call (tests.md, test 16): fly-into drew 384 live views per Short
+  # (vs 82 for hook, 55 for calm) and 5 subscribers from 9, 0.56 a Short
+  # against 0.17 for hook. Back as test 24, Dec 6-19, 2 a day, judged on
+  # subscribers per Short and per 1,000 views against hook Shorts.
+  fly_into_from: "2026-12-06"
+  fly_into_until: "2026-12-19"
   fly_into_per_day: 2
   fly_into_slots: [2, 4, 9, 15]
   # "You are here" scale Shorts (test 21, romanfeed/scale.py; owner in the
