@@ -31,11 +31,11 @@ def test_every_event_in_the_file_names_its_official_page_and_the_day_it_was_read
     assert cat.events
     for ev in cat.events:
         assert ev.sources and all(s.url.startswith(official) and s.read for s in ev.sources), ev.id
-        assert ev.verified_on <= date(2026, 11, 18)
+        assert date(2026, 11, 18) <= ev.verified_on <= date(2026, 12, 7), ev.id   # read by hand, dated
         assert ev.start.utcoffset() == timedelta(hours=-6), ev.id    # Central (standard time)
         assert ev.kind != "launch" or ev.max_age_days, f"{ev.id}: launches slip, so they go stale"
         assert ev.images and all(cat.pictures.get(k) for k in ev.images), ev.id
-        assert date(2026, 11, 18) <= ev.start.date() <= date(2026, 12, 1)
+        assert ev.verified_on <= ev.start.date() <= ev.verified_on + timedelta(days=14), ev.id
     ids = [p.id for ps in cat.pictures.values() for p in ps]
     assert len(ids) == len(set(ids))
 
@@ -116,9 +116,9 @@ def test_the_sky_slots_leave_every_other_test_balanced():
     assert not any(sky.slot_due(ShortsSettings(), n, NOV18) for n in range(16))
 
 
-def test_the_channel_config_runs_the_test_nov_18_to_25():
+def test_the_channel_config_runs_the_geminids_dec_8_to_14():
     s = load_config("config/channels/deep-space-ambient.yaml").shorts
-    assert (s.sky_event_from, s.sky_event_until, s.sky_event_per_day) == ("2026-11-18", "2026-11-25", 2)
+    assert (s.sky_event_from, s.sky_event_until, s.sky_event_per_day) == ("2026-12-08", "2026-12-14", 2)
     assert sorted(s.sky_event_slots) == [0, 6, 11, 13]
 
 
@@ -268,3 +268,13 @@ def test_sky_event_shorts_stay_out_of_every_other_section():
     assert ss.explainer_lines(rows)[2].startswith("  regular: 0 Shorts")
     with_title = rows + [ss.ShortNumbers("p1", "2026-11-18T17:00", "P1", "calm", False, 10, plain_title=True)]
     assert ss.title_lines(with_title)[2].startswith("  usual title: 2 Shorts")  # c1, h1
+
+
+def test_the_geminids_are_up_dec_8_and_over_after_dawn_dec_14():
+    cat = sky.load()
+    gem = next(e for e in cat.events if e.id == "geminids-2026")
+    assert gem.kind == "meteors" and len(cat.pictures["meteors"]) == 5
+    assert gem.usable(datetime(2026, 12, 8, 12, tzinfo=UTC)) is None
+    assert gem.usable(datetime(2026, 12, 14, 7, tzinfo=UTC)) is None              # 1 AM CT, peak night
+    assert gem.usable(datetime(2026, 12, 14, 13, tzinfo=UTC)) is not None         # 7 AM CT, over
+    assert gem.usable(datetime(2026, 12, 6, 5, tzinfo=UTC)) is not None           # more than 7 days out
