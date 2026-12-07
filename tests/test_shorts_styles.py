@@ -150,3 +150,16 @@ def test_the_plain_title_test_gets_its_own_section_without_question_titles():
     assert lines[1].startswith("  plain title: 1 Shorts, 200 live views each, 80% watched, 2 subs (10.0 per 1,000 views)")
     assert lines[2].startswith("  usual title: 1 Shorts, 100 live views each")
     assert ss.title_lines(rows[:1]) == []
+
+
+def test_short_hook_lines_compare_hooks_since_the_first_short_one():
+    from romanfeed.publish.shorts_styles import ShortNumbers, short_hook_lines
+    def row(i, posted, short_hook=False, style="hook", fly=False):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style=style, earth=False,
+                            public_views=100, views=100, subs=1, short_hook=short_hook, fly=fly)
+    rows = [row(0, "2026-12-07"), row(1, "2026-12-08", short_hook=True), row(2, "2026-12-08"),
+            row(3, "2026-12-09", fly=True), row(4, "2026-12-09", style="calm")]
+    lines = short_hook_lines(rows)
+    assert lines[0].startswith("Short hook vs full hook")
+    assert "short hook" in lines[1] and "full hook" in lines[2]
+    assert short_hook_lines([row(0, "2026-12-07")]) == []

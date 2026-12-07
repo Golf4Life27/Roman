@@ -389,6 +389,12 @@ shorts:
   end_card_from: "2026-11-21"
   end_card_until: "2026-11-27"
   end_card_seconds: 3.0
+  # Short hook test, Dec 8-14 (tests.md, test 29): the 10 s "how long" Shorts
+  # were watched to the end and drew 3.1x the views; a hook Short is 30 s+.
+  # Half the hook Shorts drop the fact and run ~12-15 s. Called Dec 16 on
+  # live views per Short and subscribers per 1,000 views.
+  short_hook_from: "2026-12-08"
+  short_hook_until: "2026-12-14"
   # No object twice within 30 days: the 13 repeats Nov 1-15 drew 33-51 views
   # each and no subscribers.
   repeat_days: 30
