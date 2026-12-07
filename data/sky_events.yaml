@@ -1,4 +1,4 @@
-# Sky events for the sky-event Shorts (romanfeed/sky_events.py), Nov 18-30, 2026.
+# Sky events for the sky-event Shorts (romanfeed/sky_events.py), Nov 18-Dec 14, 2026.
 #
 # THE RULE: an entry goes in only after its date and time were read, by hand,
 # at an official source (NASA, NASA Science, USNO, IMO, AMS, or the launch
@@ -141,6 +141,27 @@ events:
 # Picture pools. Each id is a NASA Image and Video Library record (nasa_id),
 # public domain; the file is that record's ~large.jpg. Each picture goes into
 # at most one Short (the ledger's shorts table), so the pools run deep.
+  - id: geminids-2026
+    kind: meteors
+    title: "Geminid meteor shower"
+    kicker: "LOOK UP THIS WEEK"
+    when: "Sun, Dec 13 · after 11:30 PM CT, look east"
+    look: "The Geminids peak overnight Dec 13 into Dec 14. The crescent Moon sets early, leaving dark skies."
+    say: >-
+      The Geminid meteor shower peaks overnight between Sunday, December 13th, and Monday, December 14th.
+      Look east from about 11:30 at night. The crescent Moon sets early, so the sky stays dark.
+    start: "2026-12-13T23:30:00-06:00"
+    end: "2026-12-14T06:00:00-06:00"
+    verified_on: "2026-12-07"
+    sources:
+      - name: "NASA Science: What's Up, December 2026"
+        url: "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-december-2026-skywatching-tips-from-nasa/"
+        read: "The Geminids peak overnight between December 13th and 14th. Look east around 11:30 p.m. on Dec. 13, 2026 ... near the star Pollux. The crescent Moon sets early, leaving dark skies for meteor watching. (Last updated Dec 2, 2026.)"
+      - name: "American Meteor Society: Viewing the 2026 Geminid Meteor Shower"
+        url: "https://www.amsmeteors.org/2026/12/viewing-the-2026-geminid-meteor-shower/"
+        read: "Maximum activity near 14 hours Universal Time on December 14 (8:00 AM CST). The night of December 13/14; prime hours 1-2 a.m.; Moon about 20 percent illuminated. (Dec 7, 2026.)"
+    images: [meteors]
+
 images:
   moon:
     - {id: NHQ202003090004, title: "Supermoon over St. Dominic Church, Washington", credit: "NASA/Joel Kowsky"}
@@ -165,3 +186,9 @@ images:
     - {id: iss071e417237, title: "Cygnus in the grip of the station's robotic arm", credit: "NASA", note: "an earlier Cygnus at the station"}
     - {id: iss069e004909, title: "Cygnus held by the station's robotic arm", credit: "NASA", note: "an earlier Cygnus at the station"}
     - {id: iss047e021586, title: "The station's robotic arm capturing Cygnus", credit: "NASA/Jeff Williams", note: "an earlier Cygnus at the station"}
+  meteors:
+    - {id: NHQ202108110003, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2021)"}
+    - {id: NHQ202108110001, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2021)"}
+    - {id: NHQ202108110005, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2021)"}
+    - {id: NHQ202108100009, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2021)"}
+    - {id: NHQ202508030001, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2025)"}

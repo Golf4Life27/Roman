@@ -402,8 +402,12 @@ shorts:
   # pair, so the other tests lose the same number on both sides. Tagged
   # sky-event and kept out of those tests' numbers; called on views per Short
   # and subscribers per 1,000 views against calm-style Shorts.
-  sky_event_from: "2026-11-18"
-  sky_event_until: "2026-11-25"
+  # Dec 5 call (tests.md, test 17): 3.1 vs 1.0 subs per 1,000 for calm, kept as
+  # a format. Back Dec 8-14 for the Geminids (peak night Dec 13-14, read Dec 7
+  # at NASA and the American Meteor Society). One event shows at most once
+  # every 20 hours, so about 1 a day; the other sky slot falls back to hook.
+  sky_event_from: "2026-12-08"
+  sky_event_until: "2026-12-14"
   sky_event_per_day: 2
   # Fly-into Shorts, Nov 21-27 (test 16, romanfeed/fly_into.py): 2 of the 8 a
   # day are a 24-second vertical flight into one real galaxy or nebula picture
