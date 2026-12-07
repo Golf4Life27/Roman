@@ -692,3 +692,34 @@ def test_a_short_with_the_end_card_ends_on_it(tmp_path):
     red = lambda im: sum(1 for x in range(0, 270, 3) for y in range(150, 260, 3)
                          if im.getpixel((x, y))[0] > 150 and im.getpixel((x, y))[1] < 60)
     assert red(during) > 40 and red(before) < red(during) // 4
+
+
+def test_a_distance_written_with_spaces_reads_as_one_number():
+    # ESA writes "160 000 light-years"; the Tarantula Short said "000 years" (Dec 7).
+    from romanfeed import narration
+    a = _asset(40, title="Tarantula", source="ESA/Hubble",
+               description="The Tarantula Nebula lies about 160 000 light-years away in the Large Magellanic Cloud.")
+    assert narration.hook_line(a, a.description) == \
+        "The light in this picture has been traveling for about 160,000 years to reach you."
+    assert narration.hook_line(a, "It is 1 000 light-years across.") == \
+        "What you're looking at is 1,000 light-years across."
+
+
+def test_ground_pictures_on_the_hubble_archive_name_no_telescope():
+    from romanfeed.telescopes import telescope_line, telescope_short
+    a = _asset(41, title="Omega Nebula", source="ESA/Hubble", credit="NOAO/AURA/NSF")
+    assert telescope_line(a) is None and telescope_short(a) is None
+    hubble = _asset(42, title="A spiral", source="ESA/Hubble", credit="NASA, ESA and A. Riess")
+    assert telescope_line(hubble) == "Imaged by the Hubble Space Telescope"
+
+
+def test_the_archive_only_names_a_telescope_when_the_credit_does_not():
+    from romanfeed.telescopes import telescope_line, telescope_short
+    orion_bar = _asset(43, title="The Orion Bar region", source="ESA/Webb",
+                       credit="ESA/Hubble & NASA, M. Robberto (Space Telescope Science Institute/ESA)")
+    assert telescope_short(orion_bar) == "Hubble"
+    assert telescope_line(orion_bar) == "Imaged by the Hubble Space Telescope"
+    webb = _asset(44, title="Cosmic Cliffs", source="ESA/Webb", credit="ESA/Webb, NASA & CSA")
+    assert telescope_short(webb) == "Webb"
+    plain = _asset(45, title="Pillars", source="ESA/Webb", credit="NASA, ESA")
+    assert telescope_short(plain) == "Webb"

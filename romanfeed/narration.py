@@ -162,7 +162,9 @@ def fact_script(asset: ImageAsset, *, full_label: str, include_size: bool = True
 # is invented here either.
 HOOK_VOICE = "en-US-Chirp3-HD-Puck"
 _QUAL = r"(?:(about|around|roughly|nearly|almost|some|over|more than)\s+)?"
-_NUM = r"(\d[\d,.]*(?:\s+(?:million|billion|thousand))?)"
+# ESA writes big numbers with a space between groups ("160 000 light-years"),
+# which read as "000 years" when only the last group matched (Dec 7).
+_NUM = r"((?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d[\d,.]*)(?:\s+(?:million|billion|thousand))?)"
 _DISTANCE = re.compile(_QUAL + _NUM + r"\s+light[- ]years?\s+(?:away|from (?:Earth|us|the Sun))", re.I)
 _EXTENT = re.compile(_QUAL + _NUM + r"\s+light[- ]years?\s+(across|wide|long|in diameter)", re.I)
 SPACE_HOOKS = [
@@ -176,6 +178,11 @@ EARTH_HOOKS = [
 ]
 
 
+def _grouped(num: str) -> str:
+    """'160 000' -> '160,000', so the voice and the captions read one number."""
+    return re.sub(r"(?<=\d)[ \u00a0\u202f](?=\d{3}\b)", ",", num)
+
+
 def _rotate(lines: list[str], key: str) -> str:
     import hashlib
 
@@ -187,11 +194,11 @@ def hook_line(asset: ImageAsset, text: str) -> str:
     m = _DISTANCE.search(text)
     if m:
         qual = f"{m.group(1).lower()} " if m.group(1) else ""
-        return f"The light in this picture has been traveling for {qual}{m.group(2)} years to reach you."
+        return f"The light in this picture has been traveling for {qual}{_grouped(m.group(2))} years to reach you."
     m = _EXTENT.search(text)
     if m:
         qual = f"{m.group(1).lower()} " if m.group(1) else ""
-        return f"What you're looking at is {qual}{m.group(2)} light-years {m.group(3).lower()}."
+        return f"What you're looking at is {qual}{_grouped(m.group(2))} light-years {m.group(3).lower()}."
     earth = bool(telescopes_for(asset)) and telescopes_for(asset)[0] == "iss"
     return _rotate(EARTH_HOOKS if earth else SPACE_HOOKS, asset.asset_id)
 
