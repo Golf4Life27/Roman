@@ -395,6 +395,13 @@ shorts:
   # live views per Short and subscribers per 1,000 views.
   short_hook_from: "2026-12-08"
   short_hook_until: "2026-12-14"
+  # Featured-link test, Dec 9-15 (tests.md, test 26): long videos turned 6.0
+  # subs per 1,000 views vs 1.6 for Shorts (Nov 29-Dec 5) and Cosmic
+  # cloudscape 8 h is the featured video. Every other Short links to it
+  # instead of its own picture's 8-hour cut. Called Dec 16.
+  best_link_from: "2026-12-09"
+  best_link_until: "2026-12-15"
+  best_link_id: "0gn_J7AAy94"
   # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
   # every slot but the sky-event ones, until all seven are up (test 30).
   roman_first: true

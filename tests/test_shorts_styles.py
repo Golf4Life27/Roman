@@ -163,3 +163,16 @@ def test_short_hook_lines_compare_hooks_since_the_first_short_one():
     assert lines[0].startswith("Short hook vs full hook")
     assert "short hook" in lines[1] and "full hook" in lines[2]
     assert short_hook_lines([row(0, "2026-12-07")]) == []
+
+
+def test_best_link_lines_compare_featured_and_own_links():
+    from romanfeed.publish.shorts_styles import ShortNumbers, best_link_lines
+    def row(i, posted, best_link=False, style="hook"):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style=style, earth=False,
+                            public_views=100, views=100, subs=1, best_link=best_link)
+    rows = [row(0, "2026-12-08"), row(1, "2026-12-09", best_link=True), row(2, "2026-12-09"),
+            row(3, "2026-12-10", style="calm")]
+    lines = best_link_lines(rows)
+    assert lines[0].startswith("Featured 8-hour link vs own 8-hour link")
+    assert "featured link: 1 Shorts" in lines[1] and "own link: 1 Shorts" in lines[2]
+    assert best_link_lines([row(0, "2026-12-08")]) == []

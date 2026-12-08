@@ -319,6 +319,14 @@ class ShortsSettings:
     short_hook_from: str = ""
     short_hook_until: str = ""
     short_hook_floor: float = 12.0
+    # Featured-link test (test 26, Dec 9-15): Shorts n with n % 2 == 1 point
+    # their description link at best_link_id (the channel's featured 8-hour
+    # video) instead of their own picture's 8-hour cut. n % 2 splits evenly
+    # inside test 29's (n // 2) % 2 halves. Between the two dates (Central);
+    # blank until or id = off.
+    best_link_from: str = ""
+    best_link_until: str = ""
+    best_link_id: str = ""
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
     roman_first: bool = False

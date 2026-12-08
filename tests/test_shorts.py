@@ -720,6 +720,26 @@ def test_a_short_hook_drops_the_fact_and_is_tagged():
     assert md.tags[0] == shorts.SHORT_HOOK_TAG
 
 
+def test_every_other_short_links_to_the_featured_video_inside_its_window():
+    from datetime import datetime, timezone
+    s = ShortsSettings(best_link_from="2026-12-09", best_link_until="2026-12-15", best_link_id="FEATURED8h")
+    on = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)
+    assert [shorts.best_link_due(s, n, on) for n in range(4)] == [False, True, False, True]
+    # even inside each half of test 29's split
+    assert sum(shorts.best_link_due(s, n, on) for n in range(16) if (n // 2) % 2 == 1) == 4
+    assert not shorts.best_link_due(s, 1, datetime(2026, 12, 16, 18, tzinfo=timezone.utc))
+    assert not shorts.best_link_due(ShortsSettings(best_link_from="2026-12-09", best_link_until="2026-12-15"), 1, on)
+    a = _asset(47, title="Messier 13", source="ESA/Hubble")
+    md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True,
+                               best_link="FEATURED8h")
+    assert md.tags[0] == shorts.BEST_LINK_TAG
+    first = md.description.splitlines()[0]
+    assert first == "Fall asleep to our featured 8-hour space video: https://youtu.be/FEATURED8h"
+    plain = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True)
+    assert plain.description.splitlines()[0] == "Full 8-hour sleep video: https://youtu.be/VID8h"
+    assert shorts.BEST_LINK_TAG not in plain.tags
+
+
 def test_a_distance_written_with_spaces_reads_as_one_number():
     # ESA writes "160 000 light-years"; the Tarantula Short said "000 years" (Dec 7).
     from romanfeed import narration
