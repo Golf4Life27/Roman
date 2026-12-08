@@ -319,6 +319,9 @@ class ShortsSettings:
     short_hook_from: str = ""
     short_hook_until: str = ""
     short_hook_floor: float = 12.0
+    # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
+    # per image ahead of every slot but the sky-event ones until all are up.
+    roman_first: bool = False
     # Never the same object twice in this many days (0 = no check). The upload
     # feed only shows the last 15 uploads (about two days at 8 a day), so the
     # Horsehead Nebula went up on Nov 6, 9 and 11.

@@ -1,0 +1,129 @@
+# Roman Space Telescope first images: released by NASA on Dec 7, 2026.
+# Every file, figure and credit below was read on NASA's own pages on
+# Dec 8, 2026 (science.nasa.gov first-images articles and the NASA news
+# release). Files are NASA's full-size downloads on assets.science.nasa.gov.
+# romanfeed/roman_first.py makes one Short per entry under `shorts` (in this
+# order) and the 8-hour video from every file under `long`.
+release: "2026-12-07"
+read_on: "2026-12-08"
+base: https://assets.science.nasa.gov/content/dam/science/missions/rst/
+news: https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/
+
+shorts:
+  - id: milky-way-core
+    target: Milky Way Core
+    file: releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-reveals-milky-way-heart-home-of-monster-black-hole/
+    credit: "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"
+    hook: You are one of the first humans to ever see this
+    fact: 300 million stars in one mosaic
+    say: >-
+      You are one of the first humans to ever see this. It's the heart of our own galaxy, the Milky Way,
+      in one of the first images from NASA's new Roman Space Telescope. One mosaic. Three hundred million stars.
+    about: The heart of our Milky Way, in a Roman mosaic NASA says holds 300 million stars.
+    title: "You're One of the First Humans to See This: The Milky Way's Core"
+  - id: carina
+    target: Carina Nebula
+    file: releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-sees-stellar-melting-pot-in-carina-nebula-complex/
+    credit: "NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Alyssa Pagan (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"
+    hook: This picture has over a billion pixels
+    fact: 2 million stars · 7,500 light-years away
+    say: >-
+      This picture has over a billion pixels. It's the Carina Nebula, about seventy-five hundred light-years away,
+      and NASA's new Roman Space Telescope caught more than two million stars in it.
+    about: A billion-pixel view of the Carina Nebula Complex, about 7,500 light-years away, with more than 2 million stars.
+    title: "Over a Billion Pixels: The Carina Nebula"
+  - id: orion
+    target: Orion Nebula
+    file: releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-image-of-orion-nebula-showcases-widespread-star-birth/
+    credit: "NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"
+    hook: This shot wasn't even on the schedule
+    fact: 1,500 light-years away · 10 hours
+    say: >-
+      This shot wasn't even on Roman's original schedule. It's the Orion Nebula, just fifteen hundred light-years away,
+      the nearest place to Earth where giant stars are being born. NASA's Roman Space Telescope captured it in ten hours.
+    about: The Orion Nebula, about 1,500 light-years away and the nearest massive star-forming region to Earth, in eight fields Roman captured in 10 hours.
+    title: "This Shot Wasn't Even on the Schedule: The Orion Nebula"
+  - id: fornax-a
+    target: Fornax A
+    file: releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/in-single-new-image-nasas-roman-captures-galaxy-in-flux/
+    credit: "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)"
+    hook: This galaxy is still in the middle of a merger
+    fact: 65 million light-years away
+    say: >-
+      This galaxy is still in the middle of a merger. It's Fornax A, about sixty-five million light-years away.
+      NASA's new Roman Space Telescope caught it around three billion years into the crash, and it isn't finished yet.
+    about: Fornax A and the spiral NGC 1317, about 65 million light-years away; NASA says Fornax A is about 3 billion years into a merger that is not yet complete.
+    title: "A Galaxy Mid-Merger: Fornax A"
+  - id: abell-3128
+    target: Abell 3128
+    file: releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-reveals-cosmic-confetti-sprinkled-in-distant-galaxy-cluster/
+    credit: "NASA, Caltech/IPAC, STScI; Image Processing: Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Joseph DePasquale (STScI), Dario Fadda (STScI), Vihang Mehta (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)"
+    hook: Those tiny red dots are whole galaxies
+    fact: 800 million light-years away
+    say: >-
+      Those tiny red and orange dots? Whole galaxies. This is Abell 3128, a cluster of galaxies about eight hundred
+      million light-years away, in one of the first images from NASA's new Roman Space Telescope.
+    about: Abell 3128, a cluster of a few hundred galaxies about 800 million light-years away; NASA says the red and orange dots are galaxies too, much farther away.
+    title: "Those Tiny Red Dots Are Whole Galaxies: Abell 3128"
+  - id: lmc
+    target: Large Magellanic Cloud
+    file: science/first-images/lmc-bar/Roman%20LMC%20N119%20S%20Crop.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-captures-oddball-stars-blinking-in-large-magellanic-cloud/
+    credit: "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA Goddard)"
+    hook: More than 10 million stars in one image
+    fact: a galaxy that orbits our own
+    say: >-
+      More than ten million stars in one image. This is the Large Magellanic Cloud, a small galaxy that orbits
+      our Milky Way, seen by NASA's new Roman Space Telescope.
+    about: The heart of the Large Magellanic Cloud, a satellite galaxy of the Milky Way; NASA says Roman's image holds more than 10 million stars. Shown here, a close-up NASA released from that image.
+    title: "10 Million Stars in One Image: The Large Magellanic Cloud"
+  - id: beta-carinae
+    target: Beta Carinae
+    file: science/first-images/beta-carinae/Roman-Beta-Carina-Thumb.jpg
+    page: https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-successfully-masks-glare-of-nearby-star-beta-carinae/
+    credit: "NASA, JPL, Caltech/IPAC, STScI; Image Processing: Garreth Ruane (JPL), Joon Seo (JPL)"
+    hook: NASA just turned off a star
+    fact: 113 light-years away
+    say: >-
+      NASA just turned off a star. Roman's coronagraph blocked the glare of Beta Carinae, only a hundred and thirteen
+      light-years away. It's a test of the kind of technology that could one day photograph planets like Earth.
+    about: Roman's Coronagraph Instrument masking the glare of Beta Carinae, 113 light-years away, a test toward imaging planets around other stars.
+    title: "NASA Just Turned Off a Star: Beta Carinae"
+
+# The 8-hour video: every main view plus NASA's own close-ups, strongest first.
+long:
+  - {target: Orion Nebula, file: releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg}
+  - {target: Carina Nebula, file: releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg}
+  - {target: Milky Way Core, file: releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg}
+  - {target: Fornax A, file: releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg}
+  - {target: Abell 3128, file: releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg}
+  - {target: Large Magellanic Cloud, file: releases/2026/12/STScI-01M8PRXMW5SSM5SQ6GC1D3JHFC.jpg}
+  - {target: "Carina Nebula: Cosmic Cliffs", file: "science/first-images/carina-nebula-complex/Roman%20Carina%20Cosmic%20Cliffs%20Close-Up.jpg"}
+  - {target: "Orion Nebula: main chasm", file: "science/first-images/orion-nebula/Roman%20Orion%20Main%20Chasm.jpg"}
+  - {target: "Milky Way core: star-forming region", file: science/first-images/galactic-center/star-forming_region2.png}
+  - {target: "Large Magellanic Cloud: N119", file: "science/first-images/lmc-bar/Roman%20LMC%20N119%20S%20Crop.jpg"}
+  - {target: "Abell 3128: galaxy group", file: science/first-images/abell-3128/A3128_AGN_Cluster_Image_verywide.jpg}
+  - {target: "Carina Nebula: Little Jewel Box", file: "science/first-images/carina-nebula-complex/Carina%20Little%20Jewel%20Box%20Close-Up.jpg"}
+  - {target: "Orion Nebula: star-forming region", file: "science/first-images/orion-nebula/Roman%20Orion%20Star-Forming%20Region.jpg"}
+  - {target: Milky Way Core, file: science/first-images/galactic-center/GalaxyCenter.png}
+  - {target: "Fornax A: core", file: "science/first-images/fornax-a/Roman%20Fornax%20A%20Core%20Crop.jpg"}
+  - {target: "Carina Nebula: embedded stars", file: "science/first-images/carina-nebula-complex/Roman%20Carina%20Embedded%20Stars.jpg"}
+  - {target: "Large Magellanic Cloud: LHA 120-N 120C", file: "science/first-images/lmc-bar/Roman%20LMC%20LHA%20120N%20120C%20crop%20.jpg"}
+  - {target: "Abell 3128: spiral galaxy pair", file: science/first-images/abell-3128/A3128_Spiral_Galaxy_Pair.jpg}
+  - {target: "Orion Nebula: smaller chasm", file: "science/first-images/orion-nebula/Roman%20Orion%20Smaller%20Chasm.jpg"}
+  - {target: "Carina Nebula: star with an active jet", file: "science/first-images/carina-nebula-complex/Roman%20Carina%20Star%20with%20Active%20Jet.jpg"}
+  - {target: "Milky Way core: dark clouds", file: science/first-images/galactic-center/star-forming_region3.png}
+  - {target: "Large Magellanic Cloud: star cluster", file: "science/first-images/lmc-bar/Roman%20LMC%20Star%20Cluster%20Crop.jpg"}
+  - {target: "Carina Nebula: planetary nebula", file: "science/first-images/carina-nebula-complex/Roman%20Carina%20Planetary%20Nebula.jpg"}
+  - {target: "Orion Nebula: background galaxy", file: "science/first-images/orion-nebula/Roman%20Orion%20Background%20Galaxy.jpg"}
+  - {target: "Abell 3128: cluster members", file: science/first-images/abell-3128/A3128_Cluster_Members.jpg}
+  - {target: "Large Magellanic Cloud: background galaxies", file: "science/first-images/lmc-bar/Roman%20LMC%20Background%20Galaxies.jpg"}
+  - {target: "Carina Nebula: background galaxy", file: "science/first-images/carina-nebula-complex/Roman%20Carina%20Background%20Galaxy.jpg"}
+  - {target: "Orion Nebula: protostar", file: "science/first-images/orion-nebula/Roman%20Orion%20Protostar.jpg"}
+  - {target: "Abell 3128: merging galaxies", file: science/first-images/abell-3128/A3128_WispyMerger_RoundRings.jpg}
+  - {target: Beta Carinae, file: science/first-images/beta-carinae/Roman-Beta-Carina-Thumb.jpg}

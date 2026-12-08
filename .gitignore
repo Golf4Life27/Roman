@@ -13,6 +13,8 @@ output/*
 !data/.gitkeep
 # Hand-verified sky-event dates (romanfeed/sky_events.py) are code, not runtime data.
 !data/sky_events.yaml
+# Roman first images: files, figures and credits read on NASA pages (romanfeed/roman_first.py).
+!data/roman_first_images.yaml
 !output/.gitkeep
 
 # OAuth tokens for YouTube upload

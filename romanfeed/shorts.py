@@ -41,6 +41,7 @@ from romanfeed import fly_into as fly_mod
 from romanfeed import scale as scale_mod
 from romanfeed import reach as reach_mod
 from romanfeed import rhyme as rhyme_mod
+from romanfeed import roman_first as roman_mod
 from romanfeed import sky_events as sky_mod
 from romanfeed import why as why_mod
 from romanfeed.publish.metadata import VideoMetadata, _fit_title, lead_name
@@ -1241,6 +1242,86 @@ def _rhyme_short(cfg: ChannelConfig, ledger: Ledger, *, cache: Path, work: Path,
     return ShortResult(aid, rhyme_mod.RHYME_PARENT, path, vid, md.title), ""
 
 
+def roman_posted(ledger: Ledger, channel: str) -> set[str]:
+    """Asset ids of the Roman first-image Shorts already uploaded."""
+    return {r[0] for r in ledger.conn.execute(
+        "SELECT asset_id FROM shorts WHERE channel = ? AND parent_slug = ? AND youtube_id IS NOT NULL",
+        (channel, roman_mod.ROMAN_PARENT))}
+
+
+def _roman_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, cache: Path, work: Path,
+                 out_dir: Path, mode: str, upload: bool, manifest, key: str | None,
+                 done: set[str]) -> tuple[ShortResult | None, str]:
+    """The next Roman first-image Short (romanfeed/roman_first.py), or (None, why not).
+
+    The hook in big type from the first frame, read in the hook voice, then
+    the voice's own words as captions; NASA's credit on screen throughout.
+    It points at the Roman 8-hour video once that is up, else the usual one."""
+    s, slug = cfg.shorts, cfg.channel.slug
+    try:
+        cat = roman_mod.load()
+    except Exception as exc:  # a bad edit to the data file must not cost the Short
+        return None, f"the Roman data file could not be read: {exc}"
+    todo = roman_mod.pending(cat, done)
+    if not todo:
+        return None, "every Roman first image is already a Short"
+    e = todo[0]
+    asset = roman_mod.fetch(cat, e.file, e.target, cache, credit=e.short_credit, description=e.about)
+    link = roman_mod.long_link(ledger, slug)
+    if link:
+        link_id, label = link[0], full_label(link[1])
+    else:
+        link_id, label = (parent.link_id, full_label(parent.link_seconds)) if parent else (None, "8-hour")
+    stem = f"{slug}-short-{asset.asset_id.replace(':', '_')}"
+    spoken = None
+    if key:
+        text = roman_mod.script(e)
+        try:
+            wav = narration.synthesize(text, work / f"{stem}.voice.wav", api_key=key, voice=s.hook_voice,
+                                       speaking_rate=s.hook_rate)
+            secs = probe_duration(str(wav))
+            if secs <= 45.0 - 0.8 - 3.0:
+                spoken = (text, wav, secs)
+            else:
+                log.info("Roman voice for %s runs %.1fs; music only", e.id, secs)
+        except Exception as exc:  # no voice is better than no Short
+            log.warning("Roman voice failed for %s: %s", e.id, exc)
+    dur = _length(spoken[2]) if spoken else s.seconds
+    library = (ComposedLibrary(work / "composed" / stem, count=1, seconds_each=dur + 4, seed=asset.asset_id)
+               if cfg.audio.source == "composed" else manifest)
+    music, tracks = build_soundtrack(
+        library, genre=cfg.audio.genre, duration=dur, out_path=work / f"{stem}.m4a", fade=1.5, crossfade=0.0,
+        gain_db=0.0, allow_placeholder=cfg.audio.allow_placeholder or mode == "dry-run", seed=asset.asset_id)
+    if upload and any(not t.publishable for t in tracks):
+        raise RuntimeError("refusing to upload a Short: soundtrack contains non-publishable tracks")
+    audio, start = music, 0.25
+    hook_end = 3.2
+    captions: list = []
+    cta_from = max(dur - 6.0, 4.0)
+    if spoken:
+        text, wav, secs = spoken
+        audio = narration.mix_voice(wav, music, work / f"{stem}.mix.m4a", voice_start=start, duration=dur,
+                                    music_gain=0.32)
+        body = " ".join(e.say.split())
+        body_secs = secs * len(body) / max(len(text), 1)
+        first = body.split(". ", 1)[0].split("? ", 1)[0]
+        hook_end = max(hook_end, start + secs * len(first) / max(len(text), 1) + 0.3)
+        captions = [c for c in narration.caption_chunks(body, start=start, duration=body_secs) if c[0] >= hook_end - 0.2]
+        cta_from = start + body_secs
+    captions = [(0.0, hook_end, roman_mod.hook_card(e, s.width, s.height))] + captions
+    path = render_short(asset, out_dir / f"{stem}.mp4", cfg=cfg, audio=audio, link_label=label, work_dir=work,
+                        duration=dur, captions=captions, cta_from=cta_from, max_pan=1500,
+                        overlay=roman_mod.name_layer(e, s.width, s.height))
+    if spoken:
+        Path(audio).unlink(missing_ok=True)
+    md = roman_mod.short_metadata(cfg, cat, e, link_id=link_id, link_label=label, tracks=tracks)
+    vid = publish(path, md, mode=mode)
+    if upload:
+        ledger.record_short(slug, asset.asset_id, roman_mod.ROMAN_PARENT, vid)
+    log.info("short %s: Roman first image %s -> %s (%s)", asset.asset_id, e.target, vid or "(dry run)", md.title)
+    return ShortResult(asset.asset_id, roman_mod.ROMAN_PARENT, path, vid, md.title), ""
+
+
 def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = False,
                data_dir: Path = Path("data"), output_dir: Path = Path("output"),
                public: Callable[[str], bool] = is_public, extra: bool = False,
@@ -1296,6 +1377,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             log.info("shorts: %d Shorts in the last 24 hours against %d a day; catching up one",
                      len(recent), target)
             want = 2
+        if dry_run and style == "roman-first":
+            want = count or 1   # a preview of the Roman Shorts uploads nothing, so the day's cap doesn't apply
         if want <= 0:
             log.info("shorts: %d Shorts in the last 24 hours, the cap for %d a day", len(recent), target)
             return results
@@ -1338,6 +1421,12 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         scale_done = scale_posted(ledger, cfg.channel.slug)
         reach_done = reach_posted(ledger, cfg.channel.slug)
         rhyme_done = rhyme_posted(ledger, cfg.channel.slug)
+        roman_done = roman_posted(ledger, cfg.channel.slug)
+        try:
+            roman_total = len(roman_mod.load().shorts) if cfg.shorts.roman_first else 0
+        except Exception as exc:  # a bad data file must not stop the run
+            log.warning("shorts: Roman data file unreadable: %s", exc)
+            roman_total = 0
         if cfg.shorts.narration and not key:
             log.warning("shorts: narration is on but GOOGLE_TTS_API_KEY is not set; making music-only Shorts")
         for parent, ids in picks:
@@ -1355,6 +1444,23 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # same at the cap (one in, one aged out), so every run got the same
             # style (Nov 4-5: six calm in a row).
             n = posted_total + len(results)
+            # Roman's first images (Dec 7): one Short each, ahead of every
+            # slot but the dated sky-event ones, until all are up; a manual
+            # "roman-first" run makes the next one (a preview).
+            if (style == "roman-first" and not results) or (
+                    style == "auto" and cfg.shorts.roman_first and not sky_mod.slot_due(cfg.shorts, n)
+                    and len(roman_done) < roman_total):
+                try:
+                    done, why = _roman_short(cfg, ledger, parent, cache=cache, work=work, out_dir=out_dir, mode=mode,
+                                             upload=upload, manifest=manifest, key=key, done=roman_done)
+                except Exception as exc:  # a new kind of Short must never cost the slot
+                    log.exception("Roman first-image Short failed")
+                    done, why = None, f"it failed ({exc})"
+                if done:
+                    results.append(done)
+                    roman_done.add(done.asset_id)   # a dry run previews the next one each time too
+                    continue
+                log.info("shorts: Roman slot (Short %d) falls back to a normal Short: %s", n, why)
             # "You are here" slots (test 21) are calm slots no other kind of
             # Short takes; a manual "you-are-here" run makes one (a preview).
             if (style == "you-are-here" and not results) or scale_mod.slot_due(
