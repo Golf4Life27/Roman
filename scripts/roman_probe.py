@@ -73,17 +73,24 @@ def detail(url):
 if __name__ == "__main__":
     base = "https://science.nasa.gov/mission/roman-space-telescope/first-images/"
     r = get(base)
-    links = sorted(set(urljoin(base, h) for h in re.findall(r'href="([^"#]+)"', r.text)))
-    pages = [u for u in links if re.search(r"science\.nasa\.gov/(image-detail|asset|mission/roman-space-telescope/first-images/.)", u)]
-    print("== candidate pages")
-    for u in pages:
+    html = r.text
+    print("== strings with STScI-/first-images/roman links")
+    for u in sorted(set(re.findall(r'[\w:/.%-]*(?:STScI-01[A-Z0-9]+|first-images/[\w./%-]+|image-detail/[\w./%-]+)', html))):
         print(" ", u)
-    files = sorted(set(u.split("?")[0] for u in re.findall(r'https://assets\.science\.nasa\.gov/[^"\'\s<>)]+', r.text)
-                       if "/rst/" in u and re.search(r"\.(jpg|png|tif)", u, re.I)))
-    print("== files on main page")
-    for u in files:
-        print(" ", u, "|", dims(u))
-    for u in pages[:30]:
-        detail(u)
-    for u in sys.argv[1:]:
+    for u in sorted(set(re.findall(r'href="([^"#]+)"', html))):
+        if "roman" in u.lower() or "stsci" in u.lower():
+            print("  href", u)
+    ids = sorted(set(re.findall(r"STScI-01[A-Z0-9]{24}", html)))
+    print("== ids", ids)
+    for i_ in ids:
+        for u in (f"https://stsci-opo.org/{i_}.png", f"https://stsci-opo.org/{i_}.jpg", f"https://stsci-opo.org/{i_}.tif",
+                  f"https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/{i_}.jpg",
+                  f"https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/{i_}.png",
+                  f"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/{i_}.jpg?w=6000"):
+            print(" ", u, "|", dims(u))
+    for m in re.finditer(r'<img[^>]+(?:STScI-01|first-images)[^>]*>', html):
+        alt = re.search(r'alt="([^"]*)"', m.group(0))
+        print("  alt", (alt.group(1) if alt else "")[:300])
+    for u in sys.argv[1:] or ["https://www.stsci.edu/contents/news-releases",
+                              "https://science.nasa.gov/mission/roman-space-telescope/news/"]:
         detail(u)
