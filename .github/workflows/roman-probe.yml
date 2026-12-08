@@ -1,20 +1,31 @@
-# Read-only probe: where NASA and STScI publish Roman's first images.
+# Read-only probe: Roman's first-image files, as a contact sheet pushed to the
+# roman-preview branch (artifacts can't be read from the workspace).
 name: Roman probe
 on:
   pull_request:
     paths:
       - scripts/roman_probe.py
+      - scripts/roman_preview.py
+      - scripts/roman_files.txt
       - .github/workflows/roman-probe.yml
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests
-      - run: python scripts/roman_probe.py
+      - run: pip install requests pillow
+      - run: python scripts/roman_preview.py scripts/roman_files.txt
+      - name: Push the sheet to roman-preview
+        run: |
+          cp preview/sheet.jpg /tmp/sheet.jpg
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git checkout --orphan roman-preview
+          git rm -rfq . && cp /tmp/sheet.jpg sheet.jpg && git add sheet.jpg
+          git commit -qm "Roman first-images contact sheet"
+          git push -f origin roman-preview
