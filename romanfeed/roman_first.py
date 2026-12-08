@@ -98,13 +98,44 @@ def asset_id(file: str) -> str:
     return "roman-first:" + file.rsplit("/", 1)[-1].replace("%20", "_").rsplit(".", 1)[0]
 
 
+def trim_edges(im: Image.Image, cap: float = 0.08) -> Image.Image:
+    """Cut the ragged black margins Roman's mosaics have where the detector
+    tiles stop (the Milky Way core and Orion frames show black notches at the
+    sides). Only when black is a border: an image that is mostly black (the
+    coronagraph's dark field) is left whole. Never more than `cap` per side."""
+    small = im.copy()
+    small.thumbnail((800, 800))
+    g = small.convert("L")
+    w, h = g.size
+    px = g.load()
+    black = [[px[x, y] <= 6 for x in range(w)] for y in range(h)]
+    if sum(map(sum, black)) / (w * h) > 0.15:
+        return im
+    col = [sum(black[y][x] for y in range(h)) / h for x in range(w)]
+
+    def inward(fr: list[float]) -> int:
+        n, lim = 0, int(len(fr) * cap)
+        while n < lim and fr[n] > 0.004:
+            n += 1
+        return min(n + (int(len(fr) * 0.006) if n else 0), lim)
+
+    l, r = inward(col), inward(col[::-1])
+    # rows judged inside the side cut, so side notches don't also eat top and bottom
+    row = [sum(black[y][x] for x in range(l, w - r)) / max(w - l - r, 1) for y in range(h)]
+    t, b = inward(row), inward(row[::-1])
+    if not (l or r or t or b):
+        return im
+    fx, fy = im.width / w, im.height / h
+    return im.crop((int(l * fx), int(t * fy), im.width - int(r * fx), im.height - int(b * fy)))
+
+
 def fetch(cat: Catalogue, file: str, target: str, cache: Path, *, credit: str = "",
           description: str = "") -> ImageAsset:
     """Download one file (once), cut down to MAX_EDGE on its long side, as an
     ImageAsset ready to render. The LMC file is 52,205 px wide (1.3 GB): a
     JPEG decodes at a fraction of its size first, so it never needs 5 GB."""
     aid = asset_id(file)
-    out = cache / "roman-first" / f"{aid.split(':', 1)[1]}.jpg"
+    out = cache / "roman-first" / f"{aid.split(':', 1)[1]}-v2.jpg"
     if not out.exists():
         out.parent.mkdir(parents=True, exist_ok=True)
         raw = out.with_suffix(".download")
@@ -118,7 +149,7 @@ def fetch(cat: Catalogue, file: str, target: str, cache: Path, *, credit: str = 
             if im.format == "JPEG" and max(im.size) > MAX_EDGE * 2:
                 f = max(im.size) // MAX_EDGE
                 im.draft("RGB", (im.width // f, im.height // f))
-            im = im.convert("RGB")
+            im = trim_edges(im.convert("RGB"))
             im.thumbnail((MAX_EDGE, MAX_EDGE), Image.LANCZOS)
             im.save(out, "JPEG", quality=93)
         raw.unlink(missing_ok=True)
@@ -149,8 +180,6 @@ def hook_card(e: Entry, width: int, height: int) -> Image.Image:
     d = ImageDraw.Draw(layer)
     y0 = int(height * 0.14)
     y = y0
-    kick = _font(int(40 * s), bold=True)
-    y = _centered(layer, y, KICKER.upper(), kick, (255, 206, 120, 255), blur=8) + int(26 * s)
     big = _font(int(84 * s), bold=True)
     for ln in _wrap(d, e.hook.upper() + "!", big, width * 0.86, 4):
         y = _centered(layer, y, ln, big, (255, 255, 255, 255), blur=10) + int(14 * s)

@@ -49,6 +49,6 @@ jobs:
           cp output/*/roman-first-images-0.03h.thumb.jpg /tmp/p/thumb.jpg 2>/dev/null || true
           git config user.name "github-actions" && git config user.email "actions@github.com"
           git checkout --orphan roman-preview
-          git rm -rfq . && cp /tmp/p/* . && git add -A
+          git rm -rfq . && cp /tmp/p/* . && git add $(cd /tmp/p && ls)
           git commit -qm "Roman preview frames"
           git push -f origin roman-preview

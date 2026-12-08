@@ -93,3 +93,19 @@ def test_fetch_cuts_big_images_down(tmp_path, monkeypatch):
     assert max(a.width, a.height) <= rf.MAX_EDGE
     assert a.local_path.exists() and a.asset_id == "roman-first:STScI-TEST"
     assert "roman space telescope" in a.keywords
+
+
+def test_trim_edges_cuts_ragged_sides_only():
+    from PIL import Image, ImageDraw
+
+    from romanfeed.roman_first import trim_edges
+
+    im = Image.new("RGB", (2000, 3000), (90, 70, 50))
+    d = ImageDraw.Draw(im)
+    for y in range(0, 3000, 200):
+        d.rectangle((0, y, 40 + (y % 400) // 4, y + 100), fill=0)
+        d.rectangle((1950, y + 50, 2000, y + 150), fill=0)
+    out = trim_edges(im)
+    assert out.height == 3000 and 1800 < out.width < 1910
+    dark = Image.new("RGB", (1000, 800), 0)  # a coronagraph's dark field stays whole
+    assert trim_edges(dark).size == (1000, 800)
