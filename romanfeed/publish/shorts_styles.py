@@ -26,6 +26,7 @@ from romanfeed.publish.stats import _query
 from romanfeed.sky_events import SKY_TAG
 from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
+from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
 from romanfeed.shorts import (ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG,
                               asset_from_meta, is_earth)
@@ -59,11 +60,12 @@ class ShortNumbers:
     scale: bool = False    # a "you are here" scale Short (test 21, from Nov 22)
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
+    roman: bool = False    # a Roman first-image Short (test 30, from Dec 8)
 
     @property
     def own_kind(self) -> bool:
         """A kind of Short with its own section, kept out of every other test."""
-        return self.sky or self.fly or self.scale or self.reach or self.rhyme
+        return self.sky or self.fly or self.scale or self.reach or self.rhyme or self.roman
 
 
 def posted_since(ledger, channel: str, since: date) -> list[tuple[str, str, str]]:
@@ -108,6 +110,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             scale=SCALE_TAG in tags,
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
+            roman=ROMAN_TAG in tags,
             subject=subject(asset_from_meta(meta[asset])) if asset in meta else "other"))
     by_id = {s.video_id: s for s in out}
     for i in range(0, len(out), 200):
@@ -347,6 +350,20 @@ def reach_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("usual", usual)]
 
 
+def roman_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Roman's first images (test 30): those Shorts against the usual Shorts
+    posted over the same days, on subscribers per 1,000 views and live views
+    per Short."""
+    if not any(r.roman for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.roman)
+    during = [r for r in rows if r.posted >= start]
+    usual = [r for r in during if not r.own_kind]
+    return ["Roman first images vs the usual Shorts (same days, since the first one):",
+            opening_line("roman", [r for r in during if r.roman]),
+            opening_line("usual", usual)]
+
+
 def rhyme_lines(rows: list[ShortNumbers]) -> list[str]:
     """The space rhyme test (test 23): the made-for-kids rhyme Shorts against
     the usual Shorts posted over the same days (every Short since the first
@@ -424,6 +441,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += scale_lines(sky_rows)
     lines += reach_lines(sky_rows)
     lines += rhyme_lines(sky_rows)
+    lines += roman_lines(sky_rows)
     lines.append("  Each Short (posted UTC, style, live views, Analytics views, avg view, subs):")
     for r in sky_rows:
         lines.append(f"    {r.posted[:16]} {'sky' if r.sky else 'fly' if r.fly else 'here' if r.scale else 'far' if r.reach else 'kids' if r.rhyme else r.style:4} {r.public_views:>6,} {r.views:>6,} {_mmss(r.avg_view_s):>5} "

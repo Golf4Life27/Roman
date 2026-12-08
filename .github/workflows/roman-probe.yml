@@ -1,31 +1,54 @@
-# Read-only probe: Roman's first-image files, as a contact sheet pushed to the
-# roman-preview branch (artifacts can't be read from the workspace).
+# Preview of the Roman first-image Short and 8-hour video on a pull request:
+# a dry run (nothing uploads), frames pushed to the roman-preview branch,
+# since artifacts can't be read from the workspace.
 name: Roman probe
 on:
   pull_request:
     paths:
-      - scripts/roman_probe.py
-      - scripts/roman_preview.py
-      - scripts/roman_files.txt
+      - romanfeed/roman_first.py
+      - data/roman_first_images.yaml
       - .github/workflows/roman-probe.yml
 permissions:
   contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install requests pillow
-      - run: python scripts/roman_preview.py scripts/roman_files.txt
-      - name: Push the sheet to roman-preview
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-dejavu-core
+      - run: pip install -e ".[youtube]"
+      - name: Restore ledger (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/state.db
+          key: ledger-none
+          restore-keys: ledger-
+      - name: Dry-run Shorts and a short long-video preview
+        env:
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: |
-          cp preview/sheet.jpg /tmp/sheet.jpg
+          python -m romanfeed shorts config/channels/deep-space-ambient.yaml --count 2 --style roman-first --dry-run
+          python -m romanfeed roman-first config/channels/deep-space-ambient.yaml --dry-run --limit 3 --hours 0.03 --seconds 12
+          ls -la output/*/shorts/ output/*/ || true
+          cat output/*/shorts/*roman*.upload.json | head -c 3000 || true
+          cat output/*/roman-first-images-0.03h.upload.json | head -c 4000 || true
+      - name: Frames to roman-preview
+        run: |
+          mkdir -p /tmp/p
+          i=0
+          for f in output/*/shorts/*roman*.mp4; do
+            for t in 0.5 2.5 6 14 24; do ffmpeg -loglevel error -ss $t -i "$f" -frames:v 1 -vf scale=360:-1 /tmp/p/s${i}_$t.jpg || true; done
+            ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" >> /tmp/p/durations.txt
+            i=$((i+1))
+          done
+          ffmpeg -loglevel error -ss 5 -i output/*/roman-first-images-0.03h.mp4 -frames:v 1 -vf scale=640:-1 /tmp/p/long.jpg || true
+          cp output/*/roman-first-images-0.03h.thumb.jpg /tmp/p/thumb.jpg 2>/dev/null || true
           git config user.name "github-actions" && git config user.email "actions@github.com"
           git checkout --orphan roman-preview
-          git rm -rfq . && cp /tmp/sheet.jpg sheet.jpg && git add sheet.jpg
-          git commit -qm "Roman first-images contact sheet"
+          git rm -rfq . && cp /tmp/p/* . && git add -A
+          git commit -qm "Roman preview frames"
           git push -f origin roman-preview

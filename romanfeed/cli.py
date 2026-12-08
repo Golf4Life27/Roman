@@ -373,6 +373,16 @@ def _cmd_stats(args) -> int:
     return 0
 
 
+def _cmd_roman_first(args) -> int:
+    from romanfeed.roman_first import run_long
+
+    cfg = load_config(args.config)
+    vid = run_long(cfg, output_dir=Path(args.output_dir), dry_run=args.dry_run, hours=args.hours,
+                   seconds_per_image=args.seconds, limit=args.limit)
+    print(f"roman-first: {'uploaded https://youtu.be/' + vid if vid else 'not uploaded'}")
+    return 0
+
+
 def _cmd_journey(args) -> int:
     from romanfeed.journey.run import JourneyOptions, publish_gate, run_journey
 
@@ -693,7 +703,7 @@ def main(argv: list[str] | None = None) -> int:
     sh.add_argument("--count", type=int, help="at most this many (default: what the 24-hour cap leaves)")
     sh.add_argument("--dry-run", action="store_true", help="render and write metadata, upload nothing")
     sh.add_argument("--extra", action="store_true", help="a test-only slot: posts only while the Shorts test runs")
-    sh.add_argument("--style", choices=["auto", "calm", "hook", "fly-into", "you-are-here", "how-long-reach", "space-rhyme"], default="auto",
+    sh.add_argument("--style", choices=["auto", "calm", "hook", "fly-into", "you-are-here", "how-long-reach", "space-rhyme", "roman-first"], default="auto",
                     help="auto alternates per shorts.hook_every; calm or hook forces one; fly-into makes the "
                          "first Short a fly-into Short whatever the slot (for a preview); you-are-here the same for a "
                          "you-are-here scale Short")
@@ -703,6 +713,15 @@ def main(argv: list[str] | None = None) -> int:
                     help="a backup slot: posts only when an earlier slot in the last 24 hours never ran")
     sh.add_argument("--output-dir", default="output")
     sh.set_defaults(fn=_cmd_shorts)
+
+    rf = sub.add_parser("roman-first", help="the 8-hour Roman Space Telescope first-images video (uploads per publish.mode)")
+    rf.add_argument("config")
+    rf.add_argument("--dry-run", action="store_true", help="render and write metadata, upload nothing")
+    rf.add_argument("--hours", type=float, default=8.0)
+    rf.add_argument("--seconds", type=float, default=40.0, help="seconds per image")
+    rf.add_argument("--limit", type=int, help="only the first N images (a quick preview)")
+    rf.add_argument("--output-dir", default="output")
+    rf.set_defaults(fn=_cmd_roman_first)
 
     ss = sub.add_parser("shorts-styles", help="hook-style against calm Shorts: views, view length, subscribers")
     ss.add_argument("--config", default="config/channels/deep-space-ambient.yaml")
