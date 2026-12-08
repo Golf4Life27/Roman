@@ -70,27 +70,40 @@ def detail(url):
         print("  desc", d.group(1)[:400])
 
 
-if __name__ == "__main__":
-    base = "https://science.nasa.gov/mission/roman-space-telescope/first-images/"
-    r = get(base)
+ARTICLES = [
+    "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-sees-stellar-melting-pot-in-carina-nebula-complex/",
+    "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-captures-oddball-stars-blinking-in-large-magellanic-cloud/",
+    "https://science.nasa.gov/missions/roman-space-telescope/in-single-new-image-nasas-roman-captures-galaxy-in-flux/",
+    "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-reveals-cosmic-confetti-sprinkled-in-distant-galaxy-cluster/",
+    "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-reveals-milky-way-heart-home-of-monster-black-hole/",
+    "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-image-of-orion-nebula-showcases-widespread-star-birth/",
+    "https://science.nasa.gov/missions/roman-space-telescope/nasas-roman-successfully-masks-glare-of-nearby-star-beta-carinae/",
+    "https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/",
+]
+
+
+def article(url):
+    r = get(url)
+    if r is None:
+        return
     html = r.text
-    print("== strings with STScI-/first-images/roman links")
-    for u in sorted(set(re.findall(r'[\w:/.%-]*(?:STScI-01[A-Z0-9]+|first-images/[\w./%-]+|image-detail/[\w./%-]+)', html))):
-        print(" ", u)
-    for u in sorted(set(re.findall(r'href="([^"#]+)"', html))):
-        if "roman" in u.lower() or "stsci" in u.lower():
-            print("  href", u)
-    ids = sorted(set(re.findall(r"STScI-01[A-Z0-9]{24}", html)))
-    print("== ids", ids)
-    for i_ in ids:
-        for u in (f"https://stsci-opo.org/{i_}.png", f"https://stsci-opo.org/{i_}.jpg", f"https://stsci-opo.org/{i_}.tif",
-                  f"https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/{i_}.jpg",
-                  f"https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/{i_}.png",
-                  f"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/{i_}.jpg?w=6000"):
-            print(" ", u, "|", dims(u))
-    for m in re.finditer(r'<img[^>]+(?:STScI-01|first-images)[^>]*>', html):
-        alt = re.search(r'alt="([^"]*)"', m.group(0))
-        print("  alt", (alt.group(1) if alt else "")[:300])
-    for u in sys.argv[1:] or ["https://www.stsci.edu/contents/news-releases",
-                              "https://science.nasa.gov/mission/roman-space-telescope/news/"]:
-        detail(u)
+    t = re.search(r"<title>(.*?)</title>", html, re.S)
+    print(f"\n## {url} HTTP {r.status_code} | {t.group(1).strip() if t else ''}")
+    ids = []
+    for m in re.finditer(r"/(rst/(?:releases|science)/[\w/%.-]+?)(STScI-01[A-Z0-9]{24}|[\w%.-]+\.(?:jpg|png|tif|mp4))", html):
+        k = m.group(1) + m.group(2)
+        if k not in ids:
+            ids.append(k)
+    for k in ids:
+        full = "https://assets.science.nasa.gov/content/dam/science/missions/" + k + ("" if "." in k.rsplit("/", 1)[1] else ".jpg")
+        print("  file", full, "|", dims(full) if not full.endswith(".mp4") else "video")
+    tx = text_of(html)
+    for m in re.finditer(r"(Credit[s]?:.{0,330})", tx):
+        print("  credit", m.group(1)[:330])
+    for m in re.finditer(r"([^.]{0,160}(?:light-years|pixels|million|billion)[^.]{0,160}\.)", tx):
+        print("  fact", m.group(1).strip()[:330])
+
+
+if __name__ == "__main__":
+    for u in sys.argv[1:] or ARTICLES:
+        article(u)
