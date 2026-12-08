@@ -11,6 +11,7 @@ UA = {"User-Agent": "romanfeed/0.1 (space ambient channel)"}
 
 
 def library():
+    return
     for q in ("Roman Space Telescope", "Nancy Grace Roman", "Roman first images"):
         try:
             r = requests.get("https://images-api.nasa.gov/search",
@@ -36,20 +37,25 @@ def page(url):
     print(f"== page {url}: HTTP {r.status_code}, final {r.url}, {len(r.text)} chars")
     imgs = sorted(set(re.findall(r'https?://[^"\'\s<>]+?\.(?:jpg|jpeg|png|tif|tiff)', r.text, re.I)))
     for u in imgs:
-        if "roman" in u.lower() or "first" in u.lower() or "wp-content/uploads/2026/12" in u:
+        if "first-images" in u or "first%20" in u.lower() or "/rst/" in u:
             print("  img", u)
     links = sorted(set(re.findall(r'href="([^"]+)"', r.text)))
     for u in links:
-        if re.search(r"roman|first-image|download|full-res|stsci-opo", u, re.I):
+        if re.search(r"first-images/.|/image-detail/|/asset/|download|full-res|stsci-opo|\.tif", u, re.I):
             print("  link", u)
+    # Captions and credits near each image.
+    text = re.sub(r"<[^>]+>", " ", r.text)
+    for m in re.finditer(r"(Credit[s]?:[^\n]{0,240})", text):
+        print("  credit", " ".join(m.group(1).split())[:240])
+    for m in re.finditer(r"([^.]{0,200}light-years[^.]{0,120}\.)", text):
+        print("  fact", " ".join(m.group(1).split())[:320])
 
 
 if __name__ == "__main__":
     library()
     for u in sys.argv[1:] or [
         "https://science.nasa.gov/mission/roman-space-telescope/first-images/",
-        "https://www.nasa.gov/RomanFirstImages",
-        "https://www.stsci.edu/contents/news-releases",
-        "https://roman.gsfc.nasa.gov/",
+        "https://science.nasa.gov/mission/roman-space-telescope/images/",
+        "https://science.nasa.gov/mission/roman-space-telescope/news/",
     ]:
         page(u)
