@@ -202,6 +202,14 @@ def _in_window(s_from: str, s_until: str, now: datetime | None) -> bool:
     return (not s_from or day >= s_from) and day <= s_until
 
 
+def short_hook_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
+    """Test 29: a hook Short that drops the fact and runs ~12-15 s. Shorts n
+    with (n // 2) % 2 == 1 between short_hook_from and short_hook_until
+    (Central), so the alternate-Short split (n % 2) stays even inside it."""
+    return _in_window(s.short_hook_from, s.short_hook_until, now) and (n // 2) % 2 == 1
+
+
+SHORT_HOOK_TAG = "short-hook"
 PLAIN_TITLE_TAG = "plain-title"
 END_CARD_TAG = "end-card"
 
@@ -616,7 +624,7 @@ def render_short(asset: ImageAsset, out_path: Path, *, cfg: ChannelConfig, audio
 
 
 def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Path, stem: str, key: str,
-            hook: bool = False, why=None, explain=None):
+            hook: bool = False, why=None, explain=None, brief: bool = False):
     """Script + voice for one image: (script, voice wav, voice seconds), or None.
 
     A script that runs long is retried without its size/distance sentence; a
@@ -646,7 +654,7 @@ def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Pat
         secs = probe_duration(str(wav))
         return (script, wav, secs) if secs <= budget else None
     if hook:
-        script = narration.hook_script(asset, full_label=link_label)
+        script = narration.hook_script(asset, full_label=link_label, brief=brief)
         if not script:
             return None
         wav = narration.synthesize(script, work / f"{stem}.voice.wav", api_key=key,
@@ -680,7 +688,7 @@ def short_lead(asset: ImageAsset) -> str:
 def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks, script: str | None = None,
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
-                   end_card: bool = False) -> VideoMetadata:
+                   end_card: bool = False, short_hook: bool = False) -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -741,6 +749,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, PLAIN_TITLE_TAG)
     if end_card:
         tags.insert(0, END_CARD_TAG)
+    if short_hook:
+        tags.insert(0, SHORT_HOOK_TAG)   # test 29: the report splits short and full hooks
     return VideoMetadata(
         title=title[:100], description="\n".join(lines)[:5000], tags=tags[:20],
         category_id=cfg.publish.category_id, privacy=cfg.shorts.privacy, made_for_kids=cfg.publish.made_for_kids,
@@ -812,10 +822,10 @@ def daily_target(s: ShortsSettings, now: datetime | None = None, reserved: int =
     return max((s.test_per_day if in_test(s, now) else s.per_day) - reserved, 0)
 
 
-def _length(voice_secs: float, cap: float = 45.0) -> float:
+def _length(voice_secs: float, cap: float = 45.0, floor: float = 30.0) -> float:
     """A narrated Short's length: the voice plus music either side, 30-45 s
-    (an explainer's cap is just under a minute)."""
-    return min(cap, max(30.0, voice_secs + 0.8 + 3.5))
+    (an explainer's cap is just under a minute; a short hook's floor is lower)."""
+    return min(cap, max(floor, voice_secs + 0.8 + 3.5))
 
 
 def _social_voice(spoken, *, cfg: ChannelConfig, label: str, work: Path, stem: str, key: str | None):
@@ -1423,6 +1433,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                     continue
                 log.info("shorts: sky-event slot (Short %d) falls back to a normal Short: %s", n, why)
             hook = style == "hook" or (style == "auto" and is_hook(cfg.shorts, n))
+            brief = hook and short_hook_due(cfg.shorts, n)
             ranked = [a for a in ranked_candidates(cands, cache, cfg.shorts.subject_weights)
                       if not already_posted(a, posted)]
             # An object posted in the last repeat_days days drew 33-51 views
@@ -1500,12 +1511,15 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                 # image with nothing to say loses to one with a story.
                 for cand in ranked:
                     stem = f"{cfg.channel.slug}-short-{cand.asset_id.replace(':', '_')}"
-                    spoken = narrate(cand, cfg=cfg, link_label=label, work=work, stem=stem, key=key, hook=hook)
+                    spoken = narrate(cand, cfg=cfg, link_label=label, work=work, stem=stem, key=key, hook=hook,
+                                     brief=brief)
                     if spoken:
                         best = cand
                         break
             stem = f"{cfg.channel.slug}-short-{best.asset_id.replace(':', '_')}"
-            dur = (_length(spoken[2], explainer_mod.MAX_SECONDS) if explain else _length(spoken[2])) if spoken \
+            brief = brief and bool(spoken) and why is None and explain is None
+            dur = (_length(spoken[2], explainer_mod.MAX_SECONDS) if explain else
+                   _length(spoken[2], floor=cfg.shorts.short_hook_floor) if brief else _length(spoken[2])) if spoken \
                 else cfg.shorts.seconds
             # The social cut (romanfeed/crosspost.py) says the same facts and
             # points at YouTube instead; voiced now so the music covers both.
@@ -1532,7 +1546,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                                end_card=ending)
             md = short_metadata(cfg, best, parent, tracks, script=script, hook=hooked, why=why if spoken else None,
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
-                                plain_title=plain_title_due(cfg.shorts, n), end_card=ending)
+                                plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief)
             vid = publish(path, md, mode=mode)
             seen_objects.add(object_key(best))
             if upload:
@@ -1546,6 +1560,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                      ", explainer" if explain else ", why" if why and spoken else "",
                      ", punch-in open" if punch else ", anticipation open" if antic else "",
                      why_mod.subject(best), vid or "(dry run)")
+            if brief:
+                log.info("short %s is a short hook (%.1f s)", best.asset_id, dur)
             if PLAIN_TITLE_TAG in md.tags:
                 log.info("short %s goes out with the plain title: %s", best.asset_id, md.title)
             if is_earth(best):

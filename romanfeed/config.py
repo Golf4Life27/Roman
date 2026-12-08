@@ -311,6 +311,14 @@ class ShortsSettings:
     end_card_from: str = ""
     end_card_until: str = ""
     end_card_seconds: float = 3.0
+    # Short hook test (test 29, Dec 8-14): half of the hook Shorts drop the
+    # caption fact and run ~12-15 s (hook line, pointer, subscribe) instead
+    # of the 30 s floor. Shorts n with (n // 2) % 2 == 1, so test 26's
+    # alternate-Short split (n % 2) stays even inside each side. Between the
+    # two dates (Central); blank until = off.
+    short_hook_from: str = ""
+    short_hook_until: str = ""
+    short_hook_floor: float = 12.0
     # Never the same object twice in this many days (0 = no check). The upload
     # feed only shows the last 15 uploads (about two days at 8 a day), so the
     # Horsehead Nebula went up on Nov 6, 9 and 11.

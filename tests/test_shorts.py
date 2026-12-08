@@ -694,6 +694,32 @@ def test_a_short_with_the_end_card_ends_on_it(tmp_path):
     assert red(during) > 40 and red(before) < red(during) // 4
 
 
+def test_short_hooks_take_every_other_pair_inside_their_window():
+    from datetime import datetime, timezone
+    s = ShortsSettings(short_hook_from="2026-12-08", short_hook_until="2026-12-14")
+    on = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)
+    assert [shorts.short_hook_due(s, n, on) for n in range(8)] == [False, False, True, True] * 2
+    # Even inside each side of the alternate-Short split (n % 2).
+    assert sum(shorts.short_hook_due(s, n, on) for n in range(0, 16, 2)) == 4
+    assert not shorts.short_hook_due(s, 2, datetime(2026, 12, 15, 18, tzinfo=timezone.utc))
+    assert not shorts.short_hook_due(ShortsSettings(), 2, on)
+
+
+def test_a_short_hook_drops_the_fact_and_is_tagged():
+    from romanfeed import narration
+    a = _asset(46, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster packed with several hundred thousand stars. "
+                           "It lies about 22,000 light-years away in the constellation of Hercules.")
+    full = narration.hook_script(a, full_label="8-hour")
+    brief = narration.hook_script(a, full_label="8-hour", brief=True)
+    assert "globular cluster" in full and "globular cluster" not in brief
+    assert brief.startswith("The light in this picture has been traveling for about 22,000 years")
+    assert " The full 8-hour version is on the channel." in brief
+    assert shorts._length(9.0, floor=12.0) == 13.3 and shorts._length(9.0) == 30.0
+    md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, short_hook=True)
+    assert md.tags[0] == shorts.SHORT_HOOK_TAG
+
+
 def test_a_distance_written_with_spaces_reads_as_one_number():
     # ESA writes "160 000 light-years"; the Tarantula Short said "000 years" (Dec 7).
     from romanfeed import narration
