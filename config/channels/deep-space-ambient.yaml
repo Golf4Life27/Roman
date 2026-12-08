@@ -395,6 +395,9 @@ shorts:
   # live views per Short and subscribers per 1,000 views.
   short_hook_from: "2026-12-08"
   short_hook_until: "2026-12-14"
+  # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
+  # every slot but the sky-event ones, until all seven are up (test 30).
+  roman_first: true
   # No object twice within 30 days: the 13 repeats Nov 1-15 drew 33-51 views
   # each and no subscribers.
   repeat_days: 30

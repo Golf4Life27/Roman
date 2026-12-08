@@ -1423,7 +1423,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         rhyme_done = rhyme_posted(ledger, cfg.channel.slug)
         roman_done = roman_posted(ledger, cfg.channel.slug)
         try:
-            roman_total = len(roman_mod.load().shorts)
+            roman_total = len(roman_mod.load().shorts) if cfg.shorts.roman_first else 0
         except Exception as exc:  # a bad data file must not stop the run
             log.warning("shorts: Roman data file unreadable: %s", exc)
             roman_total = 0
@@ -1448,7 +1448,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # slot but the dated sky-event ones, until all are up; a manual
             # "roman-first" run makes the next one (a preview).
             if (style == "roman-first" and not results) or (
-                    style == "auto" and not sky_mod.slot_due(cfg.shorts, n)
+                    style == "auto" and cfg.shorts.roman_first and not sky_mod.slot_due(cfg.shorts, n)
                     and len(roman_done) < roman_total):
                 try:
                     done, why = _roman_short(cfg, ledger, parent, cache=cache, work=work, out_dir=out_dir, mode=mode,
