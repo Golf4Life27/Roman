@@ -35,24 +35,36 @@ TELESCOPES: list[tuple[str, str, str, tuple[str, ...]]] = [
 ]
 EARTH = "iss"
 
+# Ground-based observatories whose pictures the ESA archives also host. A
+# credit that names one and no telescope above gets no telescope line: a
+# wrong telescope on screen is worse than none.
+GROUND = re.compile(r"\b(noao|noirlab|aura/nsf|kpno|kitt peak|ctio|cerro tololo|wiyn|gemini observatory|"
+                    r"subaru|eso|digiti[sz]ed sky survey|dss2?)\b")
+
 
 def _blob(asset: ImageAsset) -> str:
     # "Roman" alone is too common a word (the Roman empire, a person) to trust
     # outside the dedicated source; the patterns above need the full name.
-    return " ".join([asset.source, asset.credit, asset.title, " ".join(asset.keywords)]).lower()
+    # The archive's own name ("ESA/Hubble") is left out: it says where the
+    # picture is hosted, not what took it (see the fallback below).
+    return " ".join([asset.credit, asset.title, " ".join(asset.keywords)]).lower()
 
 
 def telescopes_for(asset: ImageAsset) -> list[str]:
     """Keys of every telescope the asset's metadata names, in TELESCOPES order."""
     blob = _blob(asset)
     found = [key for key, _full, _short, pats in TELESCOPES if any(re.search(p, blob) for p in pats)]
-    # The archive itself is the strongest signal: esawebb.org only hosts Webb
-    # images (plus the odd Hubble comparison, which the title then names).
+    # The archive is the fallback when the credit, title and keywords name no
+    # telescope: esawebb.org and esahubble.org mostly host their own images.
+    # Only a fallback, because each also hosts the other's pictures (an Orion
+    # Bar credited to Hubble on esawebb.org read "Webb & Hubble", Dec 7) and
+    # ground-based ones (NOAO pictures on esahubble.org read "Hubble").
     src = asset.source.lower()
-    if "esa/webb" in src and "webb" not in found:
-        found.insert(0, "webb")
-    if "esa/hubble" in src and "hubble" not in found:
-        found.insert(0, "hubble")
+    if not found and not GROUND.search(" ".join([asset.credit, asset.title]).lower()):
+        if "esa/webb" in src:
+            found.insert(0, "webb")
+        elif "esa/hubble" in src:
+            found.insert(0, "hubble")
     if "roman" in src and "roman" not in found:
         found.insert(0, "roman")
     order = [t[0] for t in TELESCOPES]
