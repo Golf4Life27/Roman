@@ -212,6 +212,28 @@ def short_hook_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bo
 
 SHORT_HOOK_TAG = "short-hook"
 BEST_LINK_TAG = "best-link"
+HOOK_TITLE_TAG = "hook-title"
+
+
+def hook_title_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
+    """Test 31: Shorts n with (n // 4) % 2 == 1 between hook_title_from and
+    hook_title_until (Central) open their title on a hook."""
+    return _in_window(s.hook_title_from, s.hook_title_until, now) and (n // 4) % 2 == 1
+
+
+def title_hook(asset: ImageAsset) -> str:
+    """A title opener from the caption's own distance or size, or "" when the
+    caption gives neither (then the Short keeps its plain title)."""
+    text = narration.clean_caption(asset.description or "")
+    m = narration._DISTANCE.search(text)
+    if m:
+        qual = f"{m.group(1).title()} " if m.group(1) else ""
+        return f"This Light Took {qual}{narration._grouped(m.group(2))} Years to Reach You"
+    m = narration._EXTENT.search(text)
+    if m:
+        qual = f"{m.group(1).title()} " if m.group(1) else ""
+        return f"It's {qual}{narration._grouped(m.group(2))} Light-Years {m.group(3).title()}"
+    return ""
 
 
 def best_link_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
@@ -696,7 +718,8 @@ def short_lead(asset: ImageAsset) -> str:
 def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks, script: str | None = None,
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
-                   end_card: bool = False, short_hook: bool = False, best_link: str = "") -> VideoMetadata:
+                   end_card: bool = False, short_hook: bool = False, best_link: str = "",
+                   hook_title: str = "") -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -713,6 +736,12 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
     if plain_title:
         # The plain-title test: the picture's name alone, no channel tagline.
         title = re.sub(r"\s+by$", "", _fit_title("{lead}", title_lead, {}))
+    if hook_title and asked is None:
+        # Test 31: the hook first, then the picture's name, as the Roman Shorts do.
+        if len(f"{hook_title}: {lead}") <= 100:
+            title = f"{hook_title}: {lead}"
+        else:
+            hook_title = ""
     if asked is not None:
         # The why and explainer groups open their title on the question;
         # everything else keeps the name-first title.
@@ -764,6 +793,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, END_CARD_TAG)
     if short_hook:
         tags.insert(0, SHORT_HOOK_TAG)   # test 29: the report splits short and full hooks
+    if hook_title and asked is None:
+        tags.insert(0, HOOK_TITLE_TAG)   # test 31: the report splits hook and plain titles
     if best_link:
         tags.insert(0, BEST_LINK_TAG)    # test 26: the report splits featured and own links
     return VideoMetadata(
@@ -1668,6 +1699,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
                                 plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
+                                and why is None else "",
+                                hook_title=title_hook(best) if hook_title_due(cfg.shorts, n) and not explain
                                 and why is None else "")
             vid = publish(path, md, mode=mode)
             seen_objects.add(object_key(best))

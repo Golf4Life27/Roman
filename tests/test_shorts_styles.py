@@ -176,3 +176,16 @@ def test_best_link_lines_compare_featured_and_own_links():
     assert lines[0].startswith("Featured 8-hour link vs own 8-hour link")
     assert "featured link: 1 Shorts" in lines[1] and "own link: 1 Shorts" in lines[2]
     assert best_link_lines([row(0, "2026-12-08")]) == []
+
+
+def test_hook_title_lines_compare_hook_and_plain_titles():
+    from romanfeed.publish.shorts_styles import ShortNumbers, hook_title_lines
+    def row(i, posted, hook_title=False, style="hook"):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style=style, earth=False,
+                            public_views=100, views=100, subs=1, hook_title=hook_title)
+    rows = [row(0, "2026-12-09"), row(1, "2026-12-10", hook_title=True), row(2, "2026-12-10"),
+            row(3, "2026-12-11", style="calm")]
+    lines = hook_title_lines(rows)
+    assert lines[0].startswith("Hook title vs plain title")
+    assert "hook title: 1 Shorts" in lines[1] and "plain title: 1 Shorts" in lines[2]
+    assert hook_title_lines([row(0, "2026-12-09")]) == []

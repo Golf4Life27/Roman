@@ -740,6 +740,28 @@ def test_every_other_short_links_to_the_featured_video_inside_its_window():
     assert shorts.BEST_LINK_TAG not in plain.tags
 
 
+def test_hook_titles_take_every_other_run_of_four_and_use_the_caption():
+    from datetime import datetime, timezone
+    s = ShortsSettings(hook_title_from="2026-12-10", hook_title_until="2026-12-16")
+    on = datetime(2026, 12, 11, 18, tzinfo=timezone.utc)
+    assert [shorts.hook_title_due(s, n, on) for n in range(8)] == [False] * 4 + [True] * 4
+    # even inside test 26's and test 29's halves
+    for bit in (lambda n: n % 2, lambda n: (n // 2) % 2):
+        assert sum(shorts.hook_title_due(s, n, on) for n in range(16) if bit(n)) == 4
+    assert not shorts.hook_title_due(s, 5, datetime(2026, 12, 17, 18, tzinfo=timezone.utc))
+    a = _asset(48, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster. It lies about 22 000 light-years away in Hercules.")
+    assert shorts.title_hook(a) == "This Light Took About 22,000 Years to Reach You"
+    md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True,
+                               plain_title=True, hook_title=shorts.title_hook(a))
+    assert md.title == "This Light Took About 22,000 Years to Reach You: Messier 13"
+    assert md.tags[0] == shorts.HOOK_TITLE_TAG
+    b = _asset(49, title="A spiral galaxy", source="ESA/Hubble", description="A spiral galaxy seen face on.")
+    assert shorts.title_hook(b) == ""
+    c = _asset(50, title="Helix Nebula", source="ESA/Hubble", description="The nebula is 2.5 light-years across.")
+    assert shorts.title_hook(c) == "It's 2.5 Light-Years Across"
+
+
 def test_a_distance_written_with_spaces_reads_as_one_number():
     # ESA writes "160 000 light-years"; the Tarantula Short said "000 years" (Dec 7).
     from romanfeed import narration

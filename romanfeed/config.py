@@ -327,6 +327,13 @@ class ShortsSettings:
     best_link_from: str = ""
     best_link_until: str = ""
     best_link_id: str = ""
+    # Hook-title test (test 31, Dec 10-16): Shorts n with (n // 4) % 2 == 1
+    # open their title on the caption's own distance or size ("This Light
+    # Took 22,000 Years to Reach You: Messier 13") instead of the name alone,
+    # the way the Roman Shorts are titled. (n // 4) splits evenly inside test
+    # 26's n % 2 and test 29's (n // 2) % 2. Between the two dates (Central).
+    hook_title_from: str = ""
+    hook_title_until: str = ""
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
     roman_first: bool = False
