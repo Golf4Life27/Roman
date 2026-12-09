@@ -28,7 +28,7 @@ from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
-from romanfeed.shorts import (ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG,
+from romanfeed.shorts import (ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG,
                               asset_from_meta, is_earth)
 from romanfeed.why import SUBJECTS, WHY_TAG, subject
 
@@ -57,6 +57,7 @@ class ShortNumbers:
     fly: bool = False      # a flight into one picture (Nov 21-27 test)
     end_card: bool = False  # ends on the subscribe end card (Nov 21-27 test)
     short_hook: bool = False  # a ~12-15 s hook without the fact (test 29, Dec 8-14)
+    best_link: bool = False   # links to the featured 8-hour video (test 26, Dec 9-15)
     scale: bool = False    # a "you are here" scale Short (test 21, from Nov 22)
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
@@ -107,6 +108,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             fly=FLY_TAG in tags,
             end_card=END_CARD_TAG in tags,
             short_hook=SHORT_HOOK_TAG in tags,
+            best_link=BEST_LINK_TAG in tags,
             scale=SCALE_TAG in tags,
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
@@ -317,6 +319,20 @@ def short_hook_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("full hook", [r for r in during if not r.short_hook])]
 
 
+def best_link_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 26 (Dec 9-15): Shorts linking to the featured 8-hour video against
+    hook Shorts linking to their own picture's 8-hour cut, since the first
+    featured one. Kinds of their own sit out. Decided on subscribers per
+    1,000 views, read with the long-video subscribers in the weekly report."""
+    if not any(r.best_link for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.best_link)
+    during = [r for r in rows if r.posted >= start and r.style == "hook" and not (r.explainer or r.why or r.own_kind)]
+    return ["Featured 8-hour link vs own 8-hour link (hook Shorts since the first featured one):",
+            opening_line("featured link", [r for r in during if r.best_link]),
+            opening_line("own link", [r for r in during if not r.best_link])]
+
+
 def scale_lines(rows: list[ShortNumbers]) -> list[str]:
     """The "you are here" test (test 21): the scale Shorts against the usual
     Shorts posted over the same days (every Short since the first scale one
@@ -436,6 +452,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += title_lines(rows)
     lines += end_card_lines(rows)
     lines += short_hook_lines(rows)
+    lines += best_link_lines(rows)
     lines += sky_lines(sky_rows)
     lines += fly_lines(sky_rows)
     lines += scale_lines(sky_rows)

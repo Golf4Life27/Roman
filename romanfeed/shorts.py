@@ -211,6 +211,13 @@ def short_hook_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bo
 
 
 SHORT_HOOK_TAG = "short-hook"
+BEST_LINK_TAG = "best-link"
+
+
+def best_link_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
+    """Test 26: Shorts n with n % 2 == 1 between best_link_from and
+    best_link_until (Central) link to the featured 8-hour video."""
+    return bool(s.best_link_id) and _in_window(s.best_link_from, s.best_link_until, now) and n % 2 == 1
 PLAIN_TITLE_TAG = "plain-title"
 END_CARD_TAG = "end-card"
 
@@ -689,7 +696,7 @@ def short_lead(asset: ImageAsset) -> str:
 def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks, script: str | None = None,
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
-                   end_card: bool = False, short_hook: bool = False) -> VideoMetadata:
+                   end_card: bool = False, short_hook: bool = False, best_link: str = "") -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -716,8 +723,13 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
     line = telescope_line(asset)
     music = ", ".join(dict.fromkeys(t.title or t.id for t in tracks)) or "ambient"
     handle = cfg.channel.handle.strip()
+    # Test 26: the featured 8-hour video, the channel's steadiest subscriber
+    # driver, in place of this picture's own cut. The spoken line ("the full
+    # 8-hour version is on the channel") stays true either way.
+    first = (f"Fall asleep to our featured 8-hour space video: https://youtu.be/{best_link}" if best_link
+             else f"Full {label} sleep video: {link}")
     lines = [
-        f"Full {label} sleep video: {link}",
+        first,
         "",
         f"{lead}." + (f" {line}." if line else ""),
         # A narrated Short's description is its script, minus the closing pointer
@@ -752,6 +764,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, END_CARD_TAG)
     if short_hook:
         tags.insert(0, SHORT_HOOK_TAG)   # test 29: the report splits short and full hooks
+    if best_link:
+        tags.insert(0, BEST_LINK_TAG)    # test 26: the report splits featured and own links
     return VideoMetadata(
         title=title[:100], description="\n".join(lines)[:5000], tags=tags[:20],
         category_id=cfg.publish.category_id, privacy=cfg.shorts.privacy, made_for_kids=cfg.publish.made_for_kids,
@@ -1652,7 +1666,9 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                                end_card=ending)
             md = short_metadata(cfg, best, parent, tracks, script=script, hook=hooked, why=why if spoken else None,
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
-                                plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief)
+                                plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
+                                best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
+                                and why is None else "")
             vid = publish(path, md, mode=mode)
             seen_objects.add(object_key(best))
             if upload:
