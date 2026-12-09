@@ -403,9 +403,10 @@ shorts:
   best_link_until: "2026-12-15"
   best_link_id: "0gn_J7AAy94"
   # Hook-title test, Dec 10-16 (tests.md, test 31): the Roman Shorts, titled
-  # on a hook ("NASA Just Turned Off a Star: Beta Carinae"), drew more views
-  # each than the plain-titled hook Shorts. A quarter-split of the regular
-  # Shorts opens the title on the caption's own distance or size. Called Dec 18.
+  # on a hook ("NASA Just Turned Off a Star: Beta Carinae"), averaged 51 live
+  # views each on Dec 9 against 44 for the Dec 8 plain-titled hook Shorts,
+  # which had longer to collect them. A quarter-split of the regular Shorts
+  # opens the title on the caption's own distance or size. Called Dec 18.
   hook_title_from: "2026-12-10"
   hook_title_until: "2026-12-16"
   # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
