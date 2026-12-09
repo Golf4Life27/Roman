@@ -225,7 +225,8 @@ def short_metadata(cfg, cat: Catalogue, e: Entry, *, link_id: str | None, link_l
 
     music = ", ".join(dict.fromkeys(t.title or t.id for t in tracks)) or "ambient"
     lines = [
-        f"{e.target}: one of the Roman Space Telescope first images, released by NASA on December 7, 2026.",
+        f"{e.target}: one of the Roman first images from NASA's Nancy Grace Roman Space Telescope, "
+        "released December 7, 2026.",
         e.about, "",
         f"NASA's page for this image: {e.page}",
         f"All of Roman's first images: {cat.news}",
@@ -238,8 +239,10 @@ def short_metadata(cfg, cat: Catalogue, e: Entry, *, link_id: str | None, link_l
     if handle:
         lines += ["", f"Subscribe for more space to fall asleep to: https://www.youtube.com/{handle}?sub_confirmation=1"]
     lines += ["", "#shorts #space #RomanSpaceTelescope #NASA"]
-    tags = list(dict.fromkeys([ROMAN_TAG, "shorts", "space", "roman space telescope", "nancy grace roman",
-                               "nasa", "first images", e.target.lower(), "telescope images", "space for sleep"]))
+    tags = list(dict.fromkeys([ROMAN_TAG, "shorts", "space", "roman space telescope",
+                               "nancy grace roman space telescope", "roman first images", "nasa",
+                               "nancy grace roman", "first images", e.target.lower(), "telescope images",
+                               "space for sleep"]))
     return VideoMetadata(
         title=short_title(e), description="\n".join(lines)[:5000], tags=tags[:20],
         category_id=cfg.publish.category_id, privacy=cfg.shorts.privacy, made_for_kids=cfg.publish.made_for_kids)
