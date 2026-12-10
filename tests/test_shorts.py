@@ -762,6 +762,28 @@ def test_hook_titles_take_every_other_run_of_four_and_use_the_caption():
     assert shorts.title_hook(c) == "It's 2.5 Light-Years Across"
 
 
+def test_general_hook_titles_fill_in_when_the_caption_has_no_number():
+    from datetime import datetime, timezone
+    s = ShortsSettings(hook_general_from="2026-12-11", hook_general_until="2026-12-16")
+    assert not shorts.hook_general_due(s, datetime(2026, 12, 10, 18, tzinfo=timezone.utc))
+    assert shorts.hook_general_due(s, datetime(2026, 12, 11, 18, tzinfo=timezone.utc))
+    assert not shorts.hook_general_due(s, datetime(2026, 12, 17, 18, tzinfo=timezone.utc))
+    b = _asset(49, title="A spiral galaxy", source="ESA/Hubble", description="A spiral galaxy seen face on.")
+    assert shorts.title_hook(b) == ""
+    opener = shorts.general_title_hook(b)
+    assert opener in shorts.SPACE_TITLE_HOOKS and opener == shorts.general_title_hook(b)
+    md = shorts.short_metadata(_cfg(), b, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True,
+                               plain_title=True, hook_title=opener, hook_general=True)
+    assert md.title == f"{opener}: A spiral galaxy"
+    assert md.tags[:2] == [shorts.HOOK_GENERAL_TAG, shorts.HOOK_TITLE_TAG]
+    # a number hook carries the hook-title tag alone
+    a = _asset(48, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster. It lies about 22 000 light-years away in Hercules.")
+    md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True,
+                               plain_title=True, hook_title=shorts.title_hook(a))
+    assert shorts.HOOK_GENERAL_TAG not in md.tags and md.tags[0] == shorts.HOOK_TITLE_TAG
+
+
 def test_a_distance_written_with_spaces_reads_as_one_number():
     # ESA writes "160 000 light-years"; the Tarantula Short said "000 years" (Dec 7).
     from romanfeed import narration

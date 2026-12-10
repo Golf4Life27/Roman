@@ -28,7 +28,7 @@ from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
-from romanfeed.shorts import (ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG,
+from romanfeed.shorts import (ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
                               asset_from_meta, is_earth)
 from romanfeed.why import SUBJECTS, WHY_TAG, subject
 
@@ -59,6 +59,7 @@ class ShortNumbers:
     short_hook: bool = False  # a ~12-15 s hook without the fact (test 29, Dec 8-14)
     best_link: bool = False   # links to the featured 8-hour video (test 26, Dec 9-15)
     hook_title: bool = False  # title opens on a distance or size hook (test 31, Dec 10-16)
+    hook_general: bool = False  # ...or on a general hook, no number in the caption (test 32, Dec 11-16)
     scale: bool = False    # a "you are here" scale Short (test 21, from Nov 22)
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
@@ -111,6 +112,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             short_hook=SHORT_HOOK_TAG in tags,
             best_link=BEST_LINK_TAG in tags,
             hook_title=HOOK_TITLE_TAG in tags,
+            hook_general=HOOK_GENERAL_TAG in tags,
             scale=SCALE_TAG in tags,
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
@@ -343,9 +345,14 @@ def hook_title_lines(rows: list[ShortNumbers]) -> list[str]:
         return []
     start = min(r.posted for r in rows if r.hook_title)
     during = [r for r in rows if r.posted >= start and r.style == "hook" and not (r.explainer or r.why or r.own_kind)]
-    return ["Hook title vs plain title (hook Shorts since the first hook title):",
-            opening_line("hook title", [r for r in during if r.hook_title]),
-            opening_line("plain title", [r for r in during if not r.hook_title])]
+    out = ["Hook title vs plain title (hook Shorts since the first hook title):",
+           opening_line("hook title", [r for r in during if r.hook_title]),
+           opening_line("plain title", [r for r in during if not r.hook_title])]
+    if any(r.hook_general for r in during):
+        # Test 32 (Dec 11-16): the hook titles split by where the hook came from.
+        out += [opening_line("  number hook", [r for r in during if r.hook_title and not r.hook_general]),
+                opening_line("  general hook", [r for r in during if r.hook_general])]
+    return out
 
 
 def scale_lines(rows: list[ShortNumbers]) -> list[str]:

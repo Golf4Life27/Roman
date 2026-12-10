@@ -213,6 +213,18 @@ def short_hook_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bo
 SHORT_HOOK_TAG = "short-hook"
 BEST_LINK_TAG = "best-link"
 HOOK_TITLE_TAG = "hook-title"
+HOOK_GENERAL_TAG = "hook-general"
+# Test 32: title openers true of every real photo of its kind, for captions
+# that give no distance or size. Picked by the picture, so a re-run keeps it.
+SPACE_TITLE_HOOKS = [
+    "Everything You See Here Is Real",
+    "No Art, No Effects, This Is Real",
+    "This Is What the Telescope Actually Saw",
+]
+EARTH_TITLE_HOOKS = [
+    "Astronauts Saw This Out Their Window",
+    "This Is a Real Photo of Earth From Orbit",
+]
 
 
 def hook_title_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
@@ -221,9 +233,21 @@ def hook_title_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bo
     return _in_window(s.hook_title_from, s.hook_title_until, now) and (n // 4) % 2 == 1
 
 
+def hook_general_due(s: ShortsSettings, now: datetime | None = None) -> bool:
+    """Test 32: a hook-title-due Short whose caption gives no number opens on
+    a general hook between hook_general_from and hook_general_until (Central)."""
+    return _in_window(s.hook_general_from, s.hook_general_until, now)
+
+
+def general_title_hook(asset: ImageAsset) -> str:
+    """Test 32's opener: true of any real space (or Earth-from-orbit) photo."""
+    return narration._rotate(EARTH_TITLE_HOOKS if is_earth(asset) else SPACE_TITLE_HOOKS, asset.asset_id)
+
+
 def title_hook(asset: ImageAsset) -> str:
     """A title opener from the caption's own distance or size, or "" when the
-    caption gives neither (then the Short keeps its plain title)."""
+    caption gives neither (then the Short keeps its plain title, or from
+    Dec 11 takes general_title_hook, test 32)."""
     text = narration.clean_caption(asset.description or "")
     m = narration._DISTANCE.search(text)
     if m:
@@ -719,7 +743,7 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
                    end_card: bool = False, short_hook: bool = False, best_link: str = "",
-                   hook_title: str = "") -> VideoMetadata:
+                   hook_title: str = "", hook_general: bool = False) -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -742,6 +766,7 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
             title = f"{hook_title}: {lead}"
         else:
             hook_title = ""
+    hook_general = bool(hook_title) and hook_general
     if asked is not None:
         # The why and explainer groups open their title on the question;
         # everything else keeps the name-first title.
@@ -795,6 +820,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, SHORT_HOOK_TAG)   # test 29: the report splits short and full hooks
     if hook_title and asked is None:
         tags.insert(0, HOOK_TITLE_TAG)   # test 31: the report splits hook and plain titles
+        if hook_general:
+            tags.insert(0, HOOK_GENERAL_TAG)   # test 32: number hooks apart from general ones
     if best_link:
         tags.insert(0, BEST_LINK_TAG)    # test 26: the report splits featured and own links
     return VideoMetadata(
@@ -1695,13 +1722,17 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             path = _render_cut(best, out_dir / f"{stem}.mp4", cfg=cfg, music=audio, label=label, work=work,
                                duration=dur, voice=spoken, hook=hooked, punch_in=punch, anticipation=antic,
                                end_card=ending)
+            opener, general = "", False
+            if hook_title_due(cfg.shorts, n) and not explain and why is None:
+                opener = title_hook(best)
+                if not opener and hook_general_due(cfg.shorts):
+                    opener, general = general_title_hook(best), True
             md = short_metadata(cfg, best, parent, tracks, script=script, hook=hooked, why=why if spoken else None,
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
                                 plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
                                 and why is None else "",
-                                hook_title=title_hook(best) if hook_title_due(cfg.shorts, n) and not explain
-                                and why is None else "")
+                                hook_title=opener, hook_general=general)
             vid = publish(path, md, mode=mode)
             seen_objects.add(object_key(best))
             if upload:
@@ -1717,7 +1748,10 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                      why_mod.subject(best), vid or "(dry run)")
             if brief:
                 log.info("short %s is a short hook (%.1f s)", best.asset_id, dur)
-            if PLAIN_TITLE_TAG in md.tags:
+            if HOOK_TITLE_TAG in md.tags:
+                log.info("short %s goes out with a %s hook title: %s", best.asset_id,
+                         "general" if HOOK_GENERAL_TAG in md.tags else "number", md.title)
+            elif PLAIN_TITLE_TAG in md.tags:
                 log.info("short %s goes out with the plain title: %s", best.asset_id, md.title)
             if is_earth(best):
                 earth_recent += 1

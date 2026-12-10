@@ -334,6 +334,13 @@ class ShortsSettings:
     # 26's n % 2 and test 29's (n // 2) % 2. Between the two dates (Central).
     hook_title_from: str = ""
     hook_title_until: str = ""
+    # General hook titles (test 32, Dec 11-16): inside test 31's hook-title
+    # half, a Short whose caption gives no distance or size opens its title on
+    # a hook that is true of every real space photo ("Everything You See Is
+    # Real: Messier 82") instead of keeping the plain title. Between the two
+    # dates (Central).
+    hook_general_from: str = ""
+    hook_general_until: str = ""
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
     roman_first: bool = False
