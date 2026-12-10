@@ -409,6 +409,12 @@ shorts:
   # opens the title on the caption's own distance or size. Called Dec 18.
   hook_title_from: "2026-12-10"
   hook_title_until: "2026-12-16"
+  # General hook titles, Dec 11-16 (tests.md, test 32): on Dec 10 both
+  # hook-title-due Shorts (Ring Nebula region, Galaxy Packs Big Star-Making
+  # Punch) kept the plain title because their captions give no distance or
+  # size. Those now open on a hook true of any real space photo. Called Dec 18.
+  hook_general_from: "2026-12-11"
+  hook_general_until: "2026-12-16"
   # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
   # every slot but the sky-event ones, until all seven are up (test 30).
   roman_first: true

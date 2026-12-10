@@ -189,3 +189,16 @@ def test_hook_title_lines_compare_hook_and_plain_titles():
     assert lines[0].startswith("Hook title vs plain title")
     assert "hook title: 1 Shorts" in lines[1] and "plain title: 1 Shorts" in lines[2]
     assert hook_title_lines([row(0, "2026-12-09")]) == []
+
+
+def test_hook_title_lines_split_number_and_general_hooks():
+    from romanfeed.publish.shorts_styles import ShortNumbers, hook_title_lines
+    def row(i, posted, hook_title=False, hook_general=False):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style="hook", earth=False,
+                            public_views=100, views=100, subs=1, hook_title=hook_title, hook_general=hook_general)
+    rows = [row(1, "2026-12-10", hook_title=True), row(2, "2026-12-11", hook_title=True, hook_general=True),
+            row(3, "2026-12-11"), row(4, "2026-12-12", hook_title=True, hook_general=True)]
+    lines = hook_title_lines(rows)
+    assert "hook title: 3 Shorts" in lines[1] and "plain title: 1 Shorts" in lines[2]
+    assert "number hook: 1 Shorts" in lines[3] and "general hook: 2 Shorts" in lines[4]
+    assert len(hook_title_lines(rows[:1] + rows[2:3])) == 3
