@@ -41,6 +41,7 @@ jobs:
           mkdir -p /tmp/p
           i=0
           for f in output/*/shorts/*roman*.mp4; do
+            [ -e "$f" ] || { echo "no Roman Short rendered (every Roman image is already a Short)"; continue; }
             for t in 0.5 2.5 6 14 24; do ffmpeg -loglevel error -ss $t -i "$f" -frames:v 1 -vf scale=360:-1 /tmp/p/s${i}_$t.jpg || true; done
             ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" >> /tmp/p/durations.txt
             i=$((i+1))

@@ -169,5 +169,17 @@ def test_status_lines_show_why_a_short_has_no_views():
                "statistics": {"viewCount": "0"}, "contentDetails": {"duration": "PT12S"}}])
     lines = st.status_lines(yt, ["abc", "gone"])
     assert "upload processed, privacy public, made for kids True" in lines[1] and "views 0" in lines[1]
-    assert "not returned" in lines[2]
+    assert "not returned" in lines[4]
     assert st.status_lines(yt, []) == []
+
+
+def test_status_lines_show_full_title_and_roman_search_words():
+    yt = _YT([{"id": "r1", "snippet": {"title": "A Galaxy Mid-Merger: Fornax A | Roman Space Telescope First Images",
+                                       "description": "From NASA's Nancy Grace Roman Space Telescope.",
+                                       "tags": ["roman first images", "nasa"], "publishedAt": "2026-12-08T10:00:00Z"},
+               "status": {}, "statistics": {}, "contentDetails": {}}])
+    lines = st.status_lines(yt, ["r1"])
+    assert lines[2] == "    full title: A Galaxy Mid-Merger: Fornax A | Roman Space Telescope First Images"
+    assert "'roman' in title+description+tags" in lines[3]
+    assert "'nancy grace roman space telescope' in description" in lines[3]
+    assert "'nasa' in description+tags" in lines[3]

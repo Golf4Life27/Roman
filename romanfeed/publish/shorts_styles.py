@@ -435,7 +435,26 @@ def status_lines(yt, ids: list[str]) -> list[str]:
                    f"embeddable {st.get('embeddable', '?')}, reason {reason}, views {stt.get('viewCount', '?')}, "
                    f"length {(item.get('contentDetails') or {}).get('duration', '?')}, "
                    f"published {sn.get('publishedAt', '?')}, {sn.get('title', '')[:60]}")
+        out.append(f"    full title: {sn.get('title', '')}")
+        out.append(f"    search words: {search_words(sn)}")
     return out
+
+
+SEARCH_WORDS = ("roman", "nancy grace roman space telescope", "roman first images", "nasa")
+
+
+def search_words(snippet: dict) -> str:
+    """Which search words a live video carries in its title, description and
+    tags ("-" where YouTube returned no tags)."""
+    title = (snippet.get("title") or "").lower()
+    desc = (snippet.get("description") or "").lower()
+    tags = [t.lower() for t in snippet.get("tags") or []]
+    parts = []
+    for w in SEARCH_WORDS:
+        where = [n for n, hit in (("title", w in title), ("description", w in desc),
+                                  ("tags", any(w in t for t in tags))) if hit]
+        parts.append(f"{w!r} in {'+'.join(where) or 'none'}")
+    return "; ".join(parts) + ("" if tags else " (no tags returned)")
 
 
 def _mmss(s: float) -> str:
