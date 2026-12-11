@@ -813,3 +813,16 @@ def test_the_archive_only_names_a_telescope_when_the_credit_does_not():
     assert telescope_short(webb) == "Webb"
     plain = _asset(45, title="Pillars", source="ESA/Webb", credit="NASA, ESA")
     assert telescope_short(plain) == "Webb"
+
+
+def test_quiet_hours_hold_scheduled_slots_overnight_central():
+    from datetime import datetime, timezone
+    s = ShortsSettings(daytime_from="2026-12-12", daytime_until="2026-12-18")
+    at = lambda d, h: datetime(2026, 12, d, h, tzinfo=timezone.utc)
+    assert shorts.quiet_now(s, at(12, 7))        # 1am Central Dec 12
+    assert shorts.quiet_now(s, at(13, 5))        # 11pm Central Dec 12
+    assert not shorts.quiet_now(s, at(12, 12))   # 6am Central
+    assert not shorts.quiet_now(s, at(12, 22))   # 4pm Central
+    assert not shorts.quiet_now(s, at(11, 7))    # before the window
+    assert not shorts.quiet_now(s, at(19, 9))    # 3am Dec 19, after it
+    assert not shorts.quiet_now(ShortsSettings(), at(12, 7))
