@@ -202,3 +202,16 @@ def test_hook_title_lines_split_number_and_general_hooks():
     assert "hook title: 3 Shorts" in lines[1] and "plain title: 1 Shorts" in lines[2]
     assert "number hook: 1 Shorts" in lines[3] and "general hook: 2 Shorts" in lines[4]
     assert len(hook_title_lines(rows[:1] + rows[2:3])) == 3
+
+
+def test_posting_time_lines_band_shorts_by_central_hour():
+    from romanfeed.publish.shorts_styles import ShortNumbers, posting_time_lines
+    def row(i, posted, style="hook"):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style=style, earth=False,
+                            public_views=100, views=100, subs=1)
+    rows = [row(1, "2026-12-12T15:00:00"), row(2, "2026-12-12T18:00:00"),   # 9am, noon
+            row(3, "2026-12-13T01:00:00"),                                     # 7pm
+            row(4, "2026-12-13T07:00:00"), row(5, "2026-12-13T07:30:00", style="calm")]  # 1am
+    lines = posting_time_lines(rows)
+    assert "6am-5pm: 2 Shorts" in lines[1] and "5pm-11pm: 1 Shorts" in lines[2] and "11pm-6am: 1 Shorts" in lines[3]
+    assert posting_time_lines([]) == []

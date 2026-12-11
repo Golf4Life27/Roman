@@ -889,6 +889,17 @@ def in_test(s: ShortsSettings, now: datetime | None = None) -> bool:
     return central <= date.fromisoformat(s.test_until)
 
 
+def quiet_now(s: ShortsSettings, now: datetime | None = None) -> bool:
+    """Test 33: True inside quiet hours (quiet_start_hour to quiet_end_hour,
+    Central) between daytime_from and daytime_until."""
+    if not _in_window(s.daytime_from, s.daytime_until, now):
+        return False
+    now = now or datetime.now(timezone.utc)
+    hour = now.astimezone(ZoneInfo("America/Chicago")).hour
+    a, b = s.quiet_start_hour, s.quiet_end_hour
+    return (a <= hour or hour < b) if a > b else (a <= hour < b)
+
+
 def daily_target(s: ShortsSettings, now: datetime | None = None, reserved: int = 0) -> int:
     """Shorts a day; `reserved` slots go to other kinds of Short that keep their
     own count (the workshop's kids Shorts), so the channel's day stays the same."""
@@ -1428,6 +1439,11 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
 
     if extra and not in_test(cfg.shorts):
         log.info("shorts: a test-only slot, and no Shorts test is running")
+        return results
+    if (catch_up or backup or extra) and quiet_now(cfg.shorts):
+        # Test 33: a late-running scheduled slot leaves its Short to the day.
+        log.info("shorts: quiet hours (%d:00-%d:00 Central, test 33); this slot posts nothing",
+                 cfg.shorts.quiet_start_hour, cfg.shorts.quiet_end_hour)
         return results
     with Ledger(data_dir / "state.db") as ledger:
         _snapshot(ledger, cfg, today)

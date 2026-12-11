@@ -355,6 +355,27 @@ def hook_title_lines(rows: list[ShortNumbers]) -> list[str]:
     return out
 
 
+def _central_hour(posted: str) -> int:
+    """The Central hour of a posted time written in UTC ("2026-12-10T05:01...")."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+    t = datetime.fromisoformat(posted[:19]).replace(tzinfo=timezone.utc)
+    return t.astimezone(ZoneInfo("America/Chicago")).hour
+
+
+def posting_time_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 33 (Dec 12-18, quiet hours 11pm-6am Central): regular hook Shorts
+    by the Central hour they went out. Decided on live views per Short and
+    subscribers per 1,000 views, daytime against the night."""
+    regular = [r for r in rows if r.style == "hook" and not (r.explainer or r.why or r.own_kind)]
+    if not regular:
+        return []
+    bands = (("6am-5pm", lambda h: 6 <= h < 17), ("5pm-11pm", lambda h: 17 <= h < 23),
+             ("11pm-6am", lambda h: h >= 23 or h < 6))
+    return ["Posting time, Central (regular hook Shorts):"] + [
+        opening_line(label, [r for r in regular if test(_central_hour(r.posted))]) for label, test in bands]
+
+
 def scale_lines(rows: list[ShortNumbers]) -> list[str]:
     """The "you are here" test (test 21): the scale Shorts against the usual
     Shorts posted over the same days (every Short since the first scale one
@@ -495,6 +516,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += short_hook_lines(rows)
     lines += best_link_lines(rows)
     lines += hook_title_lines(rows)
+    lines += posting_time_lines(rows)
     lines += sky_lines(sky_rows)
     lines += fly_lines(sky_rows)
     lines += scale_lines(sky_rows)
