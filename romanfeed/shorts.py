@@ -210,6 +210,14 @@ def short_hook_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bo
     return _in_window(s.short_hook_from, s.short_hook_until, now) and (n // 2) % 2 == 1
 
 
+def early_sub_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
+    """Test 34: a hook Short that says its subscribe line right after the hook.
+    Shorts n with (n // 8) % 2 == 1 between early_sub_from and early_sub_until
+    (Central), so the n % 2, (n // 2) % 2 and (n // 4) % 2 splits stay even."""
+    return _in_window(s.early_sub_from, s.early_sub_until, now) and (n // 8) % 2 == 1
+
+
+EARLY_SUB_TAG = "early-subscribe"
 SHORT_HOOK_TAG = "short-hook"
 BEST_LINK_TAG = "best-link"
 HOOK_TITLE_TAG = "hook-title"
@@ -678,7 +686,7 @@ def render_short(asset: ImageAsset, out_path: Path, *, cfg: ChannelConfig, audio
 
 
 def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Path, stem: str, key: str,
-            hook: bool = False, why=None, explain=None, brief: bool = False):
+            hook: bool = False, why=None, explain=None, brief: bool = False, early_sub: bool = False):
     """Script + voice for one image: (script, voice wav, voice seconds), or None.
 
     A script that runs long is retried without its size/distance sentence; a
@@ -708,7 +716,7 @@ def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Pat
         secs = probe_duration(str(wav))
         return (script, wav, secs) if secs <= budget else None
     if hook:
-        script = narration.hook_script(asset, full_label=link_label, brief=brief)
+        script = narration.hook_script(asset, full_label=link_label, brief=brief, early_sub=early_sub)
         if not script:
             return None
         wav = narration.synthesize(script, work / f"{stem}.voice.wav", api_key=key,
@@ -742,7 +750,7 @@ def short_lead(asset: ImageAsset) -> str:
 def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks, script: str | None = None,
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
-                   end_card: bool = False, short_hook: bool = False, best_link: str = "",
+                   end_card: bool = False, short_hook: bool = False, early_sub: bool = False, best_link: str = "",
                    hook_title: str = "", hook_general: bool = False) -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
@@ -816,6 +824,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, PLAIN_TITLE_TAG)
     if end_card:
         tags.insert(0, END_CARD_TAG)
+    if early_sub:
+        tags.insert(0, EARLY_SUB_TAG)    # test 34: the report splits early and last subscribe asks
     if short_hook:
         tags.insert(0, SHORT_HOOK_TAG)   # test 29: the report splits short and full hooks
     if hook_title and asked is None:
@@ -1628,6 +1638,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                 log.info("shorts: sky-event slot (Short %d) falls back to a normal Short: %s", n, why)
             hook = style == "hook" or (style == "auto" and is_hook(cfg.shorts, n))
             brief = hook and short_hook_due(cfg.shorts, n)
+            early = hook and early_sub_due(cfg.shorts, n)
             ranked = [a for a in ranked_candidates(cands, cache, cfg.shorts.subject_weights)
                       if not already_posted(a, posted)]
             # An object posted in the last repeat_days days drew 33-51 views
@@ -1706,12 +1717,13 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                 for cand in ranked:
                     stem = f"{cfg.channel.slug}-short-{cand.asset_id.replace(':', '_')}"
                     spoken = narrate(cand, cfg=cfg, link_label=label, work=work, stem=stem, key=key, hook=hook,
-                                     brief=brief)
+                                     brief=brief, early_sub=early)
                     if spoken:
                         best = cand
                         break
             stem = f"{cfg.channel.slug}-short-{best.asset_id.replace(':', '_')}"
             brief = brief and bool(spoken) and why is None and explain is None
+            early = early and bool(spoken) and why is None and explain is None
             dur = (_length(spoken[2], explainer_mod.MAX_SECONDS) if explain else
                    _length(spoken[2], floor=cfg.shorts.short_hook_floor) if brief else _length(spoken[2])) if spoken \
                 else cfg.shorts.seconds
@@ -1746,6 +1758,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             md = short_metadata(cfg, best, parent, tracks, script=script, hook=hooked, why=why if spoken else None,
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
                                 plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
+                                early_sub=early,
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
                                 and why is None else "",
                                 hook_title=opener, hook_general=general)
@@ -1764,6 +1777,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                      why_mod.subject(best), vid or "(dry run)")
             if brief:
                 log.info("short %s is a short hook (%.1f s)", best.asset_id, dur)
+            if early:
+                log.info("short %s says its subscribe line right after the hook", best.asset_id)
             if HOOK_TITLE_TAG in md.tags:
                 log.info("short %s goes out with a %s hook title: %s", best.asset_id,
                          "general" if HOOK_GENERAL_TAG in md.tags else "number", md.title)

@@ -215,3 +215,15 @@ def test_posting_time_lines_band_shorts_by_central_hour():
     lines = posting_time_lines(rows)
     assert "6am-5pm: 2 Shorts" in lines[1] and "5pm-11pm: 1 Shorts" in lines[2] and "11pm-6am: 1 Shorts" in lines[3]
     assert posting_time_lines([]) == []
+
+
+def test_early_sub_lines_split_early_and_last_asks():
+    from romanfeed.publish.shorts_styles import ShortNumbers, early_sub_lines
+    def row(i, posted, early=False, style="hook"):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style=style, earth=False,
+                            public_views=100, views=100, subs=1, early_sub=early)
+    rows = [row(1, "2026-12-12"), row(2, "2026-12-13", early=True), row(3, "2026-12-13"),
+            row(4, "2026-12-14", early=True), row(5, "2026-12-14", style="calm")]
+    lines = early_sub_lines(rows)
+    assert "early ask: 2 Shorts" in lines[1] and "last ask: 1 Shorts" in lines[2]
+    assert early_sub_lines(rows[:1]) == []

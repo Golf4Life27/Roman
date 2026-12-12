@@ -203,9 +203,11 @@ def hook_line(asset: ImageAsset, text: str) -> str:
     return _rotate(EARTH_HOOKS if earth else SPACE_HOOKS, asset.asset_id)
 
 
-def hook_script(asset: ImageAsset, *, full_label: str, brief: bool = False) -> str | None:
+def hook_script(asset: ImageAsset, *, full_label: str, brief: bool = False,
+                early_sub: bool = False) -> str | None:
     """The hook style: the hook, one fact, the pointer and a quick subscribe.
-    `brief` (test 29) leaves the fact out, for a Short of about 12-15 s."""
+    `brief` (test 29) leaves the fact out, for a Short of about 12-15 s;
+    `early_sub` (test 34) says the subscribe line right after the hook."""
     good = [s for s in sentences(clean_caption(asset.description)) if _usable(s)]
     while good and _DANGLING.match(good[0]):
         good.pop(0)
@@ -216,8 +218,9 @@ def hook_script(asset: ImageAsset, *, full_label: str, brief: bool = False) -> s
     if len(fact.split()) > 30 and len(good) > 1 and len(good[1].split()) <= 30:
         fact = good[1] if not _DANGLING.match(good[1]) else fact
     earth = bool(telescopes_for(asset)) and telescopes_for(asset)[0] == "iss"
-    return " ".join([hook, *([] if brief else [fact]), f"The full {full_label} version is on the channel.",
-                     subscribe_call(asset.asset_id, earth=earth)[0]])
+    sub = subscribe_call(asset.asset_id, earth=earth)[0]
+    body = [*([] if brief else [fact]), f"The full {full_label} version is on the channel."]
+    return " ".join([hook, sub, *body] if early_sub else [hook, *body, sub])
 
 
 def synthesize(text: str, out_path: Path, *, api_key: str, voice: str = DEFAULT_VOICE,

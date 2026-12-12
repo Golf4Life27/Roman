@@ -421,6 +421,11 @@ shorts:
   # between midnight and 5am. Scheduled runs skip 11pm-6am Central. Called Dec 20.
   daytime_from: "2026-12-12"
   daytime_until: "2026-12-18"
+  # Early subscribe ask, Dec 13-19 (tests.md, test 34): every other run of 8
+  # hook Shorts says its subscribe line right after the hook instead of last,
+  # where most viewers have already swiped away. Called Dec 21.
+  early_sub_from: "2026-12-13"
+  early_sub_until: "2026-12-19"
   # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
   # every slot but the sky-event ones, until all seven are up (test 30).
   roman_first: true
