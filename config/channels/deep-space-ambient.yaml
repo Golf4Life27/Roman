@@ -426,6 +426,11 @@ shorts:
   # where most viewers have already swiped away. Called Dec 21.
   early_sub_from: "2026-12-13"
   early_sub_until: "2026-12-19"
+  # Fly-into end card, Dec 14-19 (tests.md, test 35): every other fly-into
+  # Short ends on the big SUBSCRIBE card for its last 3 s. Dec 6-12, fly-into
+  # Shorts drew 234 live views each against 50 for hook Shorts. Called Dec 21.
+  fly_card_from: "2026-12-14"
+  fly_card_until: "2026-12-19"
   # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
   # every slot but the sky-event ones, until all seven are up (test 30).
   roman_first: true

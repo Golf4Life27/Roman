@@ -378,6 +378,19 @@ def posting_time_lines(rows: list[ShortNumbers]) -> list[str]:
         opening_line(label, [r for r in regular if test(_central_hour(r.posted))]) for label, test in bands]
 
 
+def fly_card_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 35 (Dec 14-19): fly-into Shorts that end on the subscribe end card
+    against fly-into Shorts without it, since the first carded one. Decided on
+    subscribers per 1,000 views, with live views per Short as the guard."""
+    if not any(r.fly and r.end_card for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.fly and r.end_card)
+    during = [r for r in rows if r.posted >= start and r.fly]
+    return ["Fly-into end card vs none (fly-into Shorts since the first carded one):",
+            opening_line("fly-into, end card", [r for r in during if r.end_card]),
+            opening_line("fly-into, no card", [r for r in during if not r.end_card])]
+
+
 def early_sub_lines(rows: list[ShortNumbers]) -> list[str]:
     """Test 34 (Dec 13-19): hook Shorts that ask for the subscribe right after
     the hook against those that ask last, since the first early ask. Decided on
@@ -533,6 +546,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += hook_title_lines(rows)
     lines += posting_time_lines(rows)
     lines += early_sub_lines(rows)
+    lines += fly_card_lines(rows)
     lines += sky_lines(sky_rows)
     lines += fly_lines(sky_rows)
     lines += scale_lines(sky_rows)

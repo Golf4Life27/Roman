@@ -355,6 +355,12 @@ class ShortsSettings:
     # (Central), hook Shorts with (n // 8) % 2 == 1 say it right after the hook.
     early_sub_from: str = ""
     early_sub_until: str = ""
+    # Fly-into end card (test 35, Dec 14-19): fly-into Shorts draw about 4x the
+    # views of hook Shorts but turn few into subscribers. Between these dates
+    # (Central), every other fly-into Short (odd lifetime count) ends on the
+    # subscribe end card from test 20 for its last end_card_seconds.
+    fly_card_from: str = ""
+    fly_card_until: str = ""
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
     roman_first: bool = False

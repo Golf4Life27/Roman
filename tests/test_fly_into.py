@@ -378,3 +378,33 @@ def test_fly_into_shorts_stay_out_of_every_other_section():
     assert ss.sky_lines(rows)[2].startswith("  calm: 1 Shorts")                             # c1, not f1
     with_title = rows + [ss.ShortNumbers("p1", "2026-11-21T17:00", "P1", "calm", False, 10, plain_title=True)]
     assert ss.title_lines(with_title)[2].startswith("  usual title: 2 Shorts")              # c1, h1
+
+
+def test_fly_into_end_card_alternates_and_dims_the_last_seconds(ledger):
+    s = ShortsSettings(fly_card_from="2026-12-14", fly_card_until="2026-12-19")
+    day = datetime(2026, 12, 15, 18, tzinfo=timezone.utc)
+    assert [k for k in range(6) if shorts.fly_card_due(s, k, day)] == [1, 3, 5]
+    assert not shorts.fly_card_due(s, 1, datetime(2026, 12, 13, 18, tzinfo=timezone.utc))
+    assert not shorts.fly_card_due(s, 1, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
+    assert shorts.fly_into_count(ledger, "chan") == 0
+    ledger.record_short("chan", "esa:a", fly.FLY_PARENT, "V1")
+    ledger.record_short("chan", "esa:b", "chan-2026-12-01", "V2")
+    assert shorts.fly_into_count(ledger, "chan") == 1
+    cfg = _cfg(width=108, height=192)
+    plain = fly.overlay(cfg, _galaxy(title="Antennae Galaxies"), seconds=24, link_label="8-hour")
+    carded = fly.overlay(cfg, _galaxy(title="Antennae Galaxies"), seconds=24, link_label="8-hour", end_card=True)
+    white = np.full((192, 108, 3), 255, dtype=np.uint8)
+    mid = (slice(85, 95), slice(0, 10))
+    assert (carded(10.0, white.copy())[mid] == plain(10.0, white.copy())[mid]).all()   # not before the end
+    assert carded(23.5, white.copy())[mid].mean() < plain(23.5, white.copy())[mid].mean()
+
+
+def test_fly_card_lines_split_carded_and_plain_fly_into_shorts():
+    def row(i, posted, fly_=True, card=False):
+        return ss.ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style="hook", earth=False,
+                               public_views=200, views=200, subs=1, fly=fly_, end_card=card)
+    rows = [row(1, "2026-12-13"), row(2, "2026-12-14", card=True), row(3, "2026-12-14"),
+            row(4, "2026-12-15", card=True), row(5, "2026-12-15", fly_=False)]
+    lines = ss.fly_card_lines(rows)
+    assert "end card: 2 Shorts" in lines[1] and "no card: 1 Shorts" in lines[2]
+    assert ss.fly_card_lines(rows[:1]) == []

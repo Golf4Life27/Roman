@@ -208,7 +208,7 @@ def credit_card(asset: ImageAsset, width: int, height: int) -> Image.Image:
     return layer
 
 
-def overlay(cfg, asset: ImageAsset, *, seconds: float, link_label: str):
+def overlay(cfg, asset: ImageAsset, *, seconds: float, link_label: str, end_card: bool = False):
     """The cards, as one overlay(seconds, frame) for render_journey_short:
     nothing but the credit until the flight lands (it opens already moving,
     with no title card), the name and telescope until the final reveal
@@ -227,8 +227,14 @@ def overlay(cfg, asset: ImageAsset, *, seconds: float, link_label: str):
     shown = dataclasses.replace(asset, title=object_name(asset) or asset.title)
     named = short_overlay(shown, s.width, s.height, full_label=link_label, handle=handle, cta=False)
     plate = short_cta_card(s.width, s.height, full_label=link_label, handle=handle, call=call)
-    return chain(
+    layers = [
         alpha_overlay(named, PAYOFF_BY, seconds - REVEAL_FOR, NAME_FADE),
         alpha_overlay(plate, seconds - PLATE_SECONDS, seconds + 1.0, 0.4),
         alpha_overlay(credit_card(asset, s.width, s.height), 0.0, seconds + 1.0, 0.0),
-    )
+    ]
+    if end_card:
+        # Test 35: the big SUBSCRIBE card from test 20 over the last seconds.
+        from romanfeed.render.cards import short_end_card
+        card = short_end_card(s.width, s.height, channel_name=cfg.channel.name)
+        layers.append(alpha_overlay(card, max(seconds - s.end_card_seconds, 0.0), seconds + 1.0, 0.3))
+    return chain(*layers)
