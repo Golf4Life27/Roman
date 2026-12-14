@@ -1041,6 +1041,20 @@ def fly_into_recent(ledger: Ledger, channel: str, now: datetime | None = None) -
         " AND created_at > ?", (channel, fly_mod.FLY_PARENT, _since(now))).fetchone()[0]
 
 
+def fly_into_count(ledger: Ledger, channel: str) -> int:
+    """Fly-into Shorts uploaded so far, all time."""
+    return ledger.conn.execute(
+        "SELECT COUNT(*) FROM shorts WHERE channel = ? AND parent_slug = ? AND youtube_id IS NOT NULL",
+        (channel, fly_mod.FLY_PARENT)).fetchone()[0]
+
+
+def fly_card_due(s: ShortsSettings, k: int, now: datetime | None = None) -> bool:
+    """Test 35: fly-into Short number `k` (0-based, all time) ends on the
+    subscribe end card when k is odd, between fly_card_from and fly_card_until
+    (Central), so card and no card alternate through the days."""
+    return _in_window(s.fly_card_from, s.fly_card_until, now) and k % 2 == 1
+
+
 def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache: Path, work: Path, out_dir: Path,
                     models: Path, mode: str, upload: bool, public: Callable[[str], bool], skip_objects: set[str],
                     posted: list[str]) -> tuple[ShortResult | None, str]:
@@ -1087,6 +1101,7 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     label = full_label(parent.link_seconds)
     stem = f"{slug}-short-fly-{asset.asset_id.replace(':', '_')}"
     seconds = j.short_seconds
+    card = fly_card_due(s, fly_into_count(ledger, slug), now)
     t0 = time.monotonic()
     try:
         from romanfeed.journey.depth import estimate_depth
@@ -1115,13 +1130,17 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
             raise RuntimeError("refusing to upload a Short: soundtrack contains non-publishable tracks")
         path = render_journey_short(scene, targets, out_dir / f"{stem}.mp4", seconds=seconds, width=s.width,
                                     height=s.height, fps=s.fps, audio=piece.path,
-                                    overlay=fly_mod.overlay(cfg, asset, seconds=seconds, link_label=label))
+                                    overlay=fly_mod.overlay(cfg, asset, seconds=seconds, link_label=label,
+                                                            end_card=card))
     except Exception as exc:
         log.exception("fly-into render failed for %s", asset.asset_id)
         return None, f"the render failed for {asset.asset_id} ({exc})"
     log.info("fly-into Short rendered in %.0fs", time.monotonic() - t0)
     md = fly_mod.metadata(cfg, asset, link_id=parent.link_id, link_label=label, tracks=[piece],
                           depth_source=depth_source)
+    if card:
+        md.tags = [END_CARD_TAG, *md.tags][:20]   # test 35: the report splits card and no card
+        log.info("short %s: fly-into ends on the subscribe end card (test 35)", asset.asset_id)
     vid = publish(path, md, mode=mode)
     skip_objects.add(object_key(asset))
     if upload:
