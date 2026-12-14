@@ -451,8 +451,12 @@ shorts:
   # a format. Back Dec 8-14 for the Geminids (peak night Dec 13-14, read Dec 7
   # at NASA and the American Meteor Society). One event shows at most once
   # every 20 hours, so about 1 a day; the other sky slot falls back to hook.
-  sky_event_from: "2026-12-08"
-  sky_event_until: "2026-12-14"
+  # Dec 6-12 report: sky-event Shorts 9.0 subs per 1,000 views (2 from 5
+  # Shorts) vs 1.5 for all Shorts, the best Shorts format that week. Test 36:
+  # back Dec 19-23 for December's full supermoon (Wed, Dec 23, read Dec 14 at
+  # NASA's What's Up, December 2026). Call Dec 27 in tests.md.
+  sky_event_from: "2026-12-19"
+  sky_event_until: "2026-12-23"
   sky_event_per_day: 2
   # Fly-into Shorts, Nov 21-27 (test 16, romanfeed/fly_into.py): 2 of the 8 a
   # day are a 24-second vertical flight into one real galaxy or nebula picture
