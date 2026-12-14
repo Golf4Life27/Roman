@@ -341,6 +341,15 @@ class ShortsSettings:
     # dates (Central).
     hook_general_from: str = ""
     hook_general_until: str = ""
+    # Daytime posting (test 33, Dec 12-18): GitHub runs the evening slots
+    # hours late, so Shorts landed between midnight and 5am Central and used
+    # up the rolling 24-hour allowance before the daytime slots ran. Between
+    # these dates (Central), a scheduled run inside quiet hours posts nothing;
+    # the allowance carries to the daytime and backup slots instead.
+    daytime_from: str = ""
+    daytime_until: str = ""
+    quiet_start_hour: int = 23   # Central, inclusive
+    quiet_end_hour: int = 6      # Central, exclusive
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
     roman_first: bool = False

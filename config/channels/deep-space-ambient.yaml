@@ -415,6 +415,12 @@ shorts:
   # size. Those now open on a hook true of any real space photo. Called Dec 18.
   hook_general_from: "2026-12-11"
   hook_general_until: "2026-12-16"
+  # Daytime posting, Dec 12-18 (tests.md, test 33): Dec 3-8, Shorts posted
+  # 6am-5pm Central drew 84 live views each (22 Shorts) against 48 for those
+  # posted 5-11pm (12). From Dec 10, late GitHub runs put most Shorts out
+  # between midnight and 5am. Scheduled runs skip 11pm-6am Central. Called Dec 20.
+  daytime_from: "2026-12-12"
+  daytime_until: "2026-12-18"
   # Roman's first images (NASA, Dec 7, 2026): one hook Short per image, ahead of
   # every slot but the sky-event ones, until all seven are up (test 30).
   roman_first: true
