@@ -28,7 +28,7 @@ from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
-from romanfeed.shorts import (ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
+from romanfeed.shorts import (EARLY_SUB_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
                               asset_from_meta, is_earth)
 from romanfeed.why import SUBJECTS, WHY_TAG, subject
 
@@ -60,6 +60,7 @@ class ShortNumbers:
     best_link: bool = False   # links to the featured 8-hour video (test 26, Dec 9-15)
     hook_title: bool = False  # title opens on a distance or size hook (test 31, Dec 10-16)
     hook_general: bool = False  # ...or on a general hook, no number in the caption (test 32, Dec 11-16)
+    early_sub: bool = False  # subscribe line right after the hook (test 34, Dec 13-19)
     scale: bool = False    # a "you are here" scale Short (test 21, from Nov 22)
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
@@ -113,6 +114,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             best_link=BEST_LINK_TAG in tags,
             hook_title=HOOK_TITLE_TAG in tags,
             hook_general=HOOK_GENERAL_TAG in tags,
+            early_sub=EARLY_SUB_TAG in tags,
             scale=SCALE_TAG in tags,
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
@@ -376,6 +378,19 @@ def posting_time_lines(rows: list[ShortNumbers]) -> list[str]:
         opening_line(label, [r for r in regular if test(_central_hour(r.posted))]) for label, test in bands]
 
 
+def early_sub_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 34 (Dec 13-19): hook Shorts that ask for the subscribe right after
+    the hook against those that ask last, since the first early ask. Decided on
+    subscribers per 1,000 views, with live views per Short as the guard."""
+    if not any(r.early_sub for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.early_sub)
+    during = [r for r in rows if r.posted >= start and r.style == "hook" and not (r.explainer or r.why or r.own_kind)]
+    return ["Subscribe ask early vs last (hook Shorts since the first early one):",
+            opening_line("early ask", [r for r in during if r.early_sub]),
+            opening_line("last ask", [r for r in during if not r.early_sub])]
+
+
 def scale_lines(rows: list[ShortNumbers]) -> list[str]:
     """The "you are here" test (test 21): the scale Shorts against the usual
     Shorts posted over the same days (every Short since the first scale one
@@ -517,6 +532,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += best_link_lines(rows)
     lines += hook_title_lines(rows)
     lines += posting_time_lines(rows)
+    lines += early_sub_lines(rows)
     lines += sky_lines(sky_rows)
     lines += fly_lines(sky_rows)
     lines += scale_lines(sky_rows)

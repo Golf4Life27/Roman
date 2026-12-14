@@ -826,3 +826,24 @@ def test_quiet_hours_hold_scheduled_slots_overnight_central():
     assert not shorts.quiet_now(s, at(11, 7))    # before the window
     assert not shorts.quiet_now(s, at(19, 9))    # 3am Dec 19, after it
     assert not shorts.quiet_now(ShortsSettings(), at(12, 7))
+
+
+def test_early_subscribe_ask_moves_the_subscribe_line_after_the_hook():
+    from datetime import datetime, timezone
+    from romanfeed import narration
+    s = ShortsSettings(early_sub_from="2026-12-13", early_sub_until="2026-12-19")
+    day = datetime(2026, 12, 14, 18, tzinfo=timezone.utc)
+    assert [n for n in range(16) if shorts.early_sub_due(s, n, day)] == list(range(8, 16))
+    assert not shorts.early_sub_due(s, 9, datetime(2026, 12, 12, 18, tzinfo=timezone.utc))
+    assert not shorts.early_sub_due(s, 9, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
+    a = _asset(50, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster packed with several hundred thousand stars. "
+                           "It lies about 22,000 light-years away in the constellation of Hercules.")
+    sub = narration.subscribe_call(a.asset_id)[0]
+    last = narration.hook_script(a, full_label="8-hour")
+    early = narration.hook_script(a, full_label="8-hour", early_sub=True)
+    assert last.endswith(sub) and not early.endswith(sub)
+    hook = narration.hook_line(a, a.description)
+    assert early.startswith(f"{hook} {sub}") and sorted(early.split()) == sorted(last.split())
+    md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, early_sub=True)
+    assert md.tags[0] == shorts.EARLY_SUB_TAG

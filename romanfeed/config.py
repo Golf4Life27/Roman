@@ -350,6 +350,11 @@ class ShortsSettings:
     daytime_until: str = ""
     quiet_start_hour: int = 23   # Central, inclusive
     quiet_end_hour: int = 6      # Central, exclusive
+    # Early subscribe ask (test 34, Dec 13-19): most viewers swipe away before
+    # a Short's last line, where the subscribe ask sits. Between these dates
+    # (Central), hook Shorts with (n // 8) % 2 == 1 say it right after the hook.
+    early_sub_from: str = ""
+    early_sub_until: str = ""
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
     roman_first: bool = False
