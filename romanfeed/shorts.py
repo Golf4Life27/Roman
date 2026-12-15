@@ -1074,8 +1074,9 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
 
     s, slug, j = cfg.shorts, cfg.channel.slug, cfg.journey
     recent = fly_into_recent(ledger, slug, now)
-    if recent >= s.fly_into_per_day:
-        return None, f"{recent} fly-into Shorts in the last 24 hours, the cap of {s.fly_into_per_day}"
+    limit = fly_mod.cap(s, now)
+    if recent >= limit:
+        return None, f"{recent} fly-into Shorts in the last 24 hours, the cap of {limit}"
     if not have_opencv():
         # The numpy fallback is about 25x slower: a Short would take most of the job's time.
         return None, "OpenCV is not installed (pip install -e '.[journey]')"

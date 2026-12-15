@@ -476,6 +476,13 @@ shorts:
   fly_into_until: "2026-12-19"
   fly_into_per_day: 2
   fly_into_slots: [2, 4, 9, 15]
+  # Test 37: fly-into is the most-viewed Short (286 live views each vs 59 for
+  # hook Shorts, Dec 7-14 report) and its 1 subscriber beat the 0 from 1,833
+  # hook-Short views. Dec 20-26 it takes 8 of every 16 Shorts, 4 a day: its own
+  # slots plus [3, 5, 8, 14] (fly_more_slots). Call Dec 28 in tests.md.
+  fly_more_from: "2026-12-20"
+  fly_more_until: "2026-12-26"
+  fly_more_per_day: 4
   # "You are here" scale Shorts (test 21, romanfeed/scale.py; owner in the
   # main chat, Nov 20: "Send it to Space Screens"): 3 Shorts inside the 8 a
   # day, no extra slots. Each opens on a huge field of dots drawn by our own

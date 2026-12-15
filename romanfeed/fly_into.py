@@ -59,11 +59,30 @@ _NOT_THE_OBJECT = re.compile(
 PLATE_SECONDS = 2.5       # the subscribe plate covers the end of the reveal
 
 
+def more_window(s, now: datetime | None = None) -> bool:
+    """Whether test 37's window (more fly-into Shorts a day) is open."""
+    now = now or datetime.now(timezone.utc)
+    day = now.astimezone(CENTRAL).date().isoformat()
+    return bool(getattr(s, "fly_more_until", "") and getattr(s, "fly_more_per_day", 0)) and (
+        not s.fly_more_from or day >= s.fly_more_from) and day <= s.fly_more_until
+
+
 def in_window(s, now: datetime | None = None) -> bool:
     now = now or datetime.now(timezone.utc)
     day = now.astimezone(CENTRAL).date().isoformat()
-    return bool(s.fly_into_until and s.fly_into_slots and s.fly_into_per_day) and (
+    return more_window(s, now) or bool(s.fly_into_until and s.fly_into_slots and s.fly_into_per_day) and (
         not s.fly_into_from or day >= s.fly_into_from) and day <= s.fly_into_until
+
+
+def slots(s, now: datetime | None = None) -> set[int]:
+    """The fly-into positions in every run of 16 Shorts at `now`."""
+    base = set(s.fly_into_slots or [])
+    return base | set(s.fly_more_slots or []) if more_window(s, now) else base
+
+
+def cap(s, now: datetime | None = None) -> int:
+    """Fly-into Shorts allowed in any 24 hours at `now`."""
+    return s.fly_more_per_day if more_window(s, now) else s.fly_into_per_day
 
 
 def slot_due(s, n: int, now: datetime | None = None) -> bool:
@@ -77,7 +96,7 @@ def slot_due(s, n: int, now: datetime | None = None) -> bool:
     [2, 4, 9, 15] takes one of each odd one. So each test loses the same
     number from both sides, and while both run the other 8 Shorts in 16 hold
     every combination exactly once. 4 in 16: 2 a day at 8 a day."""
-    return in_window(s, now) and n % 16 in set(s.fly_into_slots or [])
+    return in_window(s, now) and n % 16 in slots(s, now)
 
 
 def is_the_object(asset: ImageAsset) -> bool:
