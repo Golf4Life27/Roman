@@ -408,3 +408,19 @@ def test_fly_card_lines_split_carded_and_plain_fly_into_shorts():
     lines = ss.fly_card_lines(rows)
     assert "end card: 2 Shorts" in lines[1] and "no card: 1 Shorts" in lines[2]
     assert ss.fly_card_lines(rows[:1]) == []
+
+
+def test_test_37_doubles_the_fly_into_slots_and_cap_dec_20_to_26():
+    s = load_config("config/channels/deep-space-ambient.yaml").shorts
+    assert (s.fly_more_from, s.fly_more_until, s.fly_more_per_day) == ("2026-12-20", "2026-12-26", 4)
+    before = datetime(2026, 12, 18, 18, tzinfo=UTC)
+    during = datetime(2026, 12, 22, 18, tzinfo=UTC)
+    after = datetime(2026, 12, 28, 18, tzinfo=UTC)
+    assert fly.slots(s, before) == {2, 4, 9, 15} and fly.cap(s, before) == 2
+    assert fly.slots(s, during) == {2, 3, 4, 5, 8, 9, 14, 15} and fly.cap(s, during) == 4
+    assert sum(fly.slot_due(s, n, during) for n in range(16)) == 8
+    assert not any(fly.slot_due(s, n, after) for n in range(16))
+    # never on a sky-event slot, and one of each hook/opening/title combination added
+    assert not fly.slots(s, during) & set(s.sky_event_slots)
+    bits = {(n % 2, n // 2 % 2, n // 4 % 2) for n in s.fly_more_slots}
+    assert len(bits) == 4 and all(sum(b) % 2 == 0 for b in bits)

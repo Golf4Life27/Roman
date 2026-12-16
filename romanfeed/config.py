@@ -392,6 +392,15 @@ class ShortsSettings:
     fly_into_until: str = ""
     fly_into_per_day: int = 2
     fly_into_slots: list[int] = field(default_factory=lambda: [2, 4, 9, 15])
+    # Test 37: more fly-into Shorts. Between fly_more_from and fly_more_until
+    # (Central) the fly-into slots are fly_into_slots plus fly_more_slots and the
+    # cap is fly_more_per_day. [3, 5, 8, 14] are the four even-parity
+    # combinations the sky-event slots leave, one of each, so every pair of
+    # the other tests still loses the same number from both sides.
+    fly_more_from: str = ""
+    fly_more_until: str = ""
+    fly_more_per_day: int = 0
+    fly_more_slots: list[int] = field(default_factory=lambda: [3, 5, 8, 14])
     # "You are here" scale Shorts (romanfeed/scale.py), test 21: a field of
     # dots that narrows to one highlighted "you are here" dot, with numbers
     # read at NASA or ESA. scale_total of them, in the positions in
@@ -635,6 +644,10 @@ def load_config(path: str | Path) -> ChannelConfig:
         raise ValueError("shorts.fly_into_slots are positions 0-15 in every run of 16 Shorts")
     if set(s.fly_into_slots) & set(s.sky_event_slots):
         raise ValueError("shorts.fly_into_slots must not share a position with shorts.sky_event_slots")
+    if any(not 0 <= p < 16 for p in s.fly_more_slots):
+        raise ValueError("shorts.fly_more_slots are positions 0-15 in every run of 16 Shorts")
+    if set(s.fly_more_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)):
+        raise ValueError("shorts.fly_more_slots must not share a position with the sky-event or fly-into slots")
     return cfg
 
 

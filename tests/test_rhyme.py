@@ -138,12 +138,15 @@ def test_every_regular_short_is_hook_from_dec_6():
     assert [n for n in range(8) if is_hook(s, n)] == list(range(8))
 
 
-def test_fly_into_comes_back_dec_6_to_19():
+def test_fly_into_comes_back_dec_6_to_19_then_doubles_to_dec_26():
     s = _cfg().shorts
     assert fly_into.in_window(s, datetime(2026, 12, 6, 18, tzinfo=timezone.utc))
     assert fly_into.in_window(s, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
     assert not fly_into.in_window(s, datetime(2026, 12, 3, 18, tzinfo=timezone.utc))
-    assert not fly_into.in_window(s, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
+    assert not fly_into.more_window(s, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
+    assert fly_into.more_window(s, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))   # test 37
+    assert not fly_into.in_window(s, datetime(2026, 12, 27, 18, tzinfo=timezone.utc))
+
 class _Videos:
     def __init__(self, items):
         self._items = items
