@@ -1,4 +1,4 @@
-# Sky events for the sky-event Shorts (romanfeed/sky_events.py), Nov 18-Dec 14, 2026.
+# Sky events for the sky-event Shorts (romanfeed/sky_events.py), Nov 18-Dec 23, 2026.
 #
 # THE RULE: an entry goes in only after its date and time were read, by hand,
 # at an official source (NASA, NASA Science, USNO, IMO, AMS, or the launch
@@ -161,6 +161,24 @@ events:
         url: "https://www.amsmeteors.org/2026/12/viewing-the-2026-geminid-meteor-shower/"
         read: "Maximum activity near 14 hours Universal Time on December 14 (8:00 AM CST). The night of December 13/14; prime hours 1-2 a.m.; Moon about 20 percent illuminated. (Dec 7, 2026.)"
     images: [meteors]
+
+  - id: full-supermoon-2026-12-23
+    kind: moon
+    title: "Full supermoon"
+    kicker: "LOOK UP THIS WEEK"
+    when: "Wed, Dec 23 · look east around sunset"
+    look: "December's full Moon is a supermoon: a full Moon near the closest part of its orbit around Earth."
+    say: >-
+      On Wednesday, December 23rd, the full Moon is a supermoon.
+      Look east around sunset to watch it rise.
+    start: "2026-12-23T00:00:00-06:00"
+    end: "2026-12-24T06:00:00-06:00"
+    verified_on: "2026-12-14"
+    sources:
+      - name: "NASA Science: What's Up, December 2026"
+        url: "https://science.nasa.gov/solar-system/skywatching/skywatching-tips/whats-up-december-2026-skywatching-tips-from-nasa/"
+        read: "Dec. 23: Look east around sunset for the supermoon. The Moon reaches full phase on December 23rd. A supermoon happens when a full Moon occurs near the closest part of its orbit around Earth. (Last updated Dec 2, 2026; no clock time given, so the Short names the day only and start is the start of that day, Central.)"
+    images: [moon]
 
 images:
   moon:
