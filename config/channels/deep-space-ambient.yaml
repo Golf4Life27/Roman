@@ -515,9 +515,17 @@ shorts:
   # until all 9 have posted. Tagged how-long-reach, music only, YouTube only,
   # kept out of the other tests; called about Dec 3 on subscribers per 1,000
   # views and views per Short against the usual Shorts of the same days.
-  reach_from: "2026-11-23"
-  reach_until: "2026-12-06"
-  reach_slots: [8, 12]
+  # Round 2, test 39 (tests.md): the format came back 3.1x the usual views
+  # but 0.5 subscribers per 1,000, with no ask until the plate. Dec 17-26,
+  # seven new targets read at NASA Dec 16 (romanfeed/reach.ROUND_2), with a
+  # subscribe line on screen from 0.6 s to 5.6 s, tagged reach-ask. Slots 10
+  # and 12 of every 16: free of the sky-event and fly-into slots (8 is a
+  # fly-into slot Dec 20-26). Called Dec 27.
+  reach_from: "2026-12-17"
+  reach_until: "2026-12-26"
+  reach_slots: [10, 12]
+  reach_round: 2
+  reach_ask: true
   # Space rhyme Shorts for kids, test 23 (romanfeed/rhyme.py; main chat
   # Nov 25, owner: "Run the rhyme test"): three 12-15 s Shorts, each a
   # four-line rhyme written here (no existing rhyme, song or tune) read over

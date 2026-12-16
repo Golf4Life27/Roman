@@ -1223,7 +1223,7 @@ def _reach_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     code, music only, never with a hook, test opening, title or end card, and
     posted to YouTube only."""
     slug = cfg.channel.slug
-    target = reach_mod.next_target(done_ids)
+    target = reach_mod.next_target(done_ids, cfg.shorts)
     if target is None:
         return None, "all the targets have posted"
     aid = reach_mod.asset_id(target)
@@ -1597,7 +1597,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # once the you-are-here Shorts are done; a manual "how-long-reach"
             # run makes one (a preview).
             elif (style == "how-long-reach" and not results) or reach_mod.slot_due(
-                    cfg.shorts, n, len(reach_done)):
+                    cfg.shorts, n, reach_mod.posted_in_round(cfg.shorts, reach_done)):
                 try:
                     done, why = _reach_short(cfg, ledger, parent, work=work, out_dir=out_dir, mode=mode,
                                              upload=upload, manifest=manifest, done_ids=reach_done)

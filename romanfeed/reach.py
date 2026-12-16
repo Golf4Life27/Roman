@@ -124,6 +124,56 @@ TARGETS: tuple[Target, ...] = (
 )
 
 
+# Round 2 (test 39, Dec 17-26): seven new targets, every distance read at a
+# NASA page on Dec 16, 2026. Round 1 drew 3.1x the usual views but only 0.5
+# subscribers per 1,000 (no ask until the plate at 7.5 s), so this round puts
+# a subscribe line on screen in the first seconds when shorts.reach_ask is on.
+_R2 = "read Dec 16, 2026"
+ROUND_2: tuple[Target, ...] = (
+    Target("sirius", "Sirius", _ly(8.6), "8.6 light-years",
+           Source("NASA", "https://science.nasa.gov/asset/hubble/the-dog-star-sirius-and-its-tiny-companion/",
+                  f"{_R2} (page updated Aug 17, 2025)", "only 8.6 light-years from Earth"),
+           (200, 225, 255)),
+    Target("trappist1", "TRAPPIST-1", _ly(40), "40 light-years",
+           Source("NASA", "https://science.nasa.gov/universe/10-things-all-about-trappist-1/",
+                  f"{_R2} (page updated Nov 6, 2024)", "Forty light-years away"),
+           (255, 140, 100)),
+    Target("pleiades", "the Pleiades", _ly(445), "445 light-years",
+           Source("NASA", "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-45",
+                  f"{_R2} (page updated Aug 3, 2026)", "roughly 445 light-years from Earth"),
+           (170, 200, 255)),
+    Target("betelgeuse", "Betelgeuse", _ly(700), "700 light-years",
+           Source("NASA", "https://science.nasa.gov/universe/what-is-betelgeuse-inside-the-strange-volatile-star",
+                  f"{_R2} (page updated Mar 9, 2026)", "Betelgeuse is around 700 light-years away"),
+           (255, 130, 80)),
+    Target("ring", "the Ring Nebula", _ly(2_000), "2,000 light-years",
+           Source("NASA", "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-57",
+                  f"{_R2} (page updated Sep 3, 2026)", "about 2,000 light-years away"),
+           (150, 220, 255)),
+    Target("lmc", "the Large Magellanic Cloud", _ly(160_000), "160,000 light-years",
+           Source("NASA", "https://science.nasa.gov/image-article/apod-2023-september-7-the-large-cloud-of-magellan/",
+                  f"{_R2} (page updated Jul 29, 2026)", "About 160,000 light-years distant"),
+           (225, 210, 255)),
+    Target("sombrero", "the Sombrero Galaxy", _ly(28e6), "28 million light-years",
+           Source("NASA", "https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-104",
+                  f"{_R2} (page updated Aug 21, 2026)", "M104 is located 28 million light-years away"),
+           (255, 225, 170)),
+)
+
+REACH_ASK_TAG = "reach-ask"      # test 39: the report keeps round 2 apart from round 1
+ASK_FROM, ASK_TO = 0.6, 5.6      # the early subscribe line, gone before "Light takes"
+
+
+def targets(s=None) -> tuple[Target, ...]:
+    """The targets of the round shorts.reach_round picks (1 = the Nov 23 nine)."""
+    return ROUND_2 if getattr(s, "reach_round", 1) == 2 else TARGETS
+
+
+def posted_in_round(s, posted_ids: list[str]) -> int:
+    ids = {asset_id(t) for t in targets(s)}
+    return sum(1 for i in posted_ids if i in ids)
+
+
 # --- the numbers --------------------------------------------------------------
 
 def _sig2(x: float) -> float:
@@ -157,7 +207,8 @@ def duration(seconds: float, *, exact_years: float | None = None) -> tuple[float
     y = _sig2(seconds / YEAR_S)
     for big, word in _SCALES:
         if y >= big:
-            return y / big, 0, f"{word} years"
+            v = y / big   # two figures kept: 7.8 million, not 8 million
+            return v, (1 if v < 10 and round(v, 1) != int(v) else 0), f"{word} years"
     return y, 0, "years"
 
 
@@ -189,16 +240,16 @@ def slot_due(s, n: int, posted: int, now: datetime | None = None) -> bool:
     up. It shares the "you are here" slots (8 and 12 of every 16: calm, no end
     card, not sky-event or fly-into), which check first, so every other test
     keeps its two sides."""
-    return posted < len(TARGETS) and in_window(s, now) and n % 16 in set(s.reach_slots)
+    return posted < len(targets(s)) and in_window(s, now) and n % 16 in set(s.reach_slots)
 
 
 def asset_id(t: Target) -> str:
     return f"reach:{t.id}"
 
 
-def next_target(posted_ids: list[str]) -> Target | None:
+def next_target(posted_ids: list[str], s=None) -> Target | None:
     done = set(posted_ids)
-    return next((t for t in TARGETS if asset_id(t) not in done), None)
+    return next((t for t in targets(s) if asset_id(t) not in done), None)
 
 
 # --- the picture --------------------------------------------------------------
@@ -306,6 +357,21 @@ def light_card(target: Target, width: int, height: int) -> Image.Image:
     return layer
 
 
+def ask_card(call: str, width: int, height: int) -> Image.Image:
+    """Test 39: the subscribe line in the first seconds, between the counter
+    and Earth, gone before the light line takes that space."""
+    from romanfeed.render.cards import _centered, _wrap
+
+    s = width / 1080
+    layer = _layer(width, height)
+    d = ImageDraw.Draw(layer)
+    f = _font(int(46 * s), bold=True)
+    y = int(height * 0.68)
+    for ln in _wrap(d, call, f, width * 0.86, 2):
+        y = _centered(layer, y, ln, f, (255, 236, 160, 250), blur=8) + int(6 * s)
+    return layer
+
+
 def source_card(target: Target, width: int, height: int) -> Image.Image:
     from romanfeed.render.cards import _centered
 
@@ -330,6 +396,8 @@ def overlay(cfg, target: Target, *, seconds: float, link_label: str):
     plate = alpha_overlay(short_cta_card(w, h, full_label=link_label, handle=handle, call=call),
                           seconds - PLATE_SECONDS, seconds + 1.0, 0.4)
     src = alpha_overlay(source_card(target, w, h), 0.0, seconds + 1.0, 0.0)
+    ask = (alpha_overlay(ask_card(narration.subscribe_call(asset_id(target))[0], w, h), ASK_FROM, ASK_TO, 0.25)
+           if getattr(s, "reach_ask", False) else None)
     final = counter_card(target, TRAVEL_TO, w, h)
     steps = 30   # the counter re-drawn at most 30 times on the way up, then held
 
@@ -347,7 +415,7 @@ def overlay(cfg, target: Target, *, seconds: float, link_label: str):
                 card = cache[k] = counter_card(target, TRAVEL_FROM + (TRAVEL_TO - TRAVEL_FROM) * k / steps, w, h)
         return alpha_overlay(card, 0.0, seconds, 0.0)(t, fr)
 
-    return chain(src, q, counter, light, plate)
+    return chain(*(o for o in (src, q, counter, ask, light, plate) if o is not None))
 
 
 def render(target: Target, out, *, cfg, audio, link_label: str, seconds: float = SECONDS):
@@ -390,7 +458,8 @@ def metadata(cfg, target: Target, *, link_id: str | None, link_label: str, track
     if handle:
         lines += ["", f"Subscribe for more space: https://www.youtube.com/{handle}?sub_confirmation=1"]
     lines += ["", "#shorts #space #astronomy"]
-    tags = list(dict.fromkeys([REACH_TAG, "shorts", "space", "how long would it take", "voyager 1",
+    lead = [REACH_ASK_TAG] if getattr(cfg.shorts, "reach_ask", False) else []
+    tags = list(dict.fromkeys(lead + [REACH_TAG, "shorts", "space", "how long would it take", "voyager 1",
                                target.name.removeprefix("the ").lower(), "space facts", "astronomy",
                                "speed of light"]))
     return VideoMetadata(
