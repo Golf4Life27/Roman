@@ -304,6 +304,19 @@ def fetch_stats(today: date, *, yt=None, yta=None) -> ChannelStats:
 
     year = _query(yta, today - timedelta(days=365), end, "estimatedMinutesWatched")
     hours_12m = float((year[0] if year else {}).get("estimatedMinutesWatched", 0) or 0) / 60
+    # YPP counts only public long-form hours, so print the same 12 months
+    # split by format: long videos and live streams are the hours that count
+    # toward 4,000, Shorts are not.
+    try:
+        split = _query(yta, today - timedelta(days=365), end, "estimatedMinutesWatched",
+                       dimensions="creatorContentType")
+        parts = [(FORMAT_LABELS.get(r.get("creatorContentType", ""), str(r.get("creatorContentType", "Other"))),
+                  float(r.get("estimatedMinutesWatched", 0) or 0) / 60) for r in split]
+        if parts:
+            log.info("watch hours, 12 months by format: %s",
+                     "; ".join(f"{k} {v:,.1f}" for k, v in sorted(parts, key=lambda t: -t[1])))
+    except Exception as exc:  # noqa: BLE001 -- the report still goes out
+        log.warning("watch hours by format unavailable: %s", exc)
 
     by_day = {r["day"]: float(r.get("estimatedMinutesWatched", 0) or 0) / 60
               for r in _query(yta, start7, end, "estimatedMinutesWatched", dimensions="day", sort="day")}
