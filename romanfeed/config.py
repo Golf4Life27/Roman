@@ -651,6 +651,13 @@ def load_config(path: str | Path) -> ChannelConfig:
         raise ValueError("cozy.hours must be between 0.5 and 11.5")
     _check_journey(cfg.journey)
     s = cfg.shorts
+    if any(not 0 <= p < 16 for p in s.part2_slots):
+        raise ValueError("shorts.part2_slots are positions 0-15 in every run of 16 Shorts")
+    if s.part2_from and set(s.part2_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)
+                                              | set(s.fly_more_slots) | set(s.reach_slots)):
+        raise ValueError("shorts.part2_slots must not share a position with the sky-event, fly-into or reach slots")
+    if not 0 < s.part2_last_hour <= 24 or s.part2_gap_hours < 0:
+        raise ValueError("shorts.part2_last_hour must be 1-24 and shorts.part2_gap_hours not negative")
     if any(not 0 <= p < 16 for p in s.fly_into_slots):
         raise ValueError("shorts.fly_into_slots are positions 0-15 in every run of 16 Shorts")
     if set(s.fly_into_slots) & set(s.sky_event_slots):
@@ -659,13 +666,6 @@ def load_config(path: str | Path) -> ChannelConfig:
         raise ValueError("shorts.fly_more_slots are positions 0-15 in every run of 16 Shorts")
     if set(s.fly_more_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)):
         raise ValueError("shorts.fly_more_slots must not share a position with the sky-event or fly-into slots")
-    if any(not 0 <= p < 16 for p in s.part2_slots):
-        raise ValueError("shorts.part2_slots are positions 0-15 in every run of 16 Shorts")
-    if s.part2_from and set(s.part2_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)
-                                              | set(s.fly_more_slots) | set(s.reach_slots)):
-        raise ValueError("shorts.part2_slots must not share a position with the sky-event, fly-into or reach slots")
-    if not 0 < s.part2_last_hour <= 24 or s.part2_gap_hours < 0:
-        raise ValueError("shorts.part2_last_hour must be 1-24 and shorts.part2_gap_hours not negative")
     return cfg
 
 
