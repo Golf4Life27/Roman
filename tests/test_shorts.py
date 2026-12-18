@@ -847,3 +847,22 @@ def test_early_subscribe_ask_moves_the_subscribe_line_after_the_hook():
     assert early.startswith(f"{hook} {sub}") and sorted(early.split()) == sorted(last.split())
     md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, early_sub=True)
     assert md.tags[0] == shorts.EARLY_SUB_TAG
+
+
+def test_reason_subscribe_line_takes_the_test_34_half_dec_20_to_26():
+    from datetime import datetime, timezone
+    from romanfeed import narration
+    s = ShortsSettings(reason_sub_from="2026-12-20", reason_sub_until="2026-12-26")
+    day = datetime(2026, 12, 21, 18, tzinfo=timezone.utc)
+    assert [n for n in range(16) if shorts.reason_sub_due(s, n, day)] == list(range(8, 16))
+    assert not shorts.reason_sub_due(s, 9, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
+    assert not shorts.reason_sub_due(s, 9, datetime(2026, 12, 27, 18, tzinfo=timezone.utc))
+    a = _asset(50, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster packed with several hundred thousand stars. "
+                           "It lies about 22,000 light-years away in the constellation of Hercules.")
+    usual = narration.hook_script(a, full_label="8-hour")
+    reason = narration.hook_script(a, full_label="8-hour", reason_sub=True)
+    assert reason.endswith(narration.REASON_CALL[0])
+    assert narration.REASON_CALL[0] not in usual
+    md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, reason_sub=True)
+    assert md.tags[0] == shorts.REASON_SUB_TAG

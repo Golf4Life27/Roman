@@ -426,6 +426,15 @@ shorts:
   # where most viewers have already swiped away. Called Dec 21.
   early_sub_from: "2026-12-13"
   early_sub_until: "2026-12-19"
+  # Subscribe line with a reason, Dec 20-26 (tests.md, test 41): the reel Alex
+  # sent Dec 17 claims "hit subscribe" alone is not a call to action and a
+  # reason is. The same half test 34 used (Shorts n with (n // 8) % 2 == 1)
+  # says "Subscribe, because every day we fly you into a real galaxy or
+  # nebula." (true: four fly-into Shorts a day, test 37) and shows it on the
+  # closing plate; the other half keep the usual rotated lines. Earth Shorts
+  # keep theirs. Call Dec 28 on subscribers per 1,000 views.
+  reason_sub_from: "2026-12-20"
+  reason_sub_until: "2026-12-26"
   # Fly-into end card, Dec 14-19 (tests.md, test 35): every other fly-into
   # Short ends on the big SUBSCRIBE card for its last 3 s. Dec 6-12, fly-into
   # Shorts drew 234 live views each against 50 for hook Shorts. Called Dec 21.

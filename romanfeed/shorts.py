@@ -218,7 +218,16 @@ def early_sub_due(s: ShortsSettings, n: int, now: datetime | None = None) -> boo
     return _in_window(s.early_sub_from, s.early_sub_until, now) and (n // 8) % 2 == 1
 
 
+def reason_sub_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
+    """Test 41: a hook Short whose subscribe line gives a reason
+    (narration.REASON_CALL). Shorts n with (n // 8) % 2 == 1 between
+    reason_sub_from and reason_sub_until (Central), the same halves test 34
+    used, so the other splits stay even."""
+    return _in_window(s.reason_sub_from, s.reason_sub_until, now) and (n // 8) % 2 == 1
+
+
 EARLY_SUB_TAG = "early-subscribe"
+REASON_SUB_TAG = "reason-subscribe"
 SHORT_HOOK_TAG = "short-hook"
 BEST_LINK_TAG = "best-link"
 HOOK_TITLE_TAG = "hook-title"
@@ -687,7 +696,8 @@ def render_short(asset: ImageAsset, out_path: Path, *, cfg: ChannelConfig, audio
 
 
 def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Path, stem: str, key: str,
-            hook: bool = False, why=None, explain=None, brief: bool = False, early_sub: bool = False):
+            hook: bool = False, why=None, explain=None, brief: bool = False, early_sub: bool = False,
+            reason_sub: bool = False):
     """Script + voice for one image: (script, voice wav, voice seconds), or None.
 
     A script that runs long is retried without its size/distance sentence; a
@@ -717,7 +727,8 @@ def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Pat
         secs = probe_duration(str(wav))
         return (script, wav, secs) if secs <= budget else None
     if hook:
-        script = narration.hook_script(asset, full_label=link_label, brief=brief, early_sub=early_sub)
+        script = narration.hook_script(asset, full_label=link_label, brief=brief, early_sub=early_sub,
+                                       reason_sub=reason_sub)
         if not script:
             return None
         wav = narration.synthesize(script, work / f"{stem}.voice.wav", api_key=key,
@@ -752,7 +763,7 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
                    end_card: bool = False, short_hook: bool = False, early_sub: bool = False, best_link: str = "",
-                   hook_title: str = "", hook_general: bool = False) -> VideoMetadata:
+                   hook_title: str = "", hook_general: bool = False, reason_sub: bool = False) -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -827,6 +838,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, END_CARD_TAG)
     if early_sub:
         tags.insert(0, EARLY_SUB_TAG)    # test 34: the report splits early and last subscribe asks
+    if reason_sub:
+        tags.insert(0, REASON_SUB_TAG)   # test 41: the report splits the reason line from the usual ones
     if short_hook:
         tags.insert(0, SHORT_HOOK_TAG)   # test 29: the report splits short and full hooks
     if hook_title and asked is None:
@@ -1742,6 +1755,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             hook = style == "hook" or (style == "auto" and is_hook(cfg.shorts, n))
             brief = hook and short_hook_due(cfg.shorts, n)
             early = hook and early_sub_due(cfg.shorts, n)
+            reason = hook and reason_sub_due(cfg.shorts, n)
             ranked = [a for a in ranked_candidates(cands, cache, cfg.shorts.subject_weights)
                       if not already_posted(a, posted)]
             # An object posted in the last repeat_days days drew 33-51 views
@@ -1820,13 +1834,14 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                 for cand in ranked:
                     stem = f"{cfg.channel.slug}-short-{cand.asset_id.replace(':', '_')}"
                     spoken = narrate(cand, cfg=cfg, link_label=label, work=work, stem=stem, key=key, hook=hook,
-                                     brief=brief, early_sub=early)
+                                     brief=brief, early_sub=early, reason_sub=reason)
                     if spoken:
                         best = cand
                         break
             stem = f"{cfg.channel.slug}-short-{best.asset_id.replace(':', '_')}"
             brief = brief and bool(spoken) and why is None and explain is None
             early = early and bool(spoken) and why is None and explain is None
+            reason = reason and bool(spoken) and why is None and explain is None and not is_earth(best)
             dur = (_length(spoken[2], explainer_mod.MAX_SECONDS) if explain else
                    _length(spoken[2], floor=cfg.shorts.short_hook_floor) if brief else _length(spoken[2])) if spoken \
                 else cfg.shorts.seconds
@@ -1852,7 +1867,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             ending = end_card_due(cfg.shorts, n) and not explain
             path = _render_cut(best, out_dir / f"{stem}.mp4", cfg=cfg, music=audio, label=label, work=work,
                                duration=dur, voice=spoken, hook=hooked, punch_in=punch, anticipation=antic,
-                               end_card=ending)
+                               end_card=ending, pointer=(narration.REASON_CALL[1], None) if reason else None)
             opener, general = "", False
             if hook_title_due(cfg.shorts, n) and not explain and why is None:
                 opener = title_hook(best)
@@ -1861,7 +1876,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             md = short_metadata(cfg, best, parent, tracks, script=script, hook=hooked, why=why if spoken else None,
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
                                 plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
-                                early_sub=early,
+                                early_sub=early, reason_sub=reason,
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
                                 and why is None else "",
                                 hook_title=opener, hook_general=general)
