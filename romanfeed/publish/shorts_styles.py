@@ -24,6 +24,7 @@ from romanfeed.explainer import EXPLAINER_TAG
 from romanfeed.fly_into import FLY_TAG
 from romanfeed.publish.stats import _query
 from romanfeed.sky_events import SKY_TAG
+from romanfeed.part2 import PART1_TAG, PART2_TAG, PART_TAG
 from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
@@ -65,11 +66,12 @@ class ShortNumbers:
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
     roman: bool = False    # a Roman first-image Short (test 30, from Dec 8)
+    part: int = 0          # 1 or 2: half of a "Part 2" pair (test 40, from Dec 19)
 
     @property
     def own_kind(self) -> bool:
         """A kind of Short with its own section, kept out of every other test."""
-        return self.sky or self.fly or self.scale or self.reach or self.rhyme or self.roman
+        return self.sky or self.fly or self.scale or self.reach or self.rhyme or self.roman or bool(self.part)
 
 
 def posted_since(ledger, channel: str, since: date) -> list[tuple[str, str, str]]:
@@ -119,6 +121,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
             roman=ROMAN_TAG in tags,
+            part=(1 if PART1_TAG in tags else 2 if PART2_TAG in tags else 0) if PART_TAG in tags else 0,
             subject=subject(asset_from_meta(meta[asset])) if asset in meta else "other"))
     by_id = {s.video_id: s for s in out}
     for i in range(0, len(out), 200):
@@ -437,6 +440,28 @@ def reach_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("usual", usual)]
 
 
+def part_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 40 (Dec 19-26): "Part 2" pairs against the usual Shorts posted
+    over the same days, on subscribers per 1,000 views with both parts
+    counted together, and Part 2's live views as a share of Part 1's. Win at
+    2x the usual Shorts' subs per 1,000 with 10+ subs; kill under 1.5x after 6
+    pairs, or Part 2 under 20% of Part 1's views."""
+    if not any(r.part for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.part)
+    during = [r for r in rows if r.posted >= start]
+    one = [r for r in during if r.part == 1]
+    two = [r for r in during if r.part == 2]
+    v1, v2 = sum(r.public_views for r in one), sum(r.public_views for r in two)
+    share = f"{v2 / v1:.0%}" if v1 else "n/a"
+    return ["Part 2 pairs vs the usual Shorts (same days, since the first one):",
+            opening_line("both parts", one + two),
+            opening_line("part 1", one),
+            opening_line("part 2", two),
+            opening_line("usual", [r for r in during if not r.own_kind]),
+            f"  Part 2 live views as a share of Part 1: {share} ({len(two)} of {len(one)} pairs finished)"]
+
+
 def roman_lines(rows: list[ShortNumbers]) -> list[str]:
     """Roman's first images (test 30): those Shorts against the usual Shorts
     posted over the same days, on subscribers per 1,000 views and live views
@@ -553,8 +578,9 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += reach_lines(sky_rows)
     lines += rhyme_lines(sky_rows)
     lines += roman_lines(sky_rows)
+    lines += part_lines(sky_rows)
     lines.append("  Each Short (posted UTC, style, live views, Analytics views, avg view, subs):")
     for r in sky_rows:
-        lines.append(f"    {r.posted[:16]} {'sky' if r.sky else 'fly' if r.fly else 'here' if r.scale else 'far' if r.reach else 'kids' if r.rhyme else r.style:4} {r.public_views:>6,} {r.views:>6,} {_mmss(r.avg_view_s):>5} "
+        lines.append(f"    {r.posted[:16]} {'sky' if r.sky else 'fly' if r.fly else 'here' if r.scale else 'far' if r.reach else 'kids' if r.rhyme else f'pt{r.part}' if r.part else r.style:4} {r.public_views:>6,} {r.views:>6,} {_mmss(r.avg_view_s):>5} "
                      f"{r.subs:>3}  {r.title[:70]}")
     return lines

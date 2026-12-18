@@ -39,6 +39,7 @@ from romanfeed.publish import publish
 from romanfeed import explainer as explainer_mod
 from romanfeed import fly_into as fly_mod
 from romanfeed import scale as scale_mod
+from romanfeed import part2 as part2_mod
 from romanfeed import reach as reach_mod
 from romanfeed import rhyme as rhyme_mod
 from romanfeed import roman_first as roman_mod
@@ -1248,6 +1249,48 @@ def _reach_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     return ShortResult(aid, reach_mod.REACH_PARENT, path, vid, md.title), ""
 
 
+def part_rows(ledger: Ledger, channel: str) -> list[tuple[str, str, str]]:
+    """(asset_id, youtube_id, created_at) of the uploaded "Part 2" pair Shorts
+    (test 40), Part 1s and Part 2s, oldest first."""
+    rows = ledger.conn.execute(
+        "SELECT asset_id, youtube_id, created_at FROM shorts WHERE channel = ? AND parent_slug = ?"
+        " AND youtube_id IS NOT NULL ORDER BY created_at", (channel, part2_mod.PART_PARENT)).fetchall()
+    return [(r[0], r[1], r[2]) for r in rows]
+
+
+def part2_count(ledger: Ledger, channel: str) -> int:
+    """Part 2s uploaded: left out of the slot count, so every test keeps its positions."""
+    return sum(1 for a, _, _ in part_rows(ledger, channel) if a.startswith("part2:"))
+
+
+def _part_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, target, part: int, *, work: Path,
+                out_dir: Path, mode: str, upload: bool, manifest,
+                part1_video: str | None = None) -> ShortResult:
+    """One half of a "Part 2" pair (romanfeed/part2.py, test 40): music only,
+    never with a hook, test opening, title or end card, YouTube only."""
+    slug = cfg.channel.slug
+    aid = part2_mod.asset_id(target, part)
+    label = full_label(parent.link_seconds) if parent else "8-hour"
+    stem = f"{slug}-short-part{part}-{target.id}"
+    dur = part2_mod.SECONDS
+    library = (ComposedLibrary(work / "composed" / stem, count=1, seconds_each=dur + 4, seed=aid)
+               if cfg.audio.source == "composed" else manifest)
+    music, tracks = build_soundtrack(
+        library, genre=cfg.audio.genre, duration=dur, out_path=work / f"{stem}.m4a", fade=1.5, crossfade=0.0,
+        gain_db=0.0, allow_placeholder=cfg.audio.allow_placeholder or mode == "dry-run", seed=aid)
+    if upload and any(not t.publishable for t in tracks):
+        raise RuntimeError("refusing to upload a Short: soundtrack contains non-publishable tracks")
+    path = part2_mod.render(target, part, out_dir / f"{stem}.mp4", cfg=cfg, audio=music, link_label=label,
+                            seconds=dur)
+    md = part2_mod.metadata(cfg, target, part, link_id=parent.link_id if parent else None, link_label=label,
+                            tracks=tracks, part1_video=part1_video)
+    vid = publish(path, md, mode=mode)
+    if upload:
+        ledger.record_short(slug, aid, part2_mod.PART_PARENT, vid)
+    log.info("short %s: part %d of the %s pair -> %s", aid, part, target.id, vid or "(dry run)")
+    return ShortResult(aid, part2_mod.PART_PARENT, path, vid, md.title)
+
+
 def rhyme_posted(ledger: Ledger, channel: str) -> list[str]:
     """Asset ids of the space rhyme Shorts already uploaded, oldest first."""
     rows = ledger.conn.execute(
@@ -1529,7 +1572,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         posted = recent_upload_titles(cfg.channel.channel_id)
         posted_total = ledger.conn.execute(
             "SELECT COUNT(*) FROM shorts WHERE channel = ? AND youtube_id IS NOT NULL", (cfg.channel.slug,)
-        ).fetchone()[0]
+        ).fetchone()[0] - part2_count(ledger, cfg.channel.slug)   # test 40: Part 2s hold no slot
         # The social cut is rendered whenever the channel has cross-posting
         # accounts set up (to watch while crosspost.mode is off), posted per mode.
         social_on = bool(cfg.crosspost.tiktok_account or cfg.crosspost.instagram_account)
@@ -1547,6 +1590,30 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             roman_total = 0
         if cfg.shorts.narration and not key:
             log.warning("shorts: narration is on but GOOGLE_TTS_API_KEY is not set; making music-only Shorts")
+        # Test 40: a Part 1 that has waited part2_gap_hours gets its Part 2
+        # first, outside the slot count; a manual "part-pair" run previews
+        # the next pair (dry runs only, since it skips the wait).
+        part_done = part_rows(ledger, cfg.channel.slug)
+        extras = 0
+        owed = (part2_mod.pending(part_done, gap_hours=cfg.shorts.part2_gap_hours)
+                if cfg.shorts.part2_from else None)
+        preview = style == "part-pair" and not upload
+        if preview:
+            nxt = part2_mod.next_target([a for a, _, _ in part_done])
+            owed = part2_mod.Pending(nxt, "", "") if nxt else None
+        if owed and want > 0:
+            try:
+                if preview:
+                    results.append(_part_short(cfg, ledger, picks[0][0], owed.target, 1, work=work,
+                                               out_dir=out_dir, mode=mode, upload=upload, manifest=manifest))
+                    extras += 1
+                results.append(_part_short(cfg, ledger, picks[0][0], owed.target, 2, work=work, out_dir=out_dir,
+                                           mode=mode, upload=upload, manifest=manifest,
+                                           part1_video=owed.part1_video))
+                extras += 1
+            except Exception as exc:  # a new kind of Short must never cost the run
+                log.exception("Part 2 Short failed: %s", exc)
+        part_started = sum(1 for a, _, _ in part_done if a.startswith("part1:"))
         for parent, ids in picks:
             if len(results) >= want:
                 break
@@ -1561,7 +1628,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # Counted over every Short ever posted: a 24-hour count stays the
             # same at the cap (one in, one aged out), so every run got the same
             # style (Nov 4-5: six calm in a row).
-            n = posted_total + len(results)
+            n = posted_total + len(results) - extras
             # Roman's first images (Dec 7): one Short each, ahead of every
             # slot but the dated sky-event ones, until all are up; a manual
             # "roman-first" run makes the next one (a preview).
@@ -1579,6 +1646,22 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                     roman_done.add(done.asset_id)   # a dry run previews the next one each time too
                     continue
                 log.info("shorts: Roman slot (Short %d) falls back to a normal Short: %s", n, why)
+            # "Part 2" pairs (test 40): Part 1 in part2_slots, early enough in
+            # the Central day for its Part 2 to follow; else a normal Short.
+            if style == "auto" and part2_mod.slot_due(cfg.shorts, n, part_started):
+                target = part2_mod.next_target([a for a, _, _ in part_done])
+                try:
+                    done = _part_short(cfg, ledger, parent, target, 1, work=work, out_dir=out_dir, mode=mode,
+                                       upload=upload, manifest=manifest)
+                except Exception as exc:  # a new kind of Short must never cost the slot
+                    log.exception("Part 1 Short failed")
+                    done = None
+                    log.info("shorts: Part 1 slot (Short %d) falls back to a normal Short: it failed (%s)", n, exc)
+                if done:
+                    results.append(done)
+                    part_started += 1
+                    part_done.append((done.asset_id, done.youtube_id or "", ""))
+                    continue
             # "You are here" slots (test 21) are calm slots no other kind of
             # Short takes; a manual "you-are-here" run makes one (a preview).
             if (style == "you-are-here" and not results) or scale_mod.slot_due(

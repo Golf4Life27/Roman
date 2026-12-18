@@ -434,6 +434,17 @@ class ShortsSettings:
     rhyme_until: str = ""
     rhyme_total: int = 3
     rhyme_slots: list[int] = field(default_factory=lambda: [0, 4])
+    # "Part 2" pairs (romanfeed/part2.py), test 40: Part 1 stops the trip
+    # before arrival and says Part 2 is coming; Part 2 goes up at the first
+    # run part2_gap_hours later and finishes it. Part 1 takes the positions in
+    # part2_slots of every run of 16 Shorts (1 and 7: no running test holds
+    # them), only before part2_last_hour (Central) so Part 2 follows the same
+    # day; Part 2 is left out of the slot count. Blank from = off.
+    part2_from: str = ""
+    part2_until: str = ""
+    part2_slots: list[int] = field(default_factory=lambda: [1, 7])
+    part2_gap_hours: float = 3.0
+    part2_last_hour: int = 17
 
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -644,6 +655,13 @@ def load_config(path: str | Path) -> ChannelConfig:
         raise ValueError("cozy.hours must be between 0.5 and 11.5")
     _check_journey(cfg.journey)
     s = cfg.shorts
+    if any(not 0 <= p < 16 for p in s.part2_slots):
+        raise ValueError("shorts.part2_slots are positions 0-15 in every run of 16 Shorts")
+    if s.part2_from and set(s.part2_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)
+                                              | set(s.fly_more_slots) | set(s.reach_slots)):
+        raise ValueError("shorts.part2_slots must not share a position with the sky-event, fly-into or reach slots")
+    if not 0 < s.part2_last_hour <= 24 or s.part2_gap_hours < 0:
+        raise ValueError("shorts.part2_last_hour must be 1-24 and shorts.part2_gap_hours not negative")
     if any(not 0 <= p < 16 for p in s.fly_into_slots):
         raise ValueError("shorts.fly_into_slots are positions 0-15 in every run of 16 Shorts")
     if set(s.fly_into_slots) & set(s.sky_event_slots):
