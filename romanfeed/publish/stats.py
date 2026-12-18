@@ -286,6 +286,38 @@ def cadence_compare(yta, end: date, since: date = DAILY_LONG_SINCE,
     return (before_days, before), (after_days, after)
 
 
+def live_recordings(yt, yta, start: date, end: date) -> dict[str, float]:
+    """The live-stream hours of the last 12 months by whether each stream's
+    recording is still public. YouTube's 4,000-hour bar counts only public
+    long-form hours, so a stream whose recording went private or was removed
+    stops counting. Logs one line per state and returns {state: hours}."""
+    rows, err = None, None
+    for kind in ("LIVE_STREAM", "liveStream"):   # the docs' spelling, then the one the API returns
+        try:
+            rows = _query(yta, start, end, "estimatedMinutesWatched", dimensions="video",
+                          filters=f"creatorContentType=={kind}", sort="-estimatedMinutesWatched", maxResults=200)
+            break
+        except Exception as exc:  # noqa: BLE001
+            err = exc
+    if rows is None:
+        raise err
+    hours = {r["video"]: float(r.get("estimatedMinutesWatched", 0) or 0) / 60 for r in rows if r.get("video")}
+    state: dict[str, str] = {v: "removed" for v in hours}
+    ids = list(hours)
+    for i in range(0, len(ids), 50):
+        for item in yt.videos().list(part="status", id=",".join(ids[i:i + 50])).execute().get("items") or []:
+            state[item["id"]] = item.get("status", {}).get("privacyStatus", "unknown")
+    out: dict[str, float] = {}
+    count: dict[str, int] = {}
+    for v, h in hours.items():
+        out[state[v]] = out.get(state[v], 0.0) + h
+        count[state[v]] = count.get(state[v], 0) + 1
+    log.info("live stream recordings, 12 months: %s (%d streams with watch time)",
+             "; ".join(f"{k} {count[k]} streams, {out[k]:,.1f} h" for k in sorted(out, key=lambda k: -out[k]))
+             or "none", len(hours))
+    return out
+
+
 def fetch_stats(today: date, *, yt=None, yta=None) -> ChannelStats:
     """Pull everything the weekly report needs. Raises the API's own errors."""
     if yt is None:
@@ -317,6 +349,10 @@ def fetch_stats(today: date, *, yt=None, yta=None) -> ChannelStats:
                      "; ".join(f"{k} {v:,.1f}" for k, v in sorted(parts, key=lambda t: -t[1])))
     except Exception as exc:  # noqa: BLE001 -- the report still goes out
         log.warning("watch hours by format unavailable: %s", exc)
+    try:
+        live_recordings(yt, yta, today - timedelta(days=365), end)
+    except Exception as exc:  # noqa: BLE001 -- the report still goes out
+        log.warning("live recording status unavailable: %s", exc)
 
     by_day = {r["day"]: float(r.get("estimatedMinutesWatched", 0) or 0) / 60
               for r in _query(yta, start7, end, "estimatedMinutesWatched", dimensions="day", sort="day")}
