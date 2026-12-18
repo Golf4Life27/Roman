@@ -155,7 +155,7 @@ def test_fetch_stats_reads_both_apis_with_lagged_windows():
     assert all(q["ids"] == "channel==MINE" for q in yta.queries)
     year = next(q for q in yta.queries if q["metrics"] == "estimatedMinutesWatched" and "dimensions" not in q)
     assert year["startDate"] == "2025-10-01"
-    top = next(q for q in yta.queries if q.get("dimensions") == "video")
+    top = next(q for q in yta.queries if q.get("dimensions") == "video" and "filters" not in q)
     assert top["sort"] == "-estimatedMinutesWatched" and top["maxResults"] == 5
 
 
@@ -432,3 +432,28 @@ def test_hours_trend_flags_a_falling_week():
     assert st.hours_trend(193.0, 241.0).startswith("SLIPPING: 193.0 h vs 241.0 h (-20%)")
     assert st.hours_trend(250.0, 241.0) == "250.0 h vs 241.0 h (+4%)"
     assert "no hours" in st.hours_trend(5.0, 0.0)
+
+
+def test_live_recordings_split_hours_by_whether_the_recording_is_public():
+    from romanfeed.publish import stats as S
+
+    class YTA:
+        def reports(self):
+            return self
+
+        def query(self, **kw):
+            assert kw["dimensions"] == "video" and "creatorContentType==" in kw["filters"]
+            return _Exec({"columnHeaders": [{"name": "video"}, {"name": "estimatedMinutesWatched"}],
+                          "rows": [["L1", 600], ["L2", 120], ["L3", 60]]})
+
+    class YT:
+        def videos(self):
+            return self
+
+        def list(self, part, id):
+            assert part == "status"
+            got = {"L1": "public", "L2": "private"}
+            return _Exec({"items": [{"id": v, "status": {"privacyStatus": got[v]}} for v in id.split(",") if v in got]})
+
+    out = S.live_recordings(YT(), YTA(), TODAY - timedelta(days=365), TODAY)
+    assert out == {"public": 10.0, "private": 2.0, "removed": 1.0}
