@@ -533,6 +533,20 @@ shorts:
   rhyme_until: "2026-12-10"
   rhyme_total: 3
   rhyme_slots: [0, 4]
+  # Test 40 (Dec 18, from the main chat): "Part 2" pairs. A plain subscribe
+  # line gives no reason to follow, so Part 1 stops the probe at 86% of the
+  # trip with "Arrival in Part 2 / Part 2 goes up in a few hours. Subscribe so
+  # you see the arrival." and Part 2 finishes it at the first run 3+ hours
+  # later. Seven new NASA targets (romanfeed/part2.py), none from tests 22 or
+  # 39, no fly-into pictures. Part 1 in slots 1 and 7 (no running test holds
+  # them) before 5pm Central; Part 2 left out of the slot count. Call Dec 28:
+  # win at 2x the usual Shorts' subs per 1,000 (both parts together) with
+  # 10+ subs; kill under 1.5x after 6 pairs or Part 2 under 20% of Part 1's views.
+  part2_from: "2026-12-19"
+  part2_until: "2026-12-26"
+  part2_slots: [1, 7]
+  part2_gap_hours: 3.0
+  part2_last_hour: 17
   seconds: 35
   privacy: public
   title_template: "{lead_by} | Calm Space for Sleep"
