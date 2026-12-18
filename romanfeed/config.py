@@ -420,6 +420,10 @@ class ShortsSettings:
     reach_from: str = ""
     reach_until: str = ""
     reach_slots: list[int] = field(default_factory=lambda: [8, 12])
+    # Test 39: which set of targets (1 = the Nov 23 nine, 2 = seven more read
+    # Dec 16) and whether a subscribe line shows in the first seconds.
+    reach_round: int = 1
+    reach_ask: bool = False
     # Space rhyme Shorts for kids (romanfeed/rhyme.py), test 23: a four-line
     # rhyme of our own over a NASA or ESA picture, 12 to 15 s, uploaded made
     # for kids. rhyme_total of them, in the positions in rhyme_slots of every
@@ -648,6 +652,10 @@ def load_config(path: str | Path) -> ChannelConfig:
         raise ValueError("shorts.fly_more_slots are positions 0-15 in every run of 16 Shorts")
     if set(s.fly_more_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)):
         raise ValueError("shorts.fly_more_slots must not share a position with the sky-event or fly-into slots")
+    if s.reach_round not in (1, 2):
+        raise ValueError("shorts.reach_round is 1 or 2")
+    if s.reach_from and set(s.reach_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots) | set(s.fly_more_slots)):
+        raise ValueError("shorts.reach_slots must not share a position with the sky-event or fly-into slots")
     return cfg
 
 
