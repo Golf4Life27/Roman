@@ -227,3 +227,16 @@ def test_early_sub_lines_split_early_and_last_asks():
     lines = early_sub_lines(rows)
     assert "early ask: 2 Shorts" in lines[1] and "last ask: 1 Shorts" in lines[2]
     assert early_sub_lines(rows[:1]) == []
+
+
+def test_reason_sub_lines_split_reason_and_usual_lines_deep_sky_only():
+    from romanfeed.publish.shorts_styles import ShortNumbers, reason_sub_lines
+    def row(i, posted, reason=False, earth=False):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style="hook", earth=earth,
+                            public_views=100, views=100, subs=1, reason_sub=reason)
+    rows = [row(1, "2026-12-19"), row(2, "2026-12-20", reason=True), row(3, "2026-12-20"),
+            row(4, "2026-12-21", reason=True), row(5, "2026-12-21", earth=True)]
+    lines = reason_sub_lines(rows)
+    assert lines[0].startswith("Subscribe line with a reason")
+    assert "reason line: 2 Shorts" in lines[1] and "usual line: 1 Shorts" in lines[2]
+    assert reason_sub_lines(rows[:1]) == []

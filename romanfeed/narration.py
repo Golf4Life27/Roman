@@ -115,6 +115,16 @@ EARTH_SUBSCRIBE_CALLS: list[tuple[str, str]] = [
 ]
 
 
+# Test 41 (Dec 20-26): a subscribe line that gives a reason, after the claim
+# in the reel Alex sent Dec 17 that "hit subscribe" alone is not a call to
+# action. True every day of the window: four fly-into Shorts a day (test 37)
+# fly into a real nebula or galaxy picture.
+REASON_CALL: tuple[str, str] = (
+    "Subscribe, because every day we fly you into a real galaxy or nebula.",
+    "Every day: fly into a real galaxy or nebula",
+)
+
+
 def subscribe_call(key: str, *, earth: bool = False) -> tuple[str, str]:
     import hashlib
 
@@ -204,10 +214,11 @@ def hook_line(asset: ImageAsset, text: str) -> str:
 
 
 def hook_script(asset: ImageAsset, *, full_label: str, brief: bool = False,
-                early_sub: bool = False) -> str | None:
+                early_sub: bool = False, reason_sub: bool = False) -> str | None:
     """The hook style: the hook, one fact, the pointer and a quick subscribe.
     `brief` (test 29) leaves the fact out, for a Short of about 12-15 s;
-    `early_sub` (test 34) says the subscribe line right after the hook."""
+    `early_sub` (test 34) says the subscribe line right after the hook;
+    `reason_sub` (test 41) says the subscribe line that gives a reason."""
     good = [s for s in sentences(clean_caption(asset.description)) if _usable(s)]
     while good and _DANGLING.match(good[0]):
         good.pop(0)
@@ -218,7 +229,7 @@ def hook_script(asset: ImageAsset, *, full_label: str, brief: bool = False,
     if len(fact.split()) > 30 and len(good) > 1 and len(good[1].split()) <= 30:
         fact = good[1] if not _DANGLING.match(good[1]) else fact
     earth = bool(telescopes_for(asset)) and telescopes_for(asset)[0] == "iss"
-    sub = subscribe_call(asset.asset_id, earth=earth)[0]
+    sub = REASON_CALL[0] if reason_sub and not earth else subscribe_call(asset.asset_id, earth=earth)[0]
     body = [*([] if brief else [fact]), f"The full {full_label} version is on the channel."]
     return " ".join([hook, sub, *body] if early_sub else [hook, *body, sub])
 
