@@ -29,7 +29,7 @@ from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
-from romanfeed.shorts import (EARLY_SUB_TAG, REASON_SUB_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
+from romanfeed.shorts import (EARLY_SUB_TAG, REASON_SUB_TAG, EMOJI_TITLE_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
                               asset_from_meta, is_earth)
 from romanfeed.why import SUBJECTS, WHY_TAG, subject
 
@@ -63,6 +63,7 @@ class ShortNumbers:
     hook_general: bool = False  # ...or on a general hook, no number in the caption (test 32, Dec 11-16)
     early_sub: bool = False  # subscribe line right after the hook (test 34, Dec 13-19)
     reason_sub: bool = False  # subscribe line that gives a reason (test 41, Dec 20-26)
+    emoji_title: bool = False  # title ends on one emoji (test 42, Dec 20-26)
     scale: bool = False    # a "you are here" scale Short (test 21, from Nov 22)
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
@@ -119,6 +120,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             hook_general=HOOK_GENERAL_TAG in tags,
             early_sub=EARLY_SUB_TAG in tags,
             reason_sub=REASON_SUB_TAG in tags,
+            emoji_title=EMOJI_TITLE_TAG in tags,
             scale=SCALE_TAG in tags,
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
@@ -424,6 +426,20 @@ def reason_sub_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("usual line", [r for r in during if not r.reason_sub])]
 
 
+def emoji_title_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 42 (Dec 20-26): regular hook Shorts whose title ends on one emoji
+    against those without, since the first emoji title. Decided on live views
+    per Short, with subscribers per 1,000 views as the guard."""
+    if not any(r.emoji_title for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.emoji_title)
+    during = [r for r in rows if r.posted >= start and r.style == "hook"
+              and not (r.explainer or r.why or r.own_kind)]
+    return ["Emoji title vs plain title (hook Shorts since the first emoji title):",
+            opening_line("emoji title", [r for r in during if r.emoji_title]),
+            opening_line("plain title", [r for r in during if not r.emoji_title])]
+
+
 def scale_lines(rows: list[ShortNumbers]) -> list[str]:
     """The "you are here" test (test 21): the scale Shorts against the usual
     Shorts posted over the same days (every Short since the first scale one
@@ -589,6 +605,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += posting_time_lines(rows)
     lines += early_sub_lines(rows)
     lines += reason_sub_lines(rows)
+    lines += emoji_title_lines(rows)
     lines += fly_card_lines(rows)
     lines += sky_lines(sky_rows)
     lines += fly_lines(sky_rows)

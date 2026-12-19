@@ -104,9 +104,12 @@ def in_window(s, now: datetime | None = None) -> bool:
 def slot_due(s, n: int, posted: int, now: datetime | None = None) -> bool:
     """Short number `n` (lifetime count, Part 2s left out) starts a pair, with
     `posted` pairs already started: a part2_slots position, a target left, and
-    early enough in the Central day for Part 2 to follow the same day."""
+    early enough in the Central day for Part 2 to follow the same day, and
+    not before part2_first_hour (the first Part 1 went out at 12:58 am CT on
+    Dec 19 and its Part 2 waited until midday)."""
+    hour = _central(now).hour
     return (posted < len(TARGETS) and in_window(s, now) and n % 16 in set(s.part2_slots)
-            and _central(now).hour < s.part2_last_hour)
+            and s.part2_first_hour <= hour < s.part2_last_hour)
 
 
 def asset_id(t: Target, part: int) -> str:

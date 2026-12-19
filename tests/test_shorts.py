@@ -866,3 +866,17 @@ def test_reason_subscribe_line_takes_the_test_34_half_dec_20_to_26():
     assert narration.REASON_CALL[0] not in usual
     md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, reason_sub=True)
     assert md.tags[0] == shorts.REASON_SUB_TAG
+
+
+def test_emoji_title_takes_the_test_31_half_dec_20_to_26():
+    from datetime import datetime, timezone
+    s = ShortsSettings(emoji_title_from="2026-12-20", emoji_title_until="2026-12-26")
+    day = datetime(2026, 12, 21, 18, tzinfo=timezone.utc)
+    assert [n for n in range(16) if shorts.emoji_title_due(s, n, day)] == [4, 5, 6, 7, 12, 13, 14, 15]
+    assert not shorts.emoji_title_due(s, 5, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
+    a = _asset(50, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster packed with several hundred thousand stars.")
+    plain = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True)
+    emoji = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, emoji_title=True)
+    assert emoji.title == f"{plain.title} {shorts.SPACE_EMOJI}"
+    assert emoji.tags[0] == shorts.EMOJI_TITLE_TAG and shorts.EMOJI_TITLE_TAG not in plain.tags
