@@ -875,3 +875,17 @@ def test_fly_reason_plate_alternates_dec_21_to_27():
     assert [k for k in range(6) if shorts.fly_reason_due(s, k, day)] == [1, 3, 5]
     assert not shorts.fly_reason_due(s, 1, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
     assert not shorts.fly_reason_due(s, 1, datetime(2026, 12, 28, 18, tzinfo=timezone.utc))
+
+
+def test_emoji_title_takes_the_test_31_half_dec_20_to_26():
+    from datetime import datetime, timezone
+    s = ShortsSettings(emoji_title_from="2026-12-20", emoji_title_until="2026-12-26")
+    day = datetime(2026, 12, 21, 18, tzinfo=timezone.utc)
+    assert [n for n in range(16) if shorts.emoji_title_due(s, n, day)] == [4, 5, 6, 7, 12, 13, 14, 15]
+    assert not shorts.emoji_title_due(s, 5, datetime(2026, 12, 19, 18, tzinfo=timezone.utc))
+    a = _asset(50, title="Messier 13", source="ESA/Hubble",
+               description="Messier 13 is a globular cluster packed with several hundred thousand stars.")
+    plain = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True)
+    emoji = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, emoji_title=True)
+    assert emoji.title == f"{plain.title} {shorts.SPACE_EMOJI}"
+    assert emoji.tags[0] == shorts.EMOJI_TITLE_TAG and shorts.EMOJI_TITLE_TAG not in plain.tags

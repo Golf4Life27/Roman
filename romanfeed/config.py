@@ -449,6 +449,9 @@ class ShortsSettings:
     part2_slots: list[int] = field(default_factory=lambda: [1, 7])
     part2_gap_hours: float = 3.0
     part2_last_hour: int = 17
+    part2_first_hour: int = 0
+    emoji_title_from: str = ""
+    emoji_title_until: str = ""
 
 
 WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
@@ -664,6 +667,8 @@ def load_config(path: str | Path) -> ChannelConfig:
     if s.part2_from and set(s.part2_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)
                                               | set(s.fly_more_slots) | set(s.reach_slots)):
         raise ValueError("shorts.part2_slots must not share a position with the sky-event, fly-into or reach slots")
+    if not 0 <= s.part2_first_hour < s.part2_last_hour:
+        raise ValueError("shorts.part2_first_hour must be 0 or more and before part2_last_hour")
     if not 0 < s.part2_last_hour <= 24 or s.part2_gap_hours < 0:
         raise ValueError("shorts.part2_last_hour must be 1-24 and shorts.part2_gap_hours not negative")
     if any(not 0 <= p < 16 for p in s.fly_into_slots):
