@@ -1069,6 +1069,16 @@ def fly_card_due(s: ShortsSettings, k: int, now: datetime | None = None) -> bool
     return _in_window(s.fly_card_from, s.fly_card_until, now) and k % 2 == 1
 
 
+def fly_reason_due(s: ShortsSettings, k: int, now: datetime | None = None) -> bool:
+    """Test 43: fly-into Short number `k` (0-based, all time) shows the
+    subscribe plate that gives a reason (narration.REASON_CALL) when k is odd,
+    between fly_reason_from and fly_reason_until (Central)."""
+    return _in_window(s.fly_reason_from, s.fly_reason_until, now) and k % 2 == 1
+
+
+FLY_REASON_TAG = "fly-reason"
+
+
 def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache: Path, work: Path, out_dir: Path,
                     models: Path, mode: str, upload: bool, public: Callable[[str], bool], skip_objects: set[str],
                     posted: list[str]) -> tuple[ShortResult | None, str]:
@@ -1117,6 +1127,7 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     stem = f"{slug}-short-fly-{asset.asset_id.replace(':', '_')}"
     seconds = j.short_seconds
     card = fly_card_due(s, fly_into_count(ledger, slug), now)
+    reason = fly_reason_due(s, fly_into_count(ledger, slug), now) and not is_earth(asset)
     t0 = time.monotonic()
     try:
         from romanfeed.journey.depth import estimate_depth
@@ -1146,7 +1157,7 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
         path = render_journey_short(scene, targets, out_dir / f"{stem}.mp4", seconds=seconds, width=s.width,
                                     height=s.height, fps=s.fps, audio=piece.path,
                                     overlay=fly_mod.overlay(cfg, asset, seconds=seconds, link_label=label,
-                                                            end_card=card))
+                                                            end_card=card, reason=reason))
     except Exception as exc:
         log.exception("fly-into render failed for %s", asset.asset_id)
         return None, f"the render failed for {asset.asset_id} ({exc})"
@@ -1156,6 +1167,9 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     if card:
         md.tags = [END_CARD_TAG, *md.tags][:20]   # test 35: the report splits card and no card
         log.info("short %s: fly-into ends on the subscribe end card (test 35)", asset.asset_id)
+    if reason:
+        md.tags = [FLY_REASON_TAG, *md.tags][:20]   # test 43: the report splits reason and usual plates
+        log.info("short %s: fly-into plate gives the reason to subscribe (test 43)", asset.asset_id)
     vid = publish(path, md, mode=mode)
     skip_objects.add(object_key(asset))
     if upload:

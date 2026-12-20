@@ -866,3 +866,12 @@ def test_reason_subscribe_line_takes_the_test_34_half_dec_20_to_26():
     assert narration.REASON_CALL[0] not in usual
     md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, reason_sub=True)
     assert md.tags[0] == shorts.REASON_SUB_TAG
+
+
+def test_fly_reason_plate_alternates_dec_21_to_27():
+    from datetime import datetime, timezone
+    s = ShortsSettings(fly_reason_from="2026-12-21", fly_reason_until="2026-12-27")
+    day = datetime(2026, 12, 22, 18, tzinfo=timezone.utc)
+    assert [k for k in range(6) if shorts.fly_reason_due(s, k, day)] == [1, 3, 5]
+    assert not shorts.fly_reason_due(s, 1, datetime(2026, 12, 20, 18, tzinfo=timezone.utc))
+    assert not shorts.fly_reason_due(s, 1, datetime(2026, 12, 28, 18, tzinfo=timezone.utc))

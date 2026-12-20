@@ -240,3 +240,16 @@ def test_reason_sub_lines_split_reason_and_usual_lines_deep_sky_only():
     assert lines[0].startswith("Subscribe line with a reason")
     assert "reason line: 2 Shorts" in lines[1] and "usual line: 1 Shorts" in lines[2]
     assert reason_sub_lines(rows[:1]) == []
+
+
+def test_fly_reason_lines_split_reason_and_usual_plates():
+    from romanfeed.publish.shorts_styles import ShortNumbers, fly_reason_lines
+    def row(i, posted, reason=False, fly=True):
+        return ShortNumbers(video_id=f"v{i}", posted=posted, title="t", style="fly" if fly else "hook", earth=False,
+                            public_views=200, views=200, subs=1, fly=fly, fly_reason=reason)
+    rows = [row(1, "2026-12-20"), row(2, "2026-12-21", reason=True), row(3, "2026-12-21"),
+            row(4, "2026-12-22", reason=True), row(5, "2026-12-22", fly=False)]
+    lines = fly_reason_lines(rows)
+    assert lines[0].startswith("Fly-into plate with a reason")
+    assert "reason plate: 2 Shorts" in lines[1] and "usual plate: 1 Shorts" in lines[2]
+    assert fly_reason_lines(rows[:1]) == []

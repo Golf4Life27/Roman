@@ -435,6 +435,14 @@ shorts:
   # keep theirs. Call Dec 28 on subscribers per 1,000 views.
   reason_sub_from: "2026-12-20"
   reason_sub_until: "2026-12-26"
+  # Fly-into plate with a reason, Dec 21-27 (tests.md, test 43): regular hook
+  # Shorts are scarce Dec 20-23 (fly-into, sky-event, reach and Part 1 slots
+  # fill all 16), so test 41's reason line also goes on the closing plate of
+  # every other fly-into Short (odd all-time count), where the views are, as
+  # "Subscribe: we fly into real space every day" (it has no voice).
+  # Call Dec 29 on subscribers per 1,000 views.
+  fly_reason_from: "2026-12-21"
+  fly_reason_until: "2026-12-27"
   # Fly-into end card, Dec 14-19 (tests.md, test 35): every other fly-into
   # Short ends on the big SUBSCRIBE card for its last 3 s. Dec 6-12, fly-into
   # Shorts drew 234 live views each against 50 for hook Shorts. Called Dec 21.
