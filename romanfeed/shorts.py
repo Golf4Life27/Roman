@@ -226,6 +226,15 @@ def reason_sub_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bo
     return _in_window(s.reason_sub_from, s.reason_sub_until, now) and (n // 8) % 2 == 1
 
 
+def emoji_title_due(s: ShortsSettings, n: int, now: datetime | None = None) -> bool:
+    """Test 42: a regular Short whose title ends on one emoji. Shorts n with
+    (n // 4) % 2 == 1 between emoji_title_from and emoji_title_until
+    (Central), the half test 31 used, now free."""
+    return _in_window(s.emoji_title_from, s.emoji_title_until, now) and (n // 4) % 2 == 1
+
+
+EMOJI_TITLE_TAG = "emoji-title"
+SPACE_EMOJI, EARTH_EMOJI = "\U0001F30C", "\U0001F30D"   # milky way, globe
 EARLY_SUB_TAG = "early-subscribe"
 REASON_SUB_TAG = "reason-subscribe"
 SHORT_HOOK_TAG = "short-hook"
@@ -763,7 +772,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
                    hook: bool = False, why=None, punch_in: bool = False,
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
                    end_card: bool = False, short_hook: bool = False, early_sub: bool = False, best_link: str = "",
-                   hook_title: str = "", hook_general: bool = False, reason_sub: bool = False) -> VideoMetadata:
+                   hook_title: str = "", hook_general: bool = False, reason_sub: bool = False,
+                   emoji_title: bool = False) -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -787,6 +797,11 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         else:
             hook_title = ""
     hook_general = bool(hook_title) and hook_general
+    emoji = (EARTH_EMOJI if is_earth(asset) else SPACE_EMOJI) if emoji_title and asked is None else ""
+    if emoji and len(f"{title} {emoji}") <= 100:
+        title = f"{title} {emoji}"   # test 42: one emoji at the end of the title
+    else:
+        emoji = ""
     if asked is not None:
         # The why and explainer groups open their title on the question;
         # everything else keeps the name-first title.
@@ -838,6 +853,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, END_CARD_TAG)
     if early_sub:
         tags.insert(0, EARLY_SUB_TAG)    # test 34: the report splits early and last subscribe asks
+    if emoji:
+        tags.insert(0, EMOJI_TITLE_TAG)  # test 42: the report splits emoji and plain titles
     if reason_sub:
         tags.insert(0, REASON_SUB_TAG)   # test 41: the report splits the reason line from the usual ones
     if short_hook:
@@ -1877,6 +1894,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                                 punch_in=punch, anticipation=antic, explainer=explain[0] if explain else None,
                                 plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
                                 early_sub=early, reason_sub=reason,
+                                emoji_title=emoji_title_due(cfg.shorts, n),
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
                                 and why is None else "",
                                 hook_title=opener, hook_general=general)

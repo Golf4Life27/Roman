@@ -435,6 +435,12 @@ shorts:
   # keep theirs. Call Dec 28 on subscribers per 1,000 views.
   reason_sub_from: "2026-12-20"
   reason_sub_until: "2026-12-26"
+  # Emoji titles, Dec 20-26 (tests.md, test 42; held idea 12, from Zap Facts'
+  # titles): the half test 31 used (Shorts n with (n // 4) % 2 == 1) end the
+  # plain title on one emoji (galaxy for deep sky, globe for Earth); the other
+  # half keep the plain title. Call Dec 28 on live views per Short.
+  emoji_title_from: "2026-12-20"
+  emoji_title_until: "2026-12-26"
   # Fly-into end card, Dec 14-19 (tests.md, test 35): every other fly-into
   # Short ends on the big SUBSCRIBE card for its last 3 s. Dec 6-12, fly-into
   # Shorts drew 234 live views each against 50 for hook Shorts. Called Dec 21.
@@ -564,6 +570,9 @@ shorts:
   part2_slots: [1, 7]
   part2_gap_hours: 3.0
   part2_last_hour: 17
+  # The first Part 1 went out at 12:58 am CT Dec 19 (night Shorts drew 61 views
+  # each vs 212 in the evening, test 33), so Part 1 waits until 6 am CT.
+  part2_first_hour: 6
   seconds: 35
   privacy: public
   title_template: "{lead_by} | Calm Space for Sleep"

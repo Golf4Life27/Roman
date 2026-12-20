@@ -133,3 +133,14 @@ def test_report():
     assert lines[5].endswith("25% (1 of 1 pairs finished)")
     assert st.part_lines([_row("u0", "2026-12-18T10:00")]) == []
     assert all(r.own_kind for r in rows if r.part)
+
+
+def test_part1_waits_for_part2_first_hour():
+    from datetime import datetime, timezone
+    from romanfeed import part2
+    from romanfeed.config import ShortsSettings
+    s = ShortsSettings(part2_from="2026-12-19", part2_until="2026-12-26", part2_first_hour=6)
+    night = datetime(2026, 12, 19, 6, 58, tzinfo=timezone.utc)     # 12:58 am CT
+    morning = datetime(2026, 12, 19, 13, 0, tzinfo=timezone.utc)   # 7 am CT
+    assert not part2.slot_due(s, 7, 0, night)
+    assert part2.slot_due(s, 7, 0, morning)
