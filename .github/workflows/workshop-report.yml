@@ -1,0 +1,43 @@
+# Read only: every Santa's workshop broadcast and kids Short with its views and
+# privacy, and what the switch-off would set to unlisted (dry run). Runs on a
+# pull request that touches the workshop, and pushes the table to the
+# workshop-report branch, since artifacts can't be read from the workspace.
+name: Workshop report
+on:
+  pull_request:
+    paths:
+      - romanfeed/live/workshop.py
+      - .github/workflows/workshop-report.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[youtube]"
+      - name: Write OAuth token
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          if [ -z "$YOUTUBE_TOKEN_JSON" ]; then echo "::error::YOUTUBE_TOKEN_JSON secret not set"; exit 1; fi
+          mkdir -p secrets
+          printf '%s' "$YOUTUBE_TOKEN_JSON" > secrets/youtube.token.json
+      - name: Report (changes nothing)
+        env:
+          YOUTUBE_TOKEN_PATH: secrets/youtube.token.json
+        run: |
+          set -o pipefail
+          python -m romanfeed live workshop-report | tee /tmp/report.tsv | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Table to workshop-report
+        run: |
+          git config user.name "github-actions" && git config user.email "actions@github.com"
+          git checkout --orphan workshop-report
+          git rm -rfq . && cp /tmp/report.tsv report.tsv && git add report.tsv
+          git commit -qm "Workshop report"
+          git push -f origin workshop-report

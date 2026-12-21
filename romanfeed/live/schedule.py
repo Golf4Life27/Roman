@@ -326,4 +326,10 @@ def run(cfg: ChannelConfig, yt, *, key: str, now: datetime | None = None, dry_ru
         except Exception as exc:
             log.exception("workshop: could not check its broadcasts")
             lines.append(f"workshop: could not check its broadcasts ({exc})")
+        # Switched off with unlist_when_off: its videos go unlisted, a batch a run.
+        try:
+            lines += workshop.wind_down(cfg, yt, dry_run=dry_run)
+        except Exception as exc:
+            log.exception("workshop: wind-down failed")
+            lines.append(f"workshop off: could not unlist ({exc})")
     return "\n".join(lines) or "nothing to schedule"

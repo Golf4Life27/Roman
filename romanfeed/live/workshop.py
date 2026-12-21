@@ -309,6 +309,29 @@ def _always_pids() -> list[int]:
     return out
 
 
+def _drop_thread(lib: Path) -> str:
+    """Switched off (enabled false) while a 24/7 process from before the
+    switch still runs the session thread (its heartbeat is fresh): stop that
+    process, and systemd starts it again on the new config, without the
+    workshop (about 30 s of the cozy stream lost)."""
+    hb = lib / "workshop" / HEARTBEAT
+    try:
+        d = json.loads(hb.read_text())
+    except (OSError, ValueError):
+        return "workshop: switched off"
+    if time.time() - float(d.get("at", 0)) >= HEARTBEAT_STALE_S:
+        return "workshop: switched off"
+    pids = _always_pids()
+    for pid in pids:
+        os.kill(pid, signal.SIGTERM)
+    try:
+        hb.write_text(json.dumps({"pid": None, "at": 0, "state": "switched off"}))
+    except OSError:
+        pass
+    return (f"workshop: switched off; restarted the 24/7 process ({len(pids)}) to stop its sessions" if pids
+            else "workshop: switched off; no 24/7 process found")
+
+
 def nudge(cfg: ChannelConfig, lib: Path, now: datetime | None = None) -> str:
     """Stop the 24/7 process when the workshop should be running and no
     session thread has written a heartbeat lately: it runs code from before
@@ -316,7 +339,9 @@ def nudge(cfg: ChannelConfig, lib: Path, now: datetime | None = None) -> str:
     latest code. Best effort, never raises."""
     try:
         now = now or datetime.now(ZoneInfo(cfg.live.timezone))
-        if settings(cfg) is None or not active(cfg, now):
+        if settings(cfg) is None:
+            return _drop_thread(lib)
+        if not active(cfg, now):
             return "workshop: not in season"
         hb = lib / "workshop" / HEARTBEAT
         try:
@@ -454,3 +479,137 @@ def ensure_sessions(cfg: ChannelConfig, yt, key: str, now: datetime, work: Path,
                 yt.liveBroadcasts().delete(id=b["id"]).execute()
             lines.append(f"workshop: removed a waiting broadcast that never went live ({b['id']})")
     return lines
+
+
+# --- after the season: wind down (Alex, Dec 21) ---------------------------------------------------------
+#
+# Alex on Dec 21: the Santa streams draw next to no one on a space channel; the
+# holiday idea belongs on a channel of its own (revisit Nov 2027). With
+# `enabled: false` nothing new is made. With `unlist_when_off: true` as well,
+# each live-broadcast run also:
+#   sets every workshop broadcast of ours (recordings, the one live now, any
+#   still waiting to start) and the kids Shorts from public to unlisted.
+#   Nothing is deleted: anyone with a link still plays them, and Studio can
+#   make them public again.
+# At most UNLIST_PER_RUN visibility changes a run (50 quota units each), so the
+# uploads keep their share of the day's quota; the next runs finish the rest.
+
+UNLIST_PER_RUN = 25
+SHORT_MARK = "Peek inside Santa's workshop, where the elves are busy"
+
+
+def _status_body(video: dict, privacy: str) -> dict:
+    """The whole mutable status part, as it is now, with only the privacy
+    changed: videos.update resets any mutable field the body leaves out."""
+    st = video.get("status", {})
+    out = {"privacyStatus": privacy}
+    for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+              "containsSyntheticMedia"):
+        if k in st:
+            out[k] = st[k]
+    if "selfDeclaredMadeForKids" not in out and "madeForKids" in st:
+        out["selfDeclaredMadeForKids"] = st["madeForKids"]
+    return {"id": video["id"], "status": out}
+
+
+def our_broadcasts(yt) -> list[dict]:
+    """Every workshop broadcast of ours, in any state."""
+    out, token = [], None
+    while True:
+        resp = yt.liveBroadcasts().list(part="id,snippet,status", mine=True, broadcastType="event",
+                                        maxResults=50, **({"pageToken": token} if token else {})).execute()
+        out += [b for b in resp.get("items", []) if is_ours(b)]
+        token = resp.get("nextPageToken")
+        if not token:
+            return out
+
+
+def kids_shorts(cfg: ChannelConfig, yt) -> list[str]:
+    """Video ids of the workshop kids Shorts, newest first, from the uploads
+    list back to the workshop's first day."""
+    ws = cfg.live.workshop
+    since = (ws.first_day if ws and ws.first_day else "2026-11-20")
+    ch = yt.channels().list(part="contentDetails", mine=True).execute().get("items") or []
+    if not ch:
+        return []
+    uploads = ch[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    out, token = [], None
+    while True:
+        resp = yt.playlistItems().list(part="snippet,contentDetails", playlistId=uploads, maxResults=50,
+                                       **({"pageToken": token} if token else {})).execute()
+        items = resp.get("items", [])
+        for it in items:
+            if (it.get("snippet", {}).get("description") or "").startswith(SHORT_MARK):
+                out.append(it["contentDetails"]["videoId"])
+        token = resp.get("nextPageToken")
+        oldest = min((it.get("contentDetails", {}).get("videoPublishedAt", "9") for it in items), default="")
+        if not token or (oldest and oldest[:10] < since):
+            return out
+
+
+def videos(yt, ids: list[str]) -> dict[str, dict]:
+    out = {}
+    for i in range(0, len(ids), 50):
+        resp = yt.videos().list(part="id,snippet,status,statistics,liveStreamingDetails",
+                                id=",".join(ids[i:i + 50])).execute()
+        out.update({v["id"]: v for v in resp.get("items", [])})
+    return out
+
+
+def wind_down(cfg: ChannelConfig, yt, *, dry_run: bool = False, limit: int = UNLIST_PER_RUN) -> list[str]:
+    """Out of season and switched to unlist: lines on what was done (see above)."""
+    ws = cfg.live.workshop
+    if not ws or ws.enabled or not ws.unlist_when_off:
+        return []
+    lines = []
+    casts = our_broadcasts(yt)
+    ids = [b["id"] for b in casts]
+    ids += kids_shorts(cfg, yt)
+    vids = videos(yt, ids)
+    public = [v for v in vids.values() if v.get("status", {}).get("privacyStatus") == "public"]
+    done = 0
+    for v in public:
+        if done >= limit:
+            break
+        if not dry_run:
+            yt.videos().update(part="status", body=_status_body(v, "unlisted")).execute()
+        done += 1
+        lines.append(f"workshop off: {'would set' if dry_run else 'set'} {v['id']} unlisted "
+                     f"('{v.get('snippet', {}).get('title', '')[:60]}')")
+    left = len(public) - done
+    lines.append(f"workshop off: {len(vids)} workshop videos, {len(public) - (0 if dry_run else done)} still public"
+                 + (f"; the next run does the other {left}" if left > 0 else ""))
+    return lines
+
+
+def report(cfg: ChannelConfig, yt) -> str:
+    """Read only: every workshop broadcast and kids Short with its views, as a
+    table, then what wind_down would do. For the PR check (workshop-report.yml)."""
+    casts = our_broadcasts(yt)
+    short_ids = kids_shorts(cfg, yt)
+    vids = videos(yt, [b["id"] for b in casts] + short_ids)
+    rows = ["kind\tid\tstate\tprivacy\tmade_for_kids\tviews\tlikes\tstart_utc\ttitle"]
+    total = {"stream": 0, "short": 0}
+    for b in sorted(casts, key=lambda b: b.get("snippet", {}).get("scheduledStartTime", "")):
+        v = vids.get(b["id"], {})
+        n = int(v.get("statistics", {}).get("viewCount", 0) or 0)
+        total["stream"] += n
+        rows.append("\t".join(["stream", b["id"], b.get("status", {}).get("lifeCycleStatus", "?"),
+                               v.get("status", {}).get("privacyStatus", "?"),
+                               str(v.get("status", {}).get("madeForKids", "?")), str(n),
+                               v.get("statistics", {}).get("likeCount", "?"),
+                               (v.get("liveStreamingDetails", {}).get("actualStartTime")
+                                or b.get("snippet", {}).get("scheduledStartTime", "")),
+                               b.get("snippet", {}).get("title", "")[:60]]))
+    for vid in short_ids:
+        v = vids.get(vid, {})
+        n = int(v.get("statistics", {}).get("viewCount", 0) or 0)
+        total["short"] += n
+        rows.append("\t".join(["short", vid, "uploaded", v.get("status", {}).get("privacyStatus", "?"),
+                               str(v.get("status", {}).get("madeForKids", "?")), str(n),
+                               v.get("statistics", {}).get("likeCount", "?"),
+                               v.get("snippet", {}).get("publishedAt", ""),
+                               v.get("snippet", {}).get("title", "")[:60]]))
+    head = (f"read {datetime.now(ZoneInfo('UTC')):%Y-%m-%d %H:%M} UTC: {len(casts)} workshop broadcasts, "
+            f"{total['stream']} views between them; {len(short_ids)} kids Shorts, {total['short']} views")
+    return "\n".join([head, *rows])
