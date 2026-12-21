@@ -266,6 +266,11 @@ class ShortsSettings:
     hook_every: int = 0
     hook_voice: str = "en-US-Chirp3-HD-Puck"
     hook_rate: float = 1.12
+    # Format refresh (romanfeed/refresh.py, test 44).
+    refresh_from: str = ""
+    refresh_until: str = ""
+    refresh_voices: list[str] = field(default_factory=list)
+    refresh_rate: float = 1.18
     # When set, overrides hook_every: the positions (0-7) in every run of 8
     # Shorts read in the hook style. Nov 16 call: calm won, so hook keeps 2 of
     # 8, one in each pair group of the opening tests ([1, 3]).
