@@ -32,6 +32,12 @@ on:
     - cron: "13 22 * * *"   # 17:13 CDT
     - cron: "13 3 * * *"    # 22:13 CDT, for the 24/7 stream
     - cron: "13 7 * * *"    # 02:13 CDT, for the 24/7 stream
+  # A change to the channel config takes effect at once (the job is safe to
+  # re-run: it creates nothing twice), e.g. the workshop switch-off's unlisting.
+  push:
+    branches: [main]
+    paths:
+      - config/channels/deep-space-ambient.yaml
   workflow_dispatch:
     inputs:
       dry_run:
