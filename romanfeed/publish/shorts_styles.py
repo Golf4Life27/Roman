@@ -29,7 +29,7 @@ from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
-from romanfeed.shorts import (EARLY_SUB_TAG, REASON_SUB_TAG, EMOJI_TITLE_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
+from romanfeed.shorts import (FLY_REASON_TAG, EARLY_SUB_TAG, REASON_SUB_TAG, EMOJI_TITLE_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
                               asset_from_meta, is_earth)
 from romanfeed import refresh as refresh_mod
 from romanfeed.why import SUBJECTS, WHY_TAG, subject
@@ -64,6 +64,7 @@ class ShortNumbers:
     hook_general: bool = False  # ...or on a general hook, no number in the caption (test 32, Dec 11-16)
     early_sub: bool = False  # subscribe line right after the hook (test 34, Dec 13-19)
     reason_sub: bool = False  # subscribe line that gives a reason (test 41, Dec 20-26)
+    fly_reason: bool = False  # fly-into plate that gives a reason (test 43, Dec 21-27)
     emoji_title: bool = False  # title ends on one emoji (test 42, Dec 20-26)
     imagined: bool = False  # imagined-world Short (test 44, Dec 22-Jan 4)
     news: bool = False      # a picture released in the last three weeks (test 44)
@@ -123,6 +124,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             hook_general=HOOK_GENERAL_TAG in tags,
             early_sub=EARLY_SUB_TAG in tags,
             reason_sub=REASON_SUB_TAG in tags,
+            fly_reason=FLY_REASON_TAG in tags,
             emoji_title=EMOJI_TITLE_TAG in tags,
             imagined=refresh_mod.IMAGINED_TAG in tags,
             news=refresh_mod.NEWS_TAG in tags,
@@ -431,6 +433,19 @@ def reason_sub_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("usual line", [r for r in during if not r.reason_sub])]
 
 
+def fly_reason_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 43 (Dec 21-27): fly-into Shorts whose closing plate gives a reason
+    to subscribe against those with the usual plate, since the first one.
+    Decided on subscribers per 1,000 views."""
+    if not any(r.fly_reason for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.fly_reason)
+    during = [r for r in rows if r.posted >= start and r.fly]
+    return ["Fly-into plate with a reason vs the usual (fly-into Shorts since the first reason plate):",
+            opening_line("reason plate", [r for r in during if r.fly_reason]),
+            opening_line("usual plate", [r for r in during if not r.fly_reason])]
+
+
 def emoji_title_lines(rows: list[ShortNumbers]) -> list[str]:
     """Test 42 (Dec 20-26): regular hook Shorts whose title ends on one emoji
     against those without, since the first emoji title. Decided on live views
@@ -631,6 +646,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += posting_time_lines(rows)
     lines += early_sub_lines(rows)
     lines += reason_sub_lines(rows)
+    lines += fly_reason_lines(rows)
     lines += emoji_title_lines(rows)
     lines += refresh_lines(rows)
     lines += fly_card_lines(rows)

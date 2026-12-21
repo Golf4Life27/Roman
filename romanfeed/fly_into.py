@@ -227,7 +227,15 @@ def credit_card(asset: ImageAsset, width: int, height: int) -> Image.Image:
     return layer
 
 
-def overlay(cfg, asset: ImageAsset, *, seconds: float, link_label: str, end_card: bool = False):
+# Test 43: a fly-into Short has no voice, so its plate is the whole ask; it
+# says "Subscribe" and the reason, in two lines on the plate. True every day
+# Dec 21-27: four fly-into
+# Shorts a day (test 37) fly into a real nebula or galaxy picture.
+REASON_PLATE = "Subscribe: we fly into real space every day"
+
+
+def overlay(cfg, asset: ImageAsset, *, seconds: float, link_label: str, end_card: bool = False,
+            reason: bool = False):
     """The cards, as one overlay(seconds, frame) for render_journey_short:
     nothing but the credit until the flight lands (it opens already moving,
     with no title card), the name and telescope until the final reveal
@@ -241,6 +249,8 @@ def overlay(cfg, asset: ImageAsset, *, seconds: float, link_label: str, end_card
     s = cfg.shorts
     handle = cfg.channel.handle or cfg.channel.name
     call = narration.subscribe_call(asset.asset_id, earth=is_earth(asset))[1]
+    if reason and not is_earth(asset):
+        call = REASON_PLATE   # test 43: the plate gives a reason to subscribe
     # On screen, the same name as the title ("Antennae Galaxies", not the
     # archive's "Antennae Galaxies reloaded").
     shown = dataclasses.replace(asset, title=object_name(asset) or asset.title)

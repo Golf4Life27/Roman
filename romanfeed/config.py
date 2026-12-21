@@ -367,6 +367,8 @@ class ShortsSettings:
     # (Central), every other fly-into Short (odd lifetime count) ends on the
     # subscribe end card from test 20 for its last end_card_seconds.
     fly_card_from: str = ""
+    fly_reason_from: str = ""
+    fly_reason_until: str = ""
     fly_card_until: str = ""
     # Roman Space Telescope first images (romanfeed/roman_first.py): one Short
     # per image ahead of every slot but the sky-event ones until all are up.
