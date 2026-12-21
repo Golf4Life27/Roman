@@ -435,6 +435,14 @@ shorts:
   # keep theirs. Call Dec 28 on subscribers per 1,000 views.
   reason_sub_from: "2026-12-20"
   reason_sub_until: "2026-12-26"
+  # Fly-into plate with a reason, Dec 21-27 (tests.md, test 43): regular hook
+  # Shorts are scarce Dec 20-23 (fly-into, sky-event, reach and Part 1 slots
+  # fill all 16), so test 41's reason line also goes on the closing plate of
+  # every other fly-into Short (odd all-time count), where the views are, as
+  # "Subscribe: we fly into real space every day" (it has no voice).
+  # Call Dec 29 on subscribers per 1,000 views.
+  fly_reason_from: "2026-12-21"
+  fly_reason_until: "2026-12-27"
   # Emoji titles, Dec 20-26 (tests.md, test 42; held idea 12, from Zap Facts'
   # titles): the half test 31 used (Shorts n with (n // 4) % 2 == 1) end the
   # plain title on one emoji (galaxy for deep sky, globe for Earth); the other
