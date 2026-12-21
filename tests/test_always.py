@@ -218,6 +218,7 @@ def test_dry_run_changes_nothing(job):
 def test_the_morning_job_reports_the_247_stream(job, monkeypatch):
     cfg, x, work = job
     cfg.live.lanes = []
+    cfg.live.workshop = None    # its broadcasts and wind-down are tested in test_workshop.py
     monkeypatch.setattr(schedule, "tonight_scene", lambda cfg, night, work: None)
     monkeypatch.setattr(always, "ensure_broadcast", lambda cfg, yt, x, now, work, dry_run=False: "24/7 cozy: ok")
     out = schedule.run(cfg, FakeYT(), key="k", now=datetime(2026, 10, 29, 22, 0, tzinfo=CT))

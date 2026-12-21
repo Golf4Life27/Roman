@@ -185,6 +185,10 @@ class WorkshopSettings:
     # so the channel's day stays at shorts.test_per_day.
     shorts_per_day: int = 0
     shorts_until: str = ""
+    # With enabled false: set every workshop broadcast and kids Short to
+    # unlisted, never deleted (live/workshop.py
+    # wind_down, run by each live-broadcast run).
+    unlist_when_off: bool = False
 
 
 @dataclass

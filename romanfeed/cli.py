@@ -446,6 +446,14 @@ def _cmd_live(args) -> int:
         lane_keys = {x.id: os.environ.get(x.key_env, "").strip() for x in cfg.live.lanes}
         print(schedule.run(cfg, youtube.client(), key=key, dry_run=args.dry_run, lane_keys=lane_keys))
         return 0
+    if args.live_cmd == "workshop-report":
+        from romanfeed.live import workshop
+        from romanfeed.publish import youtube
+
+        yt = youtube.client()
+        print(workshop.report(cfg, yt))
+        print("\n".join(workshop.wind_down(cfg, yt, dry_run=True)) or "workshop off: nothing to do (still enabled)")
+        return 0
     if args.live_cmd == "lane":
         return live.cmd_lane(cfg, lib, args.lane, dry_run=args.dry_run)
     if args.live_cmd == "always":
@@ -768,7 +776,9 @@ def main(argv: list[str] | None = None) -> int:
                        ("doctor", "check every library file shares one format (a regular night joins them)"),
                        ("schedule", "create tonight's and the lanes' broadcasts (GitHub runs this each morning)"),
                        ("lane", "run one session of a live lane, ~11.5 h (the server's lane timers run this)"),
-                       ("always", "run the never-ending 24/7 stream until its room changes (systemd restarts it)")]:
+                       ("always", "run the never-ending 24/7 stream until its room changes (systemd restarts it)"),
+                       ("workshop-report", "read only: Santa's workshop broadcasts and kids Shorts with views, "
+                                           "and what switching it off would unlist")]:
         lp = lsub.add_parser(name, help=text)
         lp.add_argument("--config", default="config/channels/deep-space-ambient.yaml")
         lp.add_argument("--library-dir", help="override live.library_dir (the server uses /var/lib/romanfeed/live)")

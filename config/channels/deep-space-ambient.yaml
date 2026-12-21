@@ -622,8 +622,14 @@ live:
   # own animated workshop rooms with a Christmas countdown and original
   # music, made for kids, in two sessions a day of 11.8 h (each saved as a
   # replay). Test 18 in tests.md: called Nov 28.
+  # Dec 21: switched off on Alex's word. The Santa streams drew next to no one
+  # on a space channel; the holiday idea goes to a channel of its own (revisit
+  # Nov 2027, tests.md). The server drops the session thread at its next sync
+  # or nightly start; each live-broadcast run sets the workshop videos to
+  # unlisted (never deleted). The regular Shorts go back to all 8 slots.
   workshop:
-    enabled: true
+    enabled: false
+    unlist_when_off: true
     key_env: YOUTUBE_STREAM_KEY
     starts: ["06:00", "18:00"]
     hours: 11.8
