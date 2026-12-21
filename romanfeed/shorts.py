@@ -41,6 +41,7 @@ from romanfeed import fly_into as fly_mod
 from romanfeed import scale as scale_mod
 from romanfeed import part2 as part2_mod
 from romanfeed import reach as reach_mod
+from romanfeed import refresh as refresh_mod
 from romanfeed import rhyme as rhyme_mod
 from romanfeed import roman_first as roman_mod
 from romanfeed import sky_events as sky_mod
@@ -704,9 +705,12 @@ def render_short(asset: ImageAsset, out_path: Path, *, cfg: ChannelConfig, audio
     return out_path
 
 
+LAST_VOICE: dict[str, str] = {}   # asset id -> the voice its last script was read in (test 44's report)
+
+
 def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Path, stem: str, key: str,
             hook: bool = False, why=None, explain=None, brief: bool = False, early_sub: bool = False,
-            reason_sub: bool = False):
+            reason_sub: bool = False, refresh_now: datetime | None = None, imagine: bool = False):
     """Script + voice for one image: (script, voice wav, voice seconds), or None.
 
     A script that runs long is retried without its size/distance sentence; a
@@ -736,14 +740,38 @@ def narrate(asset: ImageAsset, *, cfg: ChannelConfig, link_label: str, work: Pat
         secs = probe_duration(str(wav))
         return (script, wav, secs) if secs <= budget else None
     if hook:
-        script = narration.hook_script(asset, full_label=link_label, brief=brief, early_sub=early_sub,
-                                       reason_sub=reason_sub)
-        if not script:
-            return None
-        wav = narration.synthesize(script, work / f"{stem}.voice.wav", api_key=key,
-                                   voice=cfg.shorts.hook_voice, speaking_rate=cfg.shorts.hook_rate)
-        secs = probe_duration(str(wav))
-        return (script, wav, secs) if secs <= budget else None
+        # Test 44: inside the refresh window, a lively voice picked by the
+        # picture, the release-date opener for a new picture, and the labeled
+        # imagined part when `imagine`; a script that runs long drops the
+        # imagined part, and a voice the service refuses falls back.
+        on = refresh_now is not None and refresh_mod.in_window(cfg.shorts, refresh_now)
+        opener = refresh_mod.news_opener(asset, refresh_now) if on else None
+        voice = refresh_mod.voice_for(cfg.shorts, asset.asset_id) if on else cfg.shorts.hook_voice
+        rate = cfg.shorts.refresh_rate if on else cfg.shorts.hook_rate
+        tries = ([refresh_mod.imagine_lines(asset)] if on and imagine else []) + [None]
+        for lines in tries:
+            script = narration.hook_script(asset, full_label=link_label, brief=brief, early_sub=early_sub,
+                                           reason_sub=reason_sub, opener=opener, imagine=lines)
+            if not script:
+                return None
+            try:
+                wav = narration.synthesize(script, work / f"{stem}.voice.wav", api_key=key,
+                                           voice=voice, speaking_rate=rate)
+            except RuntimeError as exc:
+                if voice == cfg.shorts.hook_voice:
+                    raise
+                log.warning("voice %s failed (%s); reading in %s", voice, exc, cfg.shorts.hook_voice)
+                voice = cfg.shorts.hook_voice
+                wav = narration.synthesize(script, work / f"{stem}.voice.wav", api_key=key,
+                                           voice=voice, speaking_rate=rate)
+            secs = probe_duration(str(wav))
+            if secs <= budget:
+                LAST_VOICE[asset.asset_id] = voice
+                return script, wav, secs
+            if lines:
+                log.info("imagined script for %s runs %.1fs; reading it without the imagined part",
+                         asset.asset_id, secs)
+        return None
     for include_size in (True, False):
         script = narration.fact_script(asset, full_label=link_label, include_size=include_size)
         if not script:
@@ -773,7 +801,8 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
                    anticipation: bool = False, explainer=None, plain_title: bool = False,
                    end_card: bool = False, short_hook: bool = False, early_sub: bool = False, best_link: str = "",
                    hook_title: str = "", hook_general: bool = False, reason_sub: bool = False,
-                   emoji_title: bool = False) -> VideoMetadata:
+                   emoji_title: bool = False, imagined: bool = False, news: bool = False,
+                   voice: str = "") -> VideoMetadata:
     lead = short_lead(asset)
     tele = telescope_short(asset)
     template = cfg.shorts.title_template
@@ -798,6 +827,12 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
             hook_title = ""
     hook_general = bool(hook_title) and hook_general
     emoji = (EARTH_EMOJI if is_earth(asset) else SPACE_EMOJI) if emoji_title and asked is None else ""
+    imagined = imagined and asked is None
+    if imagined and len(f"{title}: What Might Live There?") <= 100:
+        title = f"{title}: What Might Live There?"   # test 44: the imagined-world Shorts say so
+    news = news and asked is None
+    if news and len(f"NEW: {title}") <= 100:
+        title = f"NEW: {title}"   # test 44: a picture released in the last three weeks
     if emoji and len(f"{title} {emoji}") <= 100:
         title = f"{title} {emoji}"   # test 42: one emoji at the end of the title
     else:
@@ -824,6 +859,7 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         # A narrated Short's description is its script, minus the closing pointer
         # (the link above already says it).
         script.rsplit(" The full ", 1)[0] if script else asset.short_description,
+        *([ "", refresh_mod.IMAGINED_NOTE] if imagined else []),
         "",
         f"Image: {asset.credit or asset.source}",
         f"Music: {music}",
@@ -853,6 +889,12 @@ def short_metadata(cfg: ChannelConfig, asset: ImageAsset, parent: Parent, tracks
         tags.insert(0, END_CARD_TAG)
     if early_sub:
         tags.insert(0, EARLY_SUB_TAG)    # test 34: the report splits early and last subscribe asks
+    if voice:
+        tags.insert(0, refresh_mod.voice_tag(voice))   # test 44: which voice read it
+    if news:
+        tags.insert(0, refresh_mod.NEWS_TAG)
+    if imagined:
+        tags.insert(0, refresh_mod.IMAGINED_TAG)
     if emoji:
         tags.insert(0, EMOJI_TITLE_TAG)  # test 42: the report splits emoji and plain titles
     if reason_sub:
@@ -1773,6 +1815,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             brief = hook and short_hook_due(cfg.shorts, n)
             early = hook and early_sub_due(cfg.shorts, n)
             reason = hook and reason_sub_due(cfg.shorts, n)
+            run_now = datetime.now(timezone.utc)
+            imagine = hook and refresh_mod.imagine_due(cfg.shorts, n, run_now)
             ranked = [a for a in ranked_candidates(cands, cache, cfg.shorts.subject_weights)
                       if not already_posted(a, posted)]
             # An object posted in the last repeat_days days drew 33-51 views
@@ -1851,7 +1895,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                 for cand in ranked:
                     stem = f"{cfg.channel.slug}-short-{cand.asset_id.replace(':', '_')}"
                     spoken = narrate(cand, cfg=cfg, link_label=label, work=work, stem=stem, key=key, hook=hook,
-                                     brief=brief, early_sub=early, reason_sub=reason)
+                                     brief=brief, early_sub=early, reason_sub=reason,
+                                     refresh_now=run_now, imagine=imagine)
                     if spoken:
                         best = cand
                         break
@@ -1895,6 +1940,11 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                                 plain_title=plain_title_due(cfg.shorts, n), end_card=ending, short_hook=brief,
                                 early_sub=early, reason_sub=reason,
                                 emoji_title=emoji_title_due(cfg.shorts, n),
+                                imagined=bool(script) and refresh_mod.IMAGINE_MARK in script,
+                                news=bool(script) and hooked and refresh_mod.in_window(cfg.shorts, run_now)
+                                and refresh_mod.news_opener(best, run_now) is not None,
+                                voice=LAST_VOICE.get(best.asset_id, "") if hooked
+                                and refresh_mod.in_window(cfg.shorts, run_now) else "",
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
                                 and why is None else "",
                                 hook_title=opener, hook_general=general)

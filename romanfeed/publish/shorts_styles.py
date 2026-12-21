@@ -31,6 +31,7 @@ from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
 from romanfeed.shorts import (EARLY_SUB_TAG, REASON_SUB_TAG, EMOJI_TITLE_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
                               asset_from_meta, is_earth)
+from romanfeed import refresh as refresh_mod
 from romanfeed.why import SUBJECTS, WHY_TAG, subject
 
 STYLES = ("hook", "calm")
@@ -64,6 +65,8 @@ class ShortNumbers:
     early_sub: bool = False  # subscribe line right after the hook (test 34, Dec 13-19)
     reason_sub: bool = False  # subscribe line that gives a reason (test 41, Dec 20-26)
     emoji_title: bool = False  # title ends on one emoji (test 42, Dec 20-26)
+    imagined: bool = False  # imagined-world Short (test 44, Dec 22-Jan 4)
+    news: bool = False      # a picture released in the last three weeks (test 44)
     scale: bool = False    # a "you are here" scale Short (test 21, from Nov 22)
     reach: bool = False    # a "how long would it take to reach it?" Short (test 22, from Nov 24)
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
@@ -121,6 +124,8 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             early_sub=EARLY_SUB_TAG in tags,
             reason_sub=REASON_SUB_TAG in tags,
             emoji_title=EMOJI_TITLE_TAG in tags,
+            imagined=refresh_mod.IMAGINED_TAG in tags,
+            news=refresh_mod.NEWS_TAG in tags,
             scale=SCALE_TAG in tags,
             reach=REACH_TAG in tags,
             rhyme=RHYME_TAG in tags,
@@ -440,6 +445,27 @@ def emoji_title_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("plain title", [r for r in during if not r.emoji_title])]
 
 
+def refresh_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 44 (Dec 22-Jan 4): imagined-world Shorts against the plain-realism
+    hook Shorts, and new-release Shorts against older pictures, since the
+    first of each. Decided on subscribers per 1,000 views."""
+    out: list[str] = []
+    hooks = [r for r in rows if r.style == "hook" and not (r.explainer or r.why or r.own_kind)]
+    if any(r.imagined for r in hooks):
+        start = min(r.posted for r in hooks if r.imagined)
+        during = [r for r in hooks if r.posted >= start]
+        out += ["Imagined worlds vs realism (hook Shorts since the first imagined one):",
+                opening_line("imagined", [r for r in during if r.imagined]),
+                opening_line("realism", [r for r in during if not r.imagined])]
+    if any(r.news for r in hooks):
+        start = min(r.posted for r in hooks if r.news)
+        during = [r for r in hooks if r.posted >= start]
+        out += ["New releases vs older pictures (hook Shorts since the first new release):",
+                opening_line("new release", [r for r in during if r.news]),
+                opening_line("older", [r for r in during if not r.news])]
+    return out
+
+
 def scale_lines(rows: list[ShortNumbers]) -> list[str]:
     """The "you are here" test (test 21): the scale Shorts against the usual
     Shorts posted over the same days (every Short since the first scale one
@@ -606,6 +632,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += early_sub_lines(rows)
     lines += reason_sub_lines(rows)
     lines += emoji_title_lines(rows)
+    lines += refresh_lines(rows)
     lines += fly_card_lines(rows)
     lines += sky_lines(sky_rows)
     lines += fly_lines(sky_rows)

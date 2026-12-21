@@ -344,6 +344,17 @@ shorts:
   subject_weights: {galaxy: 0.10}
   hook_voice: en-US-Chirp3-HD-Puck
   hook_rate: 1.12
+  # Format refresh, Dec 22 - Jan 4 (tests.md, test 44; romanfeed/refresh.py).
+  # Alex Dec 21: "the same monotone voice every single video". Hook Shorts
+  # rotate through these voices (picked by the picture) a little faster; a
+  # picture released in the last 21 days opens on its date and "you're one
+  # of the first people to ever see it"; half the regular hook Shorts
+  # ((n // 2) odd) add a labeled imagined-worlds part and a question.
+  refresh_from: "2026-12-22"
+  refresh_until: "2027-01-04"
+  refresh_voices: [en-US-Chirp3-HD-Puck, en-US-Chirp3-HD-Charon, en-US-Chirp3-HD-Kore,
+                   en-US-Chirp3-HD-Fenrir, en-US-Chirp3-HD-Aoede, en-US-Chirp3-HD-Orus]
+  refresh_rate: 1.18
   # "Why" test (main chat, under the owner's Nov 4 order to test daily): some
   # Shorts open on a why question that the image's own NASA/ESA caption
   # answers in so many words, with that page linked in the description

@@ -214,23 +214,26 @@ def hook_line(asset: ImageAsset, text: str) -> str:
 
 
 def hook_script(asset: ImageAsset, *, full_label: str, brief: bool = False,
-                early_sub: bool = False, reason_sub: bool = False) -> str | None:
+                early_sub: bool = False, reason_sub: bool = False, opener: str | None = None,
+                imagine: list[str] | None = None) -> str | None:
     """The hook style: the hook, one fact, the pointer and a quick subscribe.
     `brief` (test 29) leaves the fact out, for a Short of about 12-15 s;
     `early_sub` (test 34) says the subscribe line right after the hook;
-    `reason_sub` (test 41) says the subscribe line that gives a reason."""
+    `reason_sub` (test 41) says the subscribe line that gives a reason;
+    `opener` (test 44) replaces the hook, and `imagine` (test 44) adds the
+    labeled imagined part after the fact."""
     good = [s for s in sentences(clean_caption(asset.description)) if _usable(s)]
     while good and _DANGLING.match(good[0]):
         good.pop(0)
     if not good:
         return None
-    hook = hook_line(asset, " ".join(good))
+    hook = opener or hook_line(asset, " ".join(good))
     fact = good[0]
     if len(fact.split()) > 30 and len(good) > 1 and len(good[1].split()) <= 30:
         fact = good[1] if not _DANGLING.match(good[1]) else fact
     earth = bool(telescopes_for(asset)) and telescopes_for(asset)[0] == "iss"
     sub = REASON_CALL[0] if reason_sub and not earth else subscribe_call(asset.asset_id, earth=earth)[0]
-    body = [*([] if brief else [fact]), f"The full {full_label} version is on the channel."]
+    body = [*([] if brief else [fact]), *(imagine or []), f"The full {full_label} version is on the channel."]
     return " ".join([hook, sub, *body] if early_sub else [hook, *body, sub])
 
 
