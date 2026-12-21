@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from romanfeed import narration, refresh, shorts
-from romanfeed.config import ShortsSettings
+from romanfeed.config import AudioSettings, ChannelConfig, ChannelInfo, PublishSettings, ShortsSettings, VideoSettings
 from romanfeed.sources.base import ImageAsset
 
 
@@ -44,8 +44,15 @@ def test_imagined_script_keeps_the_facts_and_labels_the_rest():
     assert refresh.IMAGINE_MARK not in plain
 
 
+def _cfg() -> ChannelConfig:
+    return ChannelConfig(
+        channel=ChannelInfo(slug="chan", name="Space Screens", handle="@SpaceScreens"),
+        video=VideoSettings(), sources=[], audio=AudioSettings(allow_placeholder=True),
+        publish=PublishSettings(mode="upload", privacy="public"), shorts=ShortsSettings(),
+    )
+
+
 def test_metadata_labels_imagined_and_new():
-    from tests.test_shorts import _cfg
     a = _a()
     md = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True,
                                script="x", imagined=True, news=True, voice="en-US-Chirp3-HD-Kore")
