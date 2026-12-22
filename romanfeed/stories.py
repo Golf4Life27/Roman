@@ -599,12 +599,18 @@ def _image_segment(path: Path, shot: Shot, seconds: float, out: Path, w: int, h:
     from PIL import Image
     from romanfeed.journey.render import encode_frames
 
+    # Big enough for the tightest crop at full resolution, no bigger. A JPEG is
+    # decoded straight at a reduced size, so a 14400-pixel picture never sits
+    # in memory at full size.
     with Image.open(path) as im:
+        sw, sh = im.size
+        x0, y0, x1, y1 = crop_rect(sw, sh, shot, 1.0 if shot.move != "out" else 0.0, w, h)
+        scale = min(1.0, 2.0 * w / max(x1 - x0, 1))
+        if scale < 0.5 and im.format == "JPEG":
+            im.draft("RGB", (int(sw * scale), int(sh * scale)))
         im = im.convert("RGB")
-    # Big enough for the tightest crop at full resolution, no bigger.
+    scale = min(1.0, scale * sw / im.size[0])
     sw, sh = im.size
-    x0, y0, x1, y1 = crop_rect(sw, sh, shot, 1.0 if shot.move != "out" else 0.0, w, h)
-    scale = min(1.0, 2.0 * w / max(x1 - x0, 1))
     if scale < 1.0:
         im = im.resize((max(1, int(sw * scale)), max(1, int(sh * scale))), Image.LANCZOS)
     sw, sh = im.size
