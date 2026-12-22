@@ -177,6 +177,18 @@ def test_a_live_broadcast_with_the_seasons_title_is_left_alone(job):
     assert not {"insert", "delete", "videos.update", "transition"} & set(yt.names())
 
 
+def test_the_check_says_whether_video_is_arriving_on_a_live_broadcast(job):
+    """Auto-stop is off, so "live" alone does not show the server is sending."""
+    cfg, x, work = job
+    out = always.ensure_broadcast(cfg, FakeYT([_b("b1", HALLOWEEN, "live")]), x, NOW, work, dry_run=True)
+    assert "live https://youtu.be/b1" in out and "NO video arriving (stream inactive" in out
+    yt = FakeYT([_b("b1", HALLOWEEN, "live")], active=True)
+    yt.streams[1]["status"]["healthStatus"] = {"status": "good"}
+    out = always.ensure_broadcast(cfg, yt, x, NOW, work, dry_run=True)
+    assert out.endswith("; video arriving (stream active, health good)")
+    assert not {"insert", "delete", "videos.update", "transition"} & set(yt.names())
+
+
 def test_a_new_season_redresses_the_same_live_broadcast(job):
     cfg, x, work = job
     yt = FakeYT([_b("b1", HALLOWEEN, "live")])

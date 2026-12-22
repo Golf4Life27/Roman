@@ -208,6 +208,16 @@ def find_stream(yt, key_name: str) -> dict | None:
             return None
 
 
+def feed(stream: dict) -> str:
+    """Whether the server's video is reaching the stream key right now, in
+    words: a broadcast with auto-stop off reads "live" even with no video."""
+    st = stream.get("status", {})
+    status = st.get("streamStatus", "?")
+    health = st.get("healthStatus", {}).get("status", "?")
+    arriving = "video arriving" if status == "active" else "NO video arriving"
+    return f"{arriving} (stream {status}, health {health})"
+
+
 def go_live(yt, broadcast_id: str, stream: dict) -> str:
     """Auto-start fires when video starts arriving; when it was already
     arriving before the broadcast existed, move the broadcast to live here.
@@ -270,6 +280,7 @@ def ensure_broadcast(cfg: ChannelConfig, yt, x: AlwaysSettings, now: datetime, w
         state = keep.get("status", {}).get("lifeCycleStatus", "?")
         if state in ("created", "ready") and not dry_run:
             notes.append(go_live(yt, bid, found_stream))
+        notes.append(feed(found_stream))
         if keep.get("snippet", {}).get("title") == want:
             return f"24/7 {x.id}: {state} https://youtu.be/{bid} ({scene.title})" + "".join(f"; {n}" for n in notes)
         if dry_run:
