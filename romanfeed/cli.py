@@ -279,7 +279,7 @@ def _cmd_story_footage(args) -> int:
         for q in story.queries:
             print(f"-- search: {q}")
             try:
-                for c in st.search_footage(q, limit=args.limit):
+                for c in st.search_footage(q, limit=args.limit, media=args.media):
                     mark = "NASA" if c["nasa_own"] else "SKIP"
                     print(f"  [{mark}] {c['nasa_id']} | {c['date']} | {c['center']} | {c['title']}")
                     print(f"         {c['why']}; {c['description'][:300]}")
@@ -787,6 +787,7 @@ def main(argv: list[str] | None = None) -> int:
     sf = sub.add_parser("story-footage", help="test 45: NASA library video candidates for each true story")
     sf.add_argument("--story", default="")
     sf.add_argument("--limit", type=int, default=12)
+    sf.add_argument("--media", choices=["video", "image"], default="video")
     sf.set_defaults(fn=_cmd_story_footage)
     sp = sub.add_parser("story-preview", help="test 45: render true stories to a folder, upload nothing")
     sp.add_argument("config")

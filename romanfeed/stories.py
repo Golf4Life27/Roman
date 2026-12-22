@@ -34,6 +34,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import requests
+from urllib.parse import quote
 
 log = logging.getLogger(__name__)
 
@@ -70,6 +71,7 @@ class Clip:
     nasa_id: str
     at: float = 0.3      # where in the clip the cut starts, as a share of its length
     seconds: float = 0.0  # 0 = an equal share of the Short
+    kind: str = "video"   # or "image": a NASA photo or artwork, drifting slowly closer
 
 
 @dataclass(frozen=True)
@@ -281,31 +283,33 @@ def _get(url: str, **kw):
     return r
 
 
-def clip_meta(nasa_id: str) -> dict:
-    return _get(META_URL.format(kind="video", nasa_id=nasa_id)).json()
+def clip_meta(nasa_id: str, kind: str = "video") -> dict:
+    return _get(META_URL.format(kind=kind, nasa_id=nasa_id)).json()
 
 
-_PREFER = ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4")
+_PREFER = {"video": ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4"),
+           "image": ("~large.jpg", "~orig.jpg", "~medium.jpg", "~large.png", "~orig.png", "~orig.tif")}
 
 
-def clip_url(nasa_id: str) -> str:
-    items = [i["href"] for i in _get(ASSET_URL.format(nasa_id=nasa_id)).json()["collection"]["items"]]
-    for suffix in _PREFER:
+def clip_url(nasa_id: str, kind: str = "video") -> str:
+    items = [i["href"] for i in _get(ASSET_URL.format(nasa_id=quote(nasa_id))).json()["collection"]["items"]]
+    for suffix in _PREFER[kind]:
         for href in items:
             if href.endswith(suffix):
-                return href.replace("http://", "https://")
-    raise RuntimeError(f"{nasa_id}: no mp4 in the library record")
+                return href.replace("http://", "https://").replace(" ", "%20")
+    raise RuntimeError(f"{nasa_id}: no {kind} file in the library record")
 
 
-def fetch_clip(nasa_id: str, cache: Path) -> Path:
+def fetch_clip(nasa_id: str, cache: Path, kind: str = "video") -> Path:
     cache.mkdir(parents=True, exist_ok=True)
-    dest = cache / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', nasa_id)}.mp4"
+    ext = ".mp4" if kind == "video" else ".img"
+    dest = cache / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', nasa_id)}{ext}"
     if dest.exists() and dest.stat().st_size > 0:
         return dest
-    ok, why = provenance(clip_meta(nasa_id))
+    ok, why = provenance(clip_meta(quote(nasa_id), kind))
     if not ok:
         raise RuntimeError(f"{nasa_id}: not NASA's own footage ({why})")
-    with _get(clip_url(nasa_id), stream=True) as r:
+    with _get(clip_url(nasa_id, kind), stream=True) as r:
         tmp = dest.with_suffix(".part")
         with open(tmp, "wb") as fh:
             for chunk in r.iter_content(1 << 20):
@@ -314,9 +318,9 @@ def fetch_clip(nasa_id: str, cache: Path) -> Path:
     return dest
 
 
-def search_footage(query: str, limit: int = 15) -> list[dict]:
-    """Library video records for a query, each with its provenance verdict."""
-    data = _get(SEARCH_URL, params={"q": query, "media_type": "video"}).json()
+def search_footage(query: str, limit: int = 15, media: str = "video") -> list[dict]:
+    """Library records (video or image) for a query, each with its provenance verdict."""
+    data = _get(SEARCH_URL, params={"q": query, "media_type": media}).json()
     out = []
     for item in data.get("collection", {}).get("items", [])[:limit]:
         d = (item.get("data") or [{}])[0]
@@ -367,8 +371,8 @@ def render(story: Story, out: Path, *, cfg, voice_wav: Path, voice_secs: float, 
     s = cfg.shorts
     w, h, fps = s.width, s.height, s.fps
     dur = min(MAX_SECONDS, voice_secs + LEAD_IN + TAIL)
-    files = [fetch_clip(c.nasa_id, cache) for c in story.clips]
-    lengths = [probe_duration(str(f)) for f in files]
+    files = [fetch_clip(c.nasa_id, cache, c.kind) for c in story.clips]
+    lengths = [probe_duration(str(f)) if c.kind == "video" else 0.0 for f, c in zip(files, story.clips)]
     segs = _segments(story, lengths, dur)
 
     work.mkdir(parents=True, exist_ok=True)
@@ -391,13 +395,19 @@ def render(story: Story, out: Path, *, cfg, voice_wav: Path, voice_secs: float, 
 
     inputs, parts, labels = [], [], []
     for k, (f, c, seg, length) in enumerate(zip(files, story.clips, segs, lengths)):
-        start = max(0.0, min(length * c.at, length - seg - 0.1))
-        inputs += ["-ss", f"{start:.3f}", "-t", f"{seg:.3f}", "-i", str(f)]
+        if c.kind == "video":
+            start = max(0.0, min(length * c.at, length - seg - 0.1))
+            inputs += ["-ss", f"{start:.3f}", "-t", f"{seg:.3f}", "-i", str(f)]
+            fg = f"[b{k}]scale=-2:{int(h * 0.56)},crop='min(iw,{w})':ih[fg{k}]"
+        else:
+            # A still drifts closer over its seconds (about 8%), shown whole across the frame's width.
+            inputs += ["-loop", "1", "-framerate", str(fps), "-t", f"{seg:.3f}", "-i", str(f)]
+            fg = (f"[b{k}]scale='{w}*(1+0.08*t/{seg:.3f})':-2:eval=frame,"
+                  f"crop='min(iw,{w})':'min(ih,{int(h * 0.62)})'[fg{k}]")
         parts.append(
-            f"[{k}:v]fps={fps},setpts=PTS-STARTPTS,split[a{k}][b{k}];"
+            f"[{k}:v]fps={fps},setpts=PTS-STARTPTS,format=yuv420p,split[a{k}][b{k}];"
             f"[a{k}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=24:2,"
-            f"eq=brightness=-0.18[bg{k}];"
-            f"[b{k}]scale=-2:{int(h * 0.56)},crop='min(iw,{w})':ih[fg{k}];"
+            f"eq=brightness=-0.18[bg{k}];{fg};"
             f"[bg{k}][fg{k}]overlay=(W-w)/2:(H-h)/2,setsar=1,trim=duration={seg:.3f},setpts=PTS-STARTPTS[s{k}]")
         labels.append(f"[s{k}]")
     n = len(files)

@@ -24,14 +24,16 @@ jobs:
           timeout 180 sudo apt-get install -y -q fonts-dejavu-core || true
       - run: pip install -e ".[youtube]"
       - name: Footage candidates
-        run: python -m romanfeed story-footage --limit 12 | tee story-footage.txt
+        run: |
+          python -m romanfeed story-footage --limit 12 | tee story-footage.txt
+          python -m romanfeed story-footage --limit 12 --media image | tee story-images.txt
       - name: Render previews
         env:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
         run: python -m romanfeed story-preview config/channels/deep-space-ambient.yaml --frames --out preview | tee story-preview.txt || true
       - name: Save to story-preview-out
         run: |
-          mkdir -p out && cp story-footage.txt story-preview.txt out/ && cp preview/*.mp4 preview/*.jpg out/ 2>/dev/null || true
+          mkdir -p out && cp story-footage.txt story-images.txt story-preview.txt out/ && cp preview/*.mp4 preview/*.jpg out/ 2>/dev/null || true
           cd out
           git init -q -b story-preview-out
           git config user.name "story-preview"
