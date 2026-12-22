@@ -267,6 +267,84 @@ def _cmd_shorts(args) -> int:
     return 0
 
 
+def _cmd_story_footage(args) -> int:
+    """Test 45: NASA library video candidates for each true story, with the
+    provenance verdict, so footage is picked by a person and pinned."""
+    from romanfeed import stories as st
+
+    for story in st.STORIES:
+        if args.story and story.id != args.story:
+            continue
+        print(f"\n#### {story.id}: {story.title}")
+        for q in story.queries:
+            print(f"-- search: {q}")
+            try:
+                for c in st.search_footage(q, limit=args.limit, media=args.media):
+                    mark = "NASA" if c["nasa_own"] else "SKIP"
+                    print(f"  [{mark}] {c['nasa_id']} | {c['date']} | {c['center']} | {c['title']}")
+                    print(f"         {c['why']}; {c['description'][:300]}")
+            except Exception as exc:
+                print(f"  search failed: {exc}")
+    return 0
+
+
+def _cmd_story_candidates(args) -> int:
+    """Test 45: contact sheets of candidate NASA pictures and videos per story."""
+    import json
+
+    from romanfeed import story_footage as sf
+
+    plan = json.loads(Path(args.queries).read_text())
+    for story_id, queries in plan.items():
+        if args.story and story_id not in args.story.split(","):
+            continue
+        for ln in sf.sheets(story_id, queries, Path(args.out), Path(args.data_dir) / "work" / "story-cands",
+                            limit=args.limit):
+            print(f"{story_id}: {ln}")
+    return 0
+
+
+def _cmd_story_preview(args) -> int:
+    """Test 45: render true stories to a folder and upload nothing (a preview).
+    With --frames, also a contact sheet of frames every 2 s per story."""
+    from romanfeed import narration, stories as st
+    from romanfeed.audio import MusicLibrary
+    from romanfeed.render import ffmpeg
+    from romanfeed.shorts import _story_short
+    from romanfeed.state import Ledger
+
+    cfg = load_config(args.config)
+    key = narration.api_key()
+    if not key:
+        print("GOOGLE_TTS_API_KEY is not set")
+        return 1
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    work = Path(args.data_dir) / "work" / "story-preview"
+    work.mkdir(parents=True, exist_ok=True)
+    rc = 0
+    with Ledger(work / "preview.db") as ledger:
+        for story in st.STORIES:
+            if args.story and story.id not in args.story.split(","):
+                continue
+            try:
+                done, why = _story_short(cfg, ledger, None, work=work, out_dir=out,
+                                         cache=Path(args.data_dir) / "cache" / "images", mode="dry-run",
+                                         upload=False, manifest=MusicLibrary(cfg.audio.library), key=key,
+                                         done_ids=[], story=story)
+            except Exception as exc:
+                done, why = None, f"failed: {exc}"
+            if not done:
+                print(f"{story.id}: not made ({why})")
+                rc = 1
+                continue
+            print(f"{story.id}: {done.path} ({ffmpeg.probe_duration(str(done.path)):.1f}s) {done.title}")
+            if args.frames:
+                ffmpeg.run(["-i", str(done.path), "-vf", "fps=1/2,scale=270:-1,tile=6x4", "-frames:v", "1",
+                            str(out / f"{story.id}.sheet.jpg")])
+    return rc
+
+
 def _cmd_shorts_styles(args) -> int:
     from datetime import date, timedelta
 
@@ -711,7 +789,7 @@ def main(argv: list[str] | None = None) -> int:
     sh.add_argument("--count", type=int, help="at most this many (default: what the 24-hour cap leaves)")
     sh.add_argument("--dry-run", action="store_true", help="render and write metadata, upload nothing")
     sh.add_argument("--extra", action="store_true", help="a test-only slot: posts only while the Shorts test runs")
-    sh.add_argument("--style", choices=["auto", "calm", "hook", "fly-into", "you-are-here", "how-long-reach", "space-rhyme", "roman-first", "part-pair"], default="auto",
+    sh.add_argument("--style", choices=["auto", "calm", "hook", "fly-into", "you-are-here", "how-long-reach", "space-rhyme", "roman-first", "part-pair", "true-story"], default="auto",
                     help="auto alternates per shorts.hook_every; calm or hook forces one; fly-into makes the "
                          "first Short a fly-into Short whatever the slot (for a preview); you-are-here the same for a "
                          "you-are-here scale Short")
@@ -721,6 +799,24 @@ def main(argv: list[str] | None = None) -> int:
                     help="a backup slot: posts only when an earlier slot in the last 24 hours never ran")
     sh.add_argument("--output-dir", default="output")
     sh.set_defaults(fn=_cmd_shorts)
+
+    sf = sub.add_parser("story-footage", help="test 45: NASA library video candidates for each true story")
+    sf.add_argument("--story", default="")
+    sf.add_argument("--limit", type=int, default=12)
+    sf.add_argument("--media", choices=["video", "image"], default="video")
+    sf.set_defaults(fn=_cmd_story_footage)
+    sc2 = sub.add_parser("story-candidates", help="test 45: contact sheets of NASA footage candidates per story")
+    sc2.add_argument("queries", help="JSON file: story id -> list of searches")
+    sc2.add_argument("--story", default="")
+    sc2.add_argument("--limit", type=int, default=10)
+    sc2.add_argument("--out", default="output/story-candidates")
+    sc2.set_defaults(fn=_cmd_story_candidates)
+    sp = sub.add_parser("story-preview", help="test 45: render true stories to a folder, upload nothing")
+    sp.add_argument("config")
+    sp.add_argument("--story", default="", help="comma-separated story ids (blank = all with footage pinned)")
+    sp.add_argument("--out", default="output/story-preview")
+    sp.add_argument("--frames", action="store_true", help="also a contact sheet per story")
+    sp.set_defaults(fn=_cmd_story_preview)
 
     rf = sub.add_parser("roman-first", help="the 8-hour Roman Space Telescope first-images video (uploads per publish.mode)")
     rf.add_argument("config")

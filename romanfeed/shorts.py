@@ -45,6 +45,7 @@ from romanfeed import refresh as refresh_mod
 from romanfeed import rhyme as rhyme_mod
 from romanfeed import roman_first as roman_mod
 from romanfeed import sky_events as sky_mod
+from romanfeed import stories as story_mod
 from romanfeed import why as why_mod
 from romanfeed.publish.metadata import VideoMetadata, _fit_title, lead_name
 from romanfeed.render import ffmpeg
@@ -1335,6 +1336,75 @@ def _reach_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     return ShortResult(aid, reach_mod.REACH_PARENT, path, vid, md.title), ""
 
 
+def story_rows(ledger: Ledger, channel: str) -> list[tuple[str, str]]:
+    """(asset_id, created_at) of the true space stories already uploaded, oldest first."""
+    rows = ledger.conn.execute(
+        "SELECT asset_id, created_at FROM shorts WHERE channel = ? AND parent_slug = ? AND youtube_id IS NOT NULL"
+        " ORDER BY created_at", (channel, story_mod.STORY_PARENT)).fetchall()
+    return [(r[0], r[1]) for r in rows]
+
+
+def stories_today(rows: list[tuple[str, str]], now: datetime | None = None) -> int:
+    """Stories posted on this Central day (created_at is stored in UTC)."""
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(story_mod.CENTRAL).date()
+    n = 0
+    for _, created in rows:
+        try:
+            t = datetime.fromisoformat(str(created).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        n += t.astimezone(story_mod.CENTRAL).date() == today
+    return n
+
+
+def _story_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, work: Path, out_dir: Path,
+                 cache: Path, mode: str, upload: bool, manifest, key: str | None,
+                 done_ids: list[str], story=None) -> tuple[ShortResult | None, str]:
+    """One true space story (romanfeed/stories.py, test 45), or (None, why
+    not): the next story with pinned footage, read in one of the refresh's
+    voices over composed music, with captions; YouTube only."""
+    if not key:
+        return None, "no text-to-speech key"
+    story = story or story_mod.next_story(done_ids)
+    if story is None:
+        left = [x for x in story_mod.STORIES if story_mod.asset_id(x) not in set(done_ids)]
+        return None, ("all the stories have posted" if not left else "no story left has its footage pinned")
+    slug = cfg.channel.slug
+    aid = story_mod.asset_id(story)
+    label = full_label(parent.link_seconds) if parent else "8-hour"
+    stem = f"{slug}-short-story-{story.id}"
+    s = cfg.shorts
+    voice = (story.voice if story.voice and story.voice in s.refresh_voices
+             else refresh_mod.voice_for(s, aid) if s.refresh_voices else s.hook_voice)
+    rate = s.refresh_rate if s.refresh_voices else s.hook_rate
+    wav = narration.synthesize(story.text(), work / f"{stem}.voice.wav", api_key=key, voice=voice,
+                               speaking_rate=rate)
+    secs = probe_duration(str(wav))
+    if secs + story_mod.LEAD_IN + story_mod.TAIL > story_mod.MAX_SECONDS + 0.5:
+        return None, f"the voice runs {secs:.1f}s, too long for a Short"
+    dur = min(story_mod.MAX_SECONDS, secs + story_mod.LEAD_IN + story_mod.TAIL)
+    library = (ComposedLibrary(work / "composed" / stem, count=1, seconds_each=dur + 4, seed=aid)
+               if cfg.audio.source == "composed" else manifest)
+    music, tracks = build_soundtrack(
+        library, genre=cfg.audio.genre, duration=dur, out_path=work / f"{stem}.m4a", fade=1.5, crossfade=0.0,
+        gain_db=0.0, allow_placeholder=cfg.audio.allow_placeholder or mode == "dry-run", seed=aid)
+    if upload and any(not t.publishable for t in tracks):
+        raise RuntimeError("refusing to upload a Short: soundtrack contains non-publishable tracks")
+    path = story_mod.render(story, out_dir / f"{stem}.mp4", cfg=cfg, voice_wav=wav, voice_secs=secs, music=music,
+                            link_label=label, work=work / stem, cache=cache.parent / "footage")
+    md = story_mod.metadata(cfg, story, link_id=parent.link_id if parent else None, link_label=label,
+                            tracks=tracks, voice=voice)
+    vid = publish(path, md, mode=mode)
+    if upload:
+        ledger.record_short(slug, aid, story_mod.STORY_PARENT, vid)
+    done_ids.append(aid)
+    log.info("short %s: true story %s in %s -> %s", aid, story.id, voice, vid or "(dry run)")
+    return ShortResult(aid, story_mod.STORY_PARENT, path, vid, md.title), ""
+
+
 def part_rows(ledger: Ledger, channel: str) -> list[tuple[str, str, str]]:
     """(asset_id, youtube_id, created_at) of the uploaded "Part 2" pair Shorts
     (test 40), Part 1s and Part 2s, oldest first."""
@@ -1669,6 +1739,8 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         reach_done = reach_posted(ledger, cfg.channel.slug)
         rhyme_done = rhyme_posted(ledger, cfg.channel.slug)
         roman_done = roman_posted(ledger, cfg.channel.slug)
+        story_done = story_rows(ledger, cfg.channel.slug)
+        story_ids = [a for a, _ in story_done]
         try:
             roman_total = len(roman_mod.load().shorts) if cfg.shorts.roman_first else 0
         except Exception as exc:  # a bad data file must not stop the run
@@ -1825,6 +1897,22 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                     results.append(done)
                     continue
                 log.info("shorts: sky-event slot (Short %d) falls back to a normal Short: %s", n, why)
+            # True space stories (test 45): the day's first regular slot from
+            # story_hour Central takes the next story; a manual "true-story"
+            # run makes one (a preview).
+            if (style == "true-story" and not results) or (style == "auto" and story_mod.slot_due(
+                    cfg.shorts, len(story_ids), stories_today(story_done))):
+                try:
+                    done, why = _story_short(cfg, ledger, parent, work=work, out_dir=out_dir, cache=cache, mode=mode,
+                                             upload=upload, manifest=manifest, key=key, done_ids=story_ids)
+                except Exception as exc:  # a new kind of Short must never cost the slot
+                    log.exception("true story Short failed")
+                    done, why = None, f"it failed ({exc})"
+                if done:
+                    results.append(done)
+                    story_done.append((done.asset_id, datetime.now(timezone.utc).isoformat()))
+                    continue
+                log.info("shorts: true-story slot (Short %d) falls back to a normal Short: %s", n, why)
             hook = style == "hook" or (style == "auto" and is_hook(cfg.shorts, n))
             brief = hook and short_hook_due(cfg.shorts, n)
             early = hook and early_sub_due(cfg.shorts, n)

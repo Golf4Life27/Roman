@@ -29,6 +29,7 @@ from romanfeed.reach import REACH_TAG
 from romanfeed.rhyme import RHYME_TAG
 from romanfeed.roman_first import ROMAN_TAG
 from romanfeed.scale import SCALE_TAG
+from romanfeed.stories import STORY_TAG
 from romanfeed.shorts import (FLY_REASON_TAG, EARLY_SUB_TAG, REASON_SUB_TAG, EMOJI_TITLE_TAG, ANTIC_TAG, END_CARD_TAG, HOOK_TAG, PLAIN_TITLE_TAG, PUNCH_TAG, SHORT_HOOK_TAG, BEST_LINK_TAG, HOOK_TITLE_TAG, HOOK_GENERAL_TAG,
                               asset_from_meta, is_earth)
 from romanfeed import refresh as refresh_mod
@@ -73,11 +74,13 @@ class ShortNumbers:
     rhyme: bool = False    # a space rhyme Short for kids, made for kids (test 23, from Nov 26)
     roman: bool = False    # a Roman first-image Short (test 30, from Dec 8)
     part: int = 0          # 1 or 2: half of a "Part 2" pair (test 40, from Dec 19)
+    story: bool = False    # a true space story (test 45, Dec 28-Jan 2)
 
     @property
     def own_kind(self) -> bool:
         """A kind of Short with its own section, kept out of every other test."""
-        return self.sky or self.fly or self.scale or self.reach or self.rhyme or self.roman or bool(self.part)
+        return (self.sky or self.fly or self.scale or self.reach or self.rhyme or self.roman or bool(self.part)
+                or self.story)
 
 
 def posted_since(ledger, channel: str, since: date) -> list[tuple[str, str, str]]:
@@ -133,6 +136,7 @@ def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[Short
             rhyme=RHYME_TAG in tags,
             roman=ROMAN_TAG in tags,
             part=(1 if PART1_TAG in tags else 2 if PART2_TAG in tags else 0) if PART_TAG in tags else 0,
+            story=STORY_TAG in tags,
             subject=subject(asset_from_meta(meta[asset])) if asset in meta else "other"))
     by_id = {s.video_id: s for s in out}
     for i in range(0, len(out), 200):
@@ -514,6 +518,38 @@ def reach_lines(rows: list[ShortNumbers]) -> list[str]:
             opening_line("usual", usual)]
 
 
+STORY_MIN_VIEWS = 1000   # per side: below this, 10 subscribers can't be told from chance
+
+
+def story_lines(rows: list[ShortNumbers]) -> list[str]:
+    """Test 45 (Dec 28-Jan 2): true space stories against the other Shorts
+    posted over the same days, on subscribers per 1,000 views and live views
+    per Short. Win at 2x the usual 2.1 per 1,000 with 10+ subscribers; "not
+    readable" while the stories' views stay under STORY_MIN_VIEWS. The last
+    line is what to take off test 44's subscriber total on Jan 4."""
+    if not any(r.story for r in rows):
+        return []
+    start = min(r.posted for r in rows if r.story)
+    during = [r for r in rows if r.posted >= start]
+    stories = [r for r in during if r.story]
+    other = [r for r in during if not r.story]
+    views = sum(r.views for r in stories)
+    subs = sum(r.subs for r in stories)
+    per = subs * 1000 / views if views else 0.0
+    if views < STORY_MIN_VIEWS:
+        verdict = f"not readable yet ({views:,} views on the stories, needs {STORY_MIN_VIEWS:,})"
+    elif per >= 4.2 and subs >= 10:
+        verdict = f"WIN so far ({per:.1f} per 1,000 with {subs} subscribers)"
+    elif len(stories) >= 6 and per < 2.1:
+        verdict = f"below 2.1 per 1,000 after all six ({per:.1f}): end"
+    else:
+        verdict = f"running ({per:.1f} per 1,000, {subs} subscribers)"
+    return ["True space stories vs the other Shorts (same days, since the first story):",
+            opening_line("true story", stories), opening_line("other", other),
+            f"  Reading: {verdict}",
+            f"  Subscribers credited to the stories (take off test 44's total): {subs}"]
+
+
 def part_lines(rows: list[ShortNumbers]) -> list[str]:
     """Test 40 (Dec 19-26): "Part 2" pairs against the usual Shorts posted
     over the same days, on subscribers per 1,000 views with both parts
@@ -657,6 +693,7 @@ def report_lines(rows: list[ShortNumbers], since: date, end: date) -> list[str]:
     lines += rhyme_lines(sky_rows)
     lines += roman_lines(sky_rows)
     lines += part_lines(sky_rows)
+    lines += story_lines(sky_rows)
     lines.append("  Each Short (posted UTC, style, live views, Analytics views, avg view, subs):")
     for r in sky_rows:
         lines.append(f"    {r.posted[:16]} {'sky' if r.sky else 'fly' if r.fly else 'here' if r.scale else 'far' if r.reach else 'kids' if r.rhyme else f'pt{r.part}' if r.part else r.style:4} {r.public_views:>6,} {r.views:>6,} {_mmss(r.avg_view_s):>5} "
