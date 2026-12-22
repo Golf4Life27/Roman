@@ -143,7 +143,7 @@ _OPPORTUNITY_SHOTS = (
     (_i("PIA04413", 0.5, 0.72, 2.0, "right", _JPL_ILL), _i("PIA18614", 0.5, 0.45, 1.3, "right")),
     (_i("PIA18615", 0.8, 0.5, 1.5, "left"),),
     (_i("PIA14134", 0.4, 0.45, 1.6, "out"),),
-    (_i("PIA22329", 0.43, 0.85, 3.0, "left"), _i("PIA22549", 0.5, 0.5, 1.1, "in")),
+    (_i("PIA22329", 0.43, 0.8, 3.0, "left"), _i("PIA22549", 0.5, 0.5, 1.1, "in")),
     (_i("PIA04413", 0.6, 0.45, 1.8, "left", _JPL_ILL), _i("PIA20328", 0.52, 0.47, 1.6, "in")),
     (_i(_DSN_GOLDSTONE, 0.37, 0.4, 1.5, "up"),),
     (_i("PIA23682", 0.3, 0.45, 1.0, "in"),),
@@ -189,8 +189,8 @@ _HUBBLE_SHOTS = (
      _i("sts061-99-009", 0.5, 0.45, 1.0, "up", "NASA")),
     (_v("GSFC_20080519_HST_m10212_OutNaround", 0.5, 0.5, 0.5, 1.0, _GSFC_ANIM),),
     (_v("GSFC_20080519_HST_m10212_OutNaround", 0.8, 0.5, 0.5, 1.0, _GSFC_ANIM),
-     _i("GSFC_20171208_Archive_e000018", 0.82, 0.5, 1.2, "in", "NASA/ESA"),
-     _v("GSFC_20080520_HST_m10216_Whip_Pan", 0.7, 0.5, 0.5, 1.0, _GSFC_ANIM)),
+     _i("GSFC_20171208_Archive_e000097", 0.5, 0.5, 1.0, "in", "NASA/ESA"),
+     _i("GSFC_20171208_Archive_e000097", 0.68, 0.35, 1.6, "out", "NASA/ESA")),
     (_v("GSFC_20080519_HST_m10213-SlowLook1", 0.7, 0.6, 0.5, 1.0, _GSFC_ANIM),
      _v("GSFC_20080520_HST_m10214_Slow_Look2", 0.85, 0.5, 0.5, 1.0, _GSFC_ANIM)),
 )
@@ -631,8 +631,10 @@ def _video_segment(path: Path, shot: Shot, seconds: float, out: Path, w: int, h:
     start = max(0.0, min(length * shot.at, length - seconds - 0.1))
     z = max(shot.zoom, 1.0)
     vf = (f"scale={w}*{z:.3f}:{h}*{z:.3f}:force_original_aspect_ratio=increase,"
-          f"crop={w}:{h}:x='(iw-{w})*{shot.cx:.3f}':y='(ih-{h})*{shot.cy:.3f}',fps={fps},setsar=1,format=yuv420p")
-    ffmpeg.run(["-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", str(path), "-an", "-vf", vf,
+          f"crop={w}:{h}:x='(iw-{w})*{shot.cx:.3f}':y='(ih-{h})*{shot.cy:.3f}',fps={fps},setsar=1,format=yuv420p,"
+          f"tpad=stop_mode=clone:stop_duration={seconds:.3f}")
+    n = max(1, int(round(seconds * fps)))
+    ffmpeg.run(["-ss", f"{start:.3f}", "-i", str(path), "-an", "-vf", vf, "-frames:v", str(n),
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-r", str(fps), str(out)])
     return out
 
@@ -692,10 +694,13 @@ def render(story: Story, out: Path, *, cfg, voice_wav: Path, voice_secs: float, 
     for i, (t0, t1, shot) in enumerate(plan):
         src = fetch_shot(shot, cache)
         seg = work / f"{story.id}.seg{i:02d}.mp4"
+        # Whole frames, counted from the start, so the pictures never drift
+        # from the words and credits laid over them.
+        secs = (round(t1 * fps) - round(t0 * fps)) / fps
         if shot.kind == "image":
-            _image_segment(src, shot, t1 - t0, seg, w, h, fps)
+            _image_segment(src, shot, secs, seg, w, h, fps)
         else:
-            _video_segment(src, shot, t1 - t0, seg, w, h, fps)
+            _video_segment(src, shot, secs, seg, w, h, fps)
         segs.append(seg)
     listing = work / f"{story.id}.segs.txt"
     listing.write_text("".join(f"file '{p.resolve()}'\n" for p in segs))
