@@ -135,16 +135,15 @@ def _v(src, at, cx=0.5, cy=0.5, zoom=1.0, label=_JPL):
 
 _DSN_GOLDSTONE = "PIA23214"
 _ING_FIRST_FLIGHT = "JPL-20210419-TECHf-0001-First Video of NASA’s Ingenuity Mars Helicopter in Flight"
-_ING_OVERVIEW = "JPL-20200713-TECHf-0001-Mars Helicopter Mission Overview"
 
 _OPPORTUNITY_SHOTS = (
     (_i("PIA04413", 0.47, 0.5, 1.0, "in", _JPL_ILL), _i(_DSN_GOLDSTONE, 0.37, 0.45, 1.1, "in"),
      _i("PIA04928", 0.5, 0.32, 1.8, "down", _JPL_ILL)),
     (_i("PIA04928", 0.5, 0.55, 1.0, "out", _JPL_ILL),),
-    (_i("PIA04413", 0.5, 0.72, 2.0, "right", _JPL_ILL), _i("PIA18614", 0.5, 0.5, 1.0, "right")),
-    (_i("PIA18615", 0.85, 0.65, 1.3, "left"),),
+    (_i("PIA04413", 0.5, 0.72, 2.0, "right", _JPL_ILL), _i("PIA18614", 0.5, 0.45, 1.3, "right")),
+    (_i("PIA18615", 0.8, 0.5, 1.5, "left"),),
     (_i("PIA14134", 0.4, 0.45, 1.6, "out"),),
-    (_i("PIA22329", 0.47, 0.8, 3.0, "left"), _i("PIA22549", 0.5, 0.5, 1.1, "in")),
+    (_i("PIA22329", 0.43, 0.85, 3.0, "left"), _i("PIA22549", 0.5, 0.5, 1.1, "in")),
     (_i("PIA04413", 0.6, 0.45, 1.8, "left", _JPL_ILL), _i("PIA20328", 0.52, 0.47, 1.6, "in")),
     (_i(_DSN_GOLDSTONE, 0.37, 0.4, 1.5, "up"),),
     (_i("PIA23682", 0.3, 0.45, 1.0, "in"),),
@@ -153,13 +152,13 @@ _OPPORTUNITY_SHOTS = (
 )
 
 _VOYAGER_SHOTS = (
-    (_i("PIA17462", 0.62, 0.5, 1.2, "in", _JPL_ILL), _i("PIA04495", 0.38, 0.4, 1.1, "out", _JPL_ILL)),
+    (_i("PIA17462", 0.62, 0.5, 1.2, "in", _JPL_ILL), _i("PIA04495", 0.45, 0.4, 1.1, "out", _JPL_ILL)),
     (_i("PIA21746", 0.5, 0.5, 1.0, "up", "NASA"), _i("PIA26353", 0.45, 0.45, 1.0, "left", _JPL_ILL)),
-    (_i("PIA17462", 0.66, 0.45, 2.5, "out", _JPL_ILL), _i("PIA04495", 0.25, 0.35, 1.6, "in", _JPL_ILL)),
+    (_i("PIA17462", 0.66, 0.45, 2.5, "out", _JPL_ILL), _i("PIA04495", 0.38, 0.38, 1.6, "in", _JPL_ILL)),
     (_i("PIA04495", 0.4, 0.45, 2.2, "in", _JPL_ILL), _i("PIA26353", 0.5, 0.5, 1.6, "right", _JPL_ILL)),
     (_i(_DSN_GOLDSTONE, 0.37, 0.45, 1.0, "in"), _i("PIA25136", 0.5, 0.5, 1.0, "up")),
     (_i("PIA24163", 0.5, 0.5, 1.0, "in"),),
-    (_i("PIA17462", 0.62, 0.5, 1.6, "left", _JPL_ILL), _i("PIA04495", 0.38, 0.4, 1.0, "in", _JPL_ILL)),
+    (_i("PIA17462", 0.62, 0.5, 1.6, "left", _JPL_ILL), _i("PIA04495", 0.45, 0.4, 1.0, "in", _JPL_ILL)),
     (_i("PIA23682", 0.3, 0.45, 1.0, "in"), _i("PIA26147", 0.7, 0.5, 1.0, "left")),
     (_i("PIA17462", 0.55, 0.5, 1.0, "right", _JPL_ILL),),
     (_i("PIA26353", 0.45, 0.45, 1.0, "out", _JPL_ILL), _i("PIA17462", 0.62, 0.5, 1.2, "out", _JPL_ILL)),
@@ -167,11 +166,11 @@ _VOYAGER_SHOTS = (
 
 _INGENUITY_SHOTS = (
     (_i("PIA24466", 0.6, 0.4, 1.0, "in", _JPL_ILL), _v(_ING_FIRST_FLIGHT, 0.3, 0.49, 0.55, 1.8)),
-    (_i("PIA23963", 0.55, 0.45, 1.3, "right", _JPL_ILL), _v(_ING_OVERVIEW, 0.42, 0.5, 0.5, 1.0, "NASA/JPL-Caltech animation")),
+    (_i("PIA23963", 0.55, 0.45, 1.3, "right", _JPL_ILL), _i("PIA24466", 0.35, 0.62, 2.0, "right", _JPL_ILL)),
     (_v(_ING_FIRST_FLIGHT, 0.45, 0.49, 0.55, 1.8),),
     (_i("PIA23882", 0.5, 0.5, 1.0, "in"), _i("PIA23882", 0.5, 0.35, 2.0, "out")),
     (_i("PIA24593", 0.55, 0.75, 1.0, "down"), _i("PIA24793", 0.5, 0.75, 1.0, "in"), _i("PIA24801", 0.5, 0.5, 1.0, "left")),
-    (_v(_ING_OVERVIEW, 0.58, 0.67, 0.5, 1.0, "NASA/JPL-Caltech animation"), _i("PIA26242", 0.5, 0.5, 1.0, "right")),
+    (_v(_ING_FIRST_FLIGHT, 0.6, 0.49, 0.55, 2.2), _i("PIA26242", 0.5, 0.5, 1.0, "right")),
     (_i("PIA26243", 0.6, 0.55, 1.0, "in"), _i("PIA26243", 0.65, 0.6, 1.8, "in")),
     (_i("PIA24466", 0.6, 0.35, 1.6, "out", _JPL_ILL),),
     (_v(_ING_FIRST_FLIGHT, 0.7, 0.49, 0.55, 1.4), _i("PIA24466", 0.6, 0.4, 1.0, "out", _JPL_ILL)),
@@ -513,7 +512,7 @@ def caption(text: str, width: int, height: int):
     layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     font = _font(int(66 * s))
-    lines = _wrap(d, text, font, width * 0.80, 2)
+    lines = _wrap(d, text, font, width * 0.80, 3)  # never cut a word off: a long chunk takes a third line
     line_h = int(84 * s)
     pad = int(26 * s)
     widths = [d.textlength(ln, font=font) for ln in lines]

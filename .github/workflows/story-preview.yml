@@ -24,7 +24,7 @@ jobs:
       - name: Candidates
         if: hashFiles('.github/story-mode-candidates') != ''
         timeout-minutes: 40
-        run: python -m romanfeed story-candidates "$(ls .github/story-candidates*.json | tail -1)" --story "$(cat .github/story-mode-candidates)" --out out | tee out-candidates.txt || true
+        run: python -m romanfeed story-candidates .github/story-candidates.json --story "$(cat .github/story-mode-candidates)" --out out | tee out-candidates.txt || true
       - name: Render previews
         if: hashFiles('.github/story-mode-render') != ''
         timeout-minutes: 70
