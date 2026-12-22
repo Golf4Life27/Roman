@@ -418,8 +418,8 @@ def render(story: Story, out: Path, *, cfg, voice_wav: Path, voice_secs: float, 
                   f"crop='min(iw,{w})':'min(ih,{int(h * 0.62)})'[fg{k}]")
         parts.append(
             f"[{k}:v]fps={fps},setpts=PTS-STARTPTS,format=yuv420p,split[a{k}][b{k}];"
-            f"[a{k}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=24:2,"
-            f"eq=brightness=-0.18[bg{k}];{fg};"
+            f"[a{k}]scale={w // 4}:{h // 4}:force_original_aspect_ratio=increase,crop={w // 4}:{h // 4},"
+            f"boxblur=6:2,eq=brightness=-0.18,scale={w}:{h}[bg{k}];{fg};"
             f"[bg{k}][fg{k}]overlay=(W-w)/2:(H-h)/2,setsar=1,trim=duration={seg:.3f},setpts=PTS-STARTPTS[s{k}]")
         labels.append(f"[s{k}]")
     n = len(files)

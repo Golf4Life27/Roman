@@ -12,7 +12,7 @@ permissions:
 jobs:
   preview:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,8 +30,13 @@ jobs:
       - name: Render previews
         env:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: python -m romanfeed story-preview config/channels/deep-space-ambient.yaml --frames --out preview | tee story-preview.txt || true
+        timeout-minutes: 45
+        run: |
+          for id in opportunity voyager1 ingenuity hubble newhorizons cassini; do
+            timeout 600 python -m romanfeed story-preview config/channels/deep-space-ambient.yaml --story $id --frames --out preview | tee -a story-preview.txt || echo "$id: timed out or failed" | tee -a story-preview.txt
+          done
       - name: Save to story-preview-out
+        if: always()
         run: |
           mkdir -p out && cp story-footage.txt story-images.txt story-preview.txt out/ && cp preview/*.mp4 preview/*.jpg out/ 2>/dev/null || true
           cd out
