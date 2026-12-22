@@ -288,6 +288,22 @@ def _cmd_story_footage(args) -> int:
     return 0
 
 
+def _cmd_story_candidates(args) -> int:
+    """Test 45: contact sheets of candidate NASA pictures and videos per story."""
+    import json
+
+    from romanfeed import story_footage as sf
+
+    plan = json.loads(Path(args.queries).read_text())
+    for story_id, queries in plan.items():
+        if args.story and story_id not in args.story.split(","):
+            continue
+        for ln in sf.sheets(story_id, queries, Path(args.out), Path(args.data_dir) / "work" / "story-cands",
+                            limit=args.limit):
+            print(f"{story_id}: {ln}")
+    return 0
+
+
 def _cmd_story_preview(args) -> int:
     """Test 45: render true stories to a folder and upload nothing (a preview).
     With --frames, also a contact sheet of frames every 2 s per story."""
@@ -789,6 +805,12 @@ def main(argv: list[str] | None = None) -> int:
     sf.add_argument("--limit", type=int, default=12)
     sf.add_argument("--media", choices=["video", "image"], default="video")
     sf.set_defaults(fn=_cmd_story_footage)
+    sc2 = sub.add_parser("story-candidates", help="test 45: contact sheets of NASA footage candidates per story")
+    sc2.add_argument("queries", help="JSON file: story id -> list of searches")
+    sc2.add_argument("--story", default="")
+    sc2.add_argument("--limit", type=int, default=10)
+    sc2.add_argument("--out", default="output/story-candidates")
+    sc2.set_defaults(fn=_cmd_story_candidates)
     sp = sub.add_parser("story-preview", help="test 45: render true stories to a folder, upload nothing")
     sp.add_argument("config")
     sp.add_argument("--story", default="", help="comma-separated story ids (blank = all with footage pinned)")
