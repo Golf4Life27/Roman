@@ -29,6 +29,11 @@ def test_six_separately_written_stories():
         assert s.sources and all(src.url.startswith("https://") and "nasa.gov" in src.url for src in s.sources)
         assert 60 <= len(s.text().split()) <= 125, s.id
         assert len(s.title) <= 100
+    # six stories, six voices (Alex Dec 21: "the same monotone voice every single video")
+    assert len({s.voice for s in stories.STORIES}) == 6
+    from romanfeed.config import load_config
+    voices = load_config("config/channels/deep-space-ambient.yaml").shorts.refresh_voices
+    assert all(s.voice in voices for s in stories.STORIES)
 
 
 def test_every_number_spoken_is_on_a_nasa_page():

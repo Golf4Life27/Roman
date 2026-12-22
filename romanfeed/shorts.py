@@ -1377,7 +1377,8 @@ def _story_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     label = full_label(parent.link_seconds) if parent else "8-hour"
     stem = f"{slug}-short-story-{story.id}"
     s = cfg.shorts
-    voice = refresh_mod.voice_for(s, aid) if s.refresh_voices else s.hook_voice
+    voice = (story.voice if story.voice and story.voice in s.refresh_voices
+             else refresh_mod.voice_for(s, aid) if s.refresh_voices else s.hook_voice)
     rate = s.refresh_rate if s.refresh_voices else s.hook_rate
     wav = narration.synthesize(story.text(), work / f"{stem}.voice.wav", api_key=key, voice=voice,
                                speaking_rate=rate)
