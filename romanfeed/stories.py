@@ -1,0 +1,456 @@
+"""True space stories (test 45, config `shorts.story_*`).
+
+Six Shorts, one a day, each the true story of a machine: real NASA footage,
+a lively voice telling it in our own words, captions. Alex sent the Money
+Scout channel a reel about short true-story videos and answered "Send to
+Space Screens" (Dec 22, 12:39am CT). Opportunity, the rover planned for 90
+Martian days that ran almost 15 years, is the example he was shown.
+
+What test 9 taught (narrated explainers lost: 26% watched, 35 views each,
+0 subscribers): those read NASA's captions word for word. These are written
+here, each opens on its most dramatic moment, and each is read in one of the
+refresh's lively voices.
+
+Every fact in a script is on a NASA page listed with its story (SOURCES);
+`test_stories.py` checks each script's numbers against those notes. Footage
+is pinned per story to NASA Image and Video Library ids, each checked to be
+NASA's own (a NASA center, no third-party credit) before it is used, and
+again at render time; a story whose footage fails the check is not made and
+the slot is a normal Short. Credited to NASA in the description, with a line
+that NASA does not endorse the channel. The voice is synthetic, so every
+story carries YouTube's altered or synthetic content disclosure.
+
+Tagged `true-story`, posted to YouTube only, never with a hook, opening,
+title, imagined-world or end-card treatment, and kept out of every other
+test's numbers."""
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import requests
+
+log = logging.getLogger(__name__)
+
+CENTRAL = ZoneInfo("America/Chicago")
+STORY_TAG = "true-story"
+STORY_PARENT = "true-story"      # shorts.parent_slug: kept out of the long videos' rotation
+CALL = "Subscribe for more true space stories"
+CLOSER = "Subscribe for more true space stories."
+MAX_SECONDS = 45.0               # a Short's cap here, as for the hook Shorts
+LEAD_IN, TAIL = 0.3, 3.2         # voice starts almost at once; the plate holds the last seconds
+
+SEARCH_URL = "https://images-api.nasa.gov/search"
+ASSET_URL = "https://images-api.nasa.gov/asset/{nasa_id}"
+META_URL = "https://images-assets.nasa.gov/{kind}/{nasa_id}/metadata.json"
+
+# NASA's own centers as the library names them. A clip from anywhere else,
+# or one whose credit names somebody else, is not used.
+NASA_CENTERS = frozenset({"ARC", "AFRC", "GRC", "GSFC", "HQ", "JPL", "JSC", "KSC", "LARC", "MSFC", "SSC", "WSTF"})
+THIRD_PARTY = re.compile(
+    r"\b(ESA|European Space Agency|JAXA|CSA|Roscosmos|Getty|Reuters|Associated Press|AP Photo|SpaceX|Boeing|"
+    r"Lockheed|Northrop|Ball Aerospace|Airbus|Sierra Space|Blue Origin|Rocket Lab|courtesy of (?!NASA)|"
+    r"used with permission|copyright|©)\b", re.I)
+
+
+@dataclass(frozen=True)
+class Source:
+    url: str
+    read: str        # when it was read, and the page's own date
+    facts: str       # the page's words for the facts the script uses
+
+
+@dataclass(frozen=True)
+class Clip:
+    nasa_id: str
+    at: float = 0.3      # where in the clip the cut starts, as a share of its length
+    seconds: float = 0.0  # 0 = an equal share of the Short
+
+
+@dataclass(frozen=True)
+class Story:
+    id: str
+    hero: str             # the machine, as said
+    title: str
+    script: tuple[str, ...]   # sentences; the first is the opener
+    sources: tuple[Source, ...]
+    queries: tuple[str, ...]  # NASA library searches the footage was picked from
+    clips: tuple[Clip, ...] = field(default=())
+    credit: str = "NASA"      # the on-screen and description credit for the footage
+
+    @property
+    def opener(self) -> str:
+        return self.script[0]
+
+    def text(self) -> str:
+        return " ".join((*self.script, CLOSER))
+
+
+_READ = "read Dec 22, 2026"
+
+STORIES: tuple[Story, ...] = (
+    Story(
+        "opportunity", "Opportunity",
+        "Opportunity: The 90-Day Mars Rover That Lasted 15 Years",
+        ("Engineers sent more than a thousand commands to a rover that had gone silent on Mars.",
+         "Its name was Opportunity.",
+         "It landed in January 2004, built to last just 90 Martian days.",
+         "It kept going. And going.",
+         "It drove more than 28 miles across Mars.",
+         "Then, in June 2018, a dust storm spread across the whole planet.",
+         "Opportunity ran on sunlight. Its last message came on June 10.",
+         "For eight months, NASA kept calling.",
+         "In February 2019, they sent the final call.",
+         "A 90-day mission had lasted almost 15 years."),
+        (Source("https://science.nasa.gov/missions/mer/nasas-opportunity-rover-mission-on-mars-comes-to-end/",
+                f"{_READ} (page updated Nov 7, 2024)",
+                "landed in the Meridiani Planum region of Mars on Jan. 24, 2004; designed to last just 90 Martian "
+                "days; more than 28 miles (45 kilometers); Mars-wide dust storm June 2018; final communication was "
+                "received June 10; more than a thousand commands to restore contact; eight-month recovery effort; "
+                "late on Feb. 12, 2019 the last commands; almost 15 years exploring the surface of Mars; "
+                "solar-powered rover"),),
+        ("Opportunity rover", "Mars Exploration Rover animation"),
+    ),
+    Story(
+        "voyager1", "Voyager 1",
+        "How NASA Fixed Voyager 1 From 15 Billion Miles Away",
+        ("On November 14, 2023, the farthest machine humans ever built stopped making sense.",
+         "Voyager 1 had been launched in 1977 to fly past Jupiter and Saturn.",
+         "Now it was more than 15 billion miles away, and nothing it sent back could be read.",
+         "One chip in its memory had failed. Nobody could reach it to fix it.",
+         "Every message took 22 and a half hours to get there.",
+         "So engineers did something wild.",
+         "They split the broken code into pieces and tucked them into other parts of its memory.",
+         "In April 2024, Voyager 1 answered, and it made sense again.",
+         "No spacecraft has gone farther."),
+        (Source("https://science.nasa.gov/blogs/voyager/2024/04/22/nasas-voyager-1-resumes-sending-engineering-updates-to-earth/",
+                f"{_READ} (post of Apr 22, 2024)",
+                "stopped sending readable science and engineering data back to Earth on Nov. 14, 2023; a single "
+                "chip responsible for storing a portion of the FDS memory; split the code into sections and store "
+                "those sections in different places; over 15 billion miles (24 billion kilometers) from Earth; "
+                "about 22.5 hours one way; commands sent April 18, response April 20, 2024"),
+         Source("https://science.nasa.gov/mission/voyager/voyager-1/", f"{_READ} (page updated Dec 11, 2026)",
+                "Launched in 1977 to fly by Jupiter and Saturn; No spacecraft has gone farther than NASA's "
+                "Voyager 1")),
+        ("Voyager 1", "Voyager spacecraft animation"),
+    ),
+    Story(
+        "ingenuity", "Ingenuity",
+        "Ingenuity: Built for 5 Flights on Mars, It Flew 72",
+        ("NASA hoped its little helicopter would fly five times on Mars. It flew seventy-two.",
+         "Ingenuity rode to Mars on the belly of the Perseverance rover, and landed in February 2021.",
+         "It became the first aircraft on another world.",
+         "It was only meant to try up to five test flights, over 30 days.",
+         "Instead it spent more than two hours in the Martian sky, and flew more than 14 times farther than planned.",
+         "On January 18, 2024, it made its 72nd flight. It climbed to 40 feet, hovered, and came down.",
+         "But a rotor blade was damaged on landing. It would never fly again.",
+         "Five flights planned. Seventy-two flown."),
+        (Source("https://www.nasa.gov/news-release/after-three-years-on-mars-nasas-ingenuity-helicopter-mission-ends/",
+                f"{_READ} (release of Jan 25, 2024)",
+                "up to five experimental test flights over 30 days; performed 72 flights; more than two hours of "
+                "total flight time; flew more than 14 times farther than planned; the first aircraft on another "
+                "world; attached to the belly of NASA's Perseverance rover; landed on Mars Feb. 18, 2021; "
+                "Jan. 18, 2024 flight reached a maximum altitude of 40 feet (12 meters); one or more of its rotor "
+                "blades sustained damage during landing; no longer capable of flight"),),
+        ("Ingenuity helicopter flight", "Ingenuity Mars helicopter"),
+    ),
+    Story(
+        "hubble", "Hubble",
+        "Hubble Launched Blurry. Here's How NASA Fixed It",
+        ("NASA put a giant telescope into space, and its pictures came back blurry.",
+         "Hubble launched in 1990. Then the world found out its main mirror had a flaw.",
+         "The mistake was less than the width of a human hair.",
+         "But that was enough to blur every image it took.",
+         "So in December 1993, a space shuttle flew up to Hubble to fix it, and fitted it with corrective optics.",
+         "It worked.",
+         "Hubble turned into an astronomical powerhouse, sending the kind of pictures everyone had hoped for."),
+        (Source("https://science.nasa.gov/mission/hubble/impacts-and-benefits/comeback-story/",
+                f"{_READ} (page updated Mar 19, 2024)",
+                "After Hubble's launch in 1990, the world discovered that the much-anticipated telescope's mirror "
+                "had a tiny flaw; less than the width of a human hair, but enough to ensure that its images would "
+                "be blurry; installation of corrective optics during Hubble's dramatic first servicing mission in "
+                "1993 turned the telescope into an astronomical powerhouse, delivering the kind of images that had "
+                "initially been anticipated; Dec. 2, 1993: The space shuttle Endeavour blasts off"),),
+        ("Hubble Space Telescope deployment", "Hubble Space Telescope animation"),
+    ),
+    Story(
+        "newhorizons", "New Horizons",
+        "New Horizons Went Silent 10 Days Before Pluto",
+        ("Ten days before reaching Pluto, the spacecraft went silent.",
+         "It was July 4, 2015. New Horizons was almost 3 billion miles from home.",
+         "Its autopilot had found a problem, switched to its backup computer, and put itself in safe mode.",
+         "A message there and back took nine hours.",
+         "The team got it talking again that same afternoon, and found the cause: a timing flaw hidden in its commands.",
+         "By July 7 it was ready to go back to work.",
+         "And on July 14, New Horizons became the first spacecraft to explore Pluto up close."),
+        (Source("https://www.nasa.gov/missions/new-horizons-team-responds-to-spacecraft-anomaly/",
+                f"{_READ} (post of Jul 5, 2015)",
+                "the afternoon of July 4; contact lost 1:54 p.m. EDT, regained 3:15 p.m. EDT; switched from the "
+                "main to the backup computer; placed the spacecraft in safe mode; almost 3 billion miles "
+                "(4.9 billion kilometers); 9-hour, round trip communication delay; now 10 days from arrival at "
+                "Pluto"),
+         Source("https://www.nasa.gov/missions/nasas-new-horizons-plans-july-7-return-to-normal-science-operations/",
+                f"{_READ} (post of Jul 6, 2015)",
+                "a hard-to-detect timing flaw in the spacecraft command sequence; resume the originally planned "
+                "science operations on July 7"),
+         Source("https://science.nasa.gov/mission/new-horizons/", f"{_READ} (page updated May 11, 2026)",
+                "the first spacecraft to explore Pluto up close, flying by the dwarf planet and its moons on "
+                "July 14, 2015")),
+        ("New Horizons Pluto flyby", "New Horizons spacecraft animation"),
+    ),
+    Story(
+        "cassini", "Cassini",
+        "Why NASA Crashed Cassini Into Saturn on Purpose",
+        ("NASA flew one of its greatest spacecraft straight into Saturn, on purpose.",
+         "Cassini launched in 1997, and spent 13 years exploring Saturn and its moons.",
+         "But its fuel was almost gone.",
+         "Left alone, it might one day crash into a moon like Enceladus or Titan, worlds NASA wanted to keep clean.",
+         "So for its finale, Cassini dove 22 times through the gap between Saturn and its rings.",
+         "Then, on September 15, 2017, it plunged into Saturn, sending science home until the very end.",
+         "Its last signal reached Earth at 7:55 in the morning, Eastern time."),
+        (Source("https://www.nasa.gov/news-release/nasas-cassini-spacecraft-ends-its-historic-exploration-of-saturn/",
+                f"{_READ} (release of Sep 15, 2017)",
+                "Loss of contact with the Cassini spacecraft occurred at 7:55 a.m. EDT; Sept. 15, 2017; ending its "
+                "13-year tour of the ringed planet; Cassini launched in 1997; a series of 22 weekly Grand Finale "
+                "dives between Saturn and its rings; sent back a unique final set of science observations"),
+         Source("https://science.nasa.gov/mission/cassini/grand-finale/overview/", f"{_READ} (page updated Nov 3, 2024)",
+                "Having expended almost every bit of the rocket propellant it carried to Saturn; to avoid the "
+                "unlikely possibility of Cassini someday colliding with one of these moons (Enceladus and Titan)")),
+        ("Cassini Grand Finale", "Cassini Saturn animation"),
+    ),
+)
+
+
+def by_id(story_id: str) -> Story | None:
+    return next((s for s in STORIES if s.id == story_id), None)
+
+
+def asset_id(story: Story) -> str:
+    return f"story:{story.id}"
+
+
+def next_story(posted_ids: list[str]) -> Story | None:
+    done = set(posted_ids)
+    return next((s for s in STORIES if asset_id(s) not in done and s.clips), None)
+
+
+# --- when ---------------------------------------------------------------------
+
+def in_window(s, now: datetime | None = None) -> bool:
+    now = now or datetime.now(timezone.utc)
+    day = now.astimezone(CENTRAL).date().isoformat()
+    return bool(getattr(s, "story_from", "")) and day >= s.story_from and (
+        not s.story_until or day <= s.story_until)
+
+
+def slot_due(s, posted_total: int, posted_today: int, now: datetime | None = None) -> bool:
+    """A regular Short's slot becomes the day's story when the window is open,
+    no story has posted this Central day, it is past story_hour Central, and
+    a story is left. It takes a regular slot, so the day still has 8 Shorts."""
+    now = now or datetime.now(timezone.utc)
+    return (in_window(s, now) and posted_today < 1 and posted_total < len(STORIES)
+            and now.astimezone(CENTRAL).hour >= s.story_hour)
+
+
+# --- footage ------------------------------------------------------------------
+
+def provenance(meta: dict) -> tuple[bool, str]:
+    """(NASA's own?, why). A clip counts as NASA's own when the library names
+    a NASA center for it and no credit or description names anybody else."""
+    center = str(meta.get("AVAIL:Center") or meta.get("center") or "").strip().upper()
+    if center not in NASA_CENTERS:
+        return False, f"center {center or 'missing'} is not a NASA center"
+    text = " ".join(str(meta.get(k) or "") for k in (
+        "AVAIL:Description", "AVAIL:Photographer", "AVAIL:SecondaryCreator", "XMP:Credit", "IPTC:Credit",
+        "EXIF:Copyright", "XMP:Rights", "description", "photographer", "secondary_creator"))
+    m = THIRD_PARTY.search(text)
+    if m:
+        return False, f"credit names {m.group(0)!r}"
+    return True, f"center {center}"
+
+
+def _get(url: str, **kw):
+    from romanfeed.sources.base import USER_AGENT
+    r = requests.get(url, timeout=60, headers={"User-Agent": USER_AGENT}, **kw)
+    r.raise_for_status()
+    return r
+
+
+def clip_meta(nasa_id: str) -> dict:
+    return _get(META_URL.format(kind="video", nasa_id=nasa_id)).json()
+
+
+_PREFER = ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4")
+
+
+def clip_url(nasa_id: str) -> str:
+    items = [i["href"] for i in _get(ASSET_URL.format(nasa_id=nasa_id)).json()["collection"]["items"]]
+    for suffix in _PREFER:
+        for href in items:
+            if href.endswith(suffix):
+                return href.replace("http://", "https://")
+    raise RuntimeError(f"{nasa_id}: no mp4 in the library record")
+
+
+def fetch_clip(nasa_id: str, cache: Path) -> Path:
+    cache.mkdir(parents=True, exist_ok=True)
+    dest = cache / f"{re.sub(r'[^A-Za-z0-9_.-]', '_', nasa_id)}.mp4"
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    ok, why = provenance(clip_meta(nasa_id))
+    if not ok:
+        raise RuntimeError(f"{nasa_id}: not NASA's own footage ({why})")
+    with _get(clip_url(nasa_id), stream=True) as r:
+        tmp = dest.with_suffix(".part")
+        with open(tmp, "wb") as fh:
+            for chunk in r.iter_content(1 << 20):
+                fh.write(chunk)
+        tmp.rename(dest)
+    return dest
+
+
+def search_footage(query: str, limit: int = 15) -> list[dict]:
+    """Library video records for a query, each with its provenance verdict."""
+    data = _get(SEARCH_URL, params={"q": query, "media_type": "video"}).json()
+    out = []
+    for item in data.get("collection", {}).get("items", [])[:limit]:
+        d = (item.get("data") or [{}])[0]
+        ok, why = provenance(d)
+        out.append({"nasa_id": d.get("nasa_id"), "title": d.get("title"), "center": d.get("center"),
+                    "date": (d.get("date_created") or "")[:10], "nasa_own": ok, "why": why,
+                    "description": re.sub(r"\s+", " ", str(d.get("description") or ""))[:400],
+                    "keywords": d.get("keywords") or []})
+    return out
+
+
+# --- the picture --------------------------------------------------------------
+
+def _kicker(story: Story, width: int, height: int):
+    from PIL import Image
+    from romanfeed.render.cards import _centered
+    from romanfeed.render.captions import _font
+
+    s = width / 1080
+    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    y = _centered(layer, int(height * 0.075), "TRUE SPACE STORY", _font(int(40 * s), bold=True),
+                  (255, 214, 110, 245), blur=8)
+    _centered(layer, y + int(8 * s), story.hero.upper(), _font(int(76 * s), bold=True), (255, 255, 255, 255), blur=10)
+    _centered(layer, int(height * 0.955), f"Footage: {story.credit}", _font(int(26 * s)), (215, 220, 232, 220), blur=6)
+    return layer
+
+
+def _segments(story: Story, durations: list[float], total: float) -> list[float]:
+    fixed = sum(c.seconds for c in story.clips)
+    free = [c for c in story.clips if not c.seconds]
+    share = max(total - fixed, 0.0) / max(len(free), 1)
+    return [c.seconds or share for c in story.clips]
+
+
+def render(story: Story, out: Path, *, cfg, voice_wav: Path, voice_secs: float, music: Path, link_label: str,
+           work: Path, cache: Path) -> Path:
+    """The Short: the story's clips cut to fill the frame (each over a blurred,
+    darkened copy of itself so nothing is cropped to nothing), the voice over
+    the music, captions, the TRUE SPACE STORY title, the footage credit, and
+    the subscribe plate for the last seconds."""
+    from romanfeed import narration
+    from romanfeed.render import ffmpeg
+    from romanfeed.render.cards import caption_card, short_cta_card
+    from romanfeed.render.ffmpeg import probe_duration
+
+    if not story.clips:
+        raise RuntimeError(f"{story.id}: no footage pinned")
+    s = cfg.shorts
+    w, h, fps = s.width, s.height, s.fps
+    dur = min(MAX_SECONDS, voice_secs + LEAD_IN + TAIL)
+    files = [fetch_clip(c.nasa_id, cache) for c in story.clips]
+    lengths = [probe_duration(str(f)) for f in files]
+    segs = _segments(story, lengths, dur)
+
+    work.mkdir(parents=True, exist_ok=True)
+    audio = narration.mix_voice(voice_wav, music, work / f"{story.id}.mix.m4a", voice_start=LEAD_IN,
+                                duration=dur, music_gain=0.28)
+    layers: list[tuple[Path, str | None]] = []
+    kick = work / f"{story.id}.kicker.png"
+    _kicker(story, w, h).save(kick, "PNG")
+    layers.append((kick, f"lt(t,{dur - TAIL:.3f})"))
+    body = " ".join(story.script)
+    body_secs = voice_secs * len(body) / max(len(story.text()), 1)
+    for i, (t0, t1, text) in enumerate(narration.caption_chunks(body, start=LEAD_IN, duration=body_secs)):
+        png = work / f"{story.id}.cap{i:02d}.png"
+        caption_card(text, w, h).save(png, "PNG")
+        layers.append((png, f"between(t,{t0:.3f},{t1:.3f})"))
+    cta = work / f"{story.id}.cta.png"
+    handle = cfg.channel.handle or cfg.channel.name
+    short_cta_card(w, h, full_label=link_label, handle=handle, call=CALL).save(cta, "PNG")
+    layers.append((cta, f"gte(t,{LEAD_IN + body_secs:.3f})"))
+
+    inputs, parts, labels = [], [], []
+    for k, (f, c, seg, length) in enumerate(zip(files, story.clips, segs, lengths)):
+        start = max(0.0, min(length * c.at, length - seg - 0.1))
+        inputs += ["-ss", f"{start:.3f}", "-t", f"{seg:.3f}", "-i", str(f)]
+        parts.append(
+            f"[{k}:v]fps={fps},setpts=PTS-STARTPTS,split[a{k}][b{k}];"
+            f"[a{k}]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},boxblur=24:2,"
+            f"eq=brightness=-0.18[bg{k}];"
+            f"[b{k}]scale=-2:{int(h * 0.56)},crop='min(iw,{w})':ih[fg{k}];"
+            f"[bg{k}][fg{k}]overlay=(W-w)/2:(H-h)/2,setsar=1,trim=duration={seg:.3f},setpts=PTS-STARTPTS[s{k}]")
+        labels.append(f"[s{k}]")
+    n = len(files)
+    parts.append(f"{''.join(labels)}concat=n={n}:v=1:a=0[base]")
+    prev = "[base]"
+    for j, (png, enable) in enumerate(layers):
+        idx = n + j
+        inputs += ["-loop", "1", "-framerate", str(fps), "-i", str(png)]
+        en = f":enable='{enable}'" if enable else ""
+        parts.append(f"{prev}[{idx}:v]overlay=0:0:format=auto{en}[o{j}]")
+        prev = f"[o{j}]"
+    parts.append(f"{prev}fade=t=out:st={max(dur - 0.8, 0):.3f}:d=0.8,format=yuv420p[v]")
+    a_idx = n + len(layers)
+    ffmpeg.run([*inputs, "-i", str(audio), "-filter_complex", ";".join(parts), "-map", "[v]",
+                "-map", f"{a_idx}:a:0", "-t", f"{dur:.3f}", "-r", str(fps), "-c:v", "libx264", "-preset",
+                "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
+    for png, _ in layers:
+        png.unlink(missing_ok=True)
+    Path(audio).unlink(missing_ok=True)
+    return out
+
+
+# --- words ----------------------------------------------------------------------
+
+def metadata(cfg, story: Story, *, link_id: str | None, link_label: str, tracks, voice: str | None = None):
+    from romanfeed.publish.metadata import VideoMetadata
+
+    music = ", ".join(dict.fromkeys(t.title or t.id for t in tracks)) or "ambient"
+    lines = [" ".join(story.script), ""]
+    lines += ["A true story, told in our own words. Every fact is from NASA:"]
+    lines += [f"- {src.url}" for src in story.sources]
+    lines += ["", f"Footage: {story.credit} (NASA Image and Video Library: "
+                  + ", ".join(c.nasa_id for c in story.clips) + ").",
+              "NASA does not endorse this channel or this video.",
+              "Narration is a synthetic voice.", "",
+              f"Music: {music} (composed for this channel)"]
+    if link_id:
+        lines += ["", f"Full {link_label} sleep video: https://youtu.be/{link_id}"]
+    handle = cfg.channel.handle.strip()
+    if handle:
+        lines += ["", f"Subscribe for more true space stories: https://www.youtube.com/{handle}?sub_confirmation=1"]
+    lines += ["", "#shorts #space #nasa #truestory"]
+    voice_tag = [f"voice-{voice.rsplit('-', 1)[-1].lower()}"] if voice else []
+    tags = list(dict.fromkeys([STORY_TAG, *voice_tag, "shorts", "space", "true story", "nasa", story.hero.lower(),
+                               "space history", "astronomy", "space facts"]))
+    return VideoMetadata(
+        title=story.title[:100], description="\n".join(lines)[:5000], tags=tags[:20],
+        category_id=cfg.publish.category_id, privacy=cfg.shorts.privacy, made_for_kids=cfg.publish.made_for_kids,
+        synthetic=True)
+
+
+def manifest(stories=STORIES) -> str:
+    """The six stories as JSON (opener, sources, pinned clips) for the test log."""
+    return json.dumps([{"id": s.id, "title": s.title, "opener": s.opener,
+                        "sources": [src.url for src in s.sources],
+                        "clips": [c.nasa_id for c in s.clips]} for s in stories], indent=2)

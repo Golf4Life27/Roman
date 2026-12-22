@@ -355,6 +355,15 @@ shorts:
   refresh_voices: [en-US-Chirp3-HD-Puck, en-US-Chirp3-HD-Charon, en-US-Chirp3-HD-Kore,
                    en-US-Chirp3-HD-Fenrir, en-US-Chirp3-HD-Aoede, en-US-Chirp3-HD-Orus]
   refresh_rate: 1.18
+  # True space stories, Dec 28 - Jan 2 (tests.md, test 45; romanfeed/stories.py).
+  # Alex Dec 22 (Money Scout channel): "Send to Space Screens". One machine's
+  # true story a day on real NASA footage, read in the refresh voices, taking
+  # the first regular slot at or after 5pm Central (evening posting won test
+  # 33), so the day still has 8 Shorts. Tagged true-story, kept out of the
+  # refresh's imagined/realism numbers.
+  story_from: "2026-12-28"
+  story_until: "2027-01-02"
+  story_hour: 17
   # "Why" test (main chat, under the owner's Nov 4 order to test daily): some
   # Shorts open on a why question that the image's own NASA/ESA caption
   # answers in so many words, with that page linked in the description

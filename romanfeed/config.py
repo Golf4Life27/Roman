@@ -275,6 +275,11 @@ class ShortsSettings:
     refresh_until: str = ""
     refresh_voices: list[str] = field(default_factory=list)
     refresh_rate: float = 1.18
+    # True space stories (romanfeed/stories.py, test 45): one a day in the
+    # window, in the first regular slot at or after story_hour Central.
+    story_from: str = ""
+    story_until: str = ""
+    story_hour: int = 17
     # When set, overrides hook_every: the positions (0-7) in every run of 8
     # Shorts read in the hook style. Nov 16 call: calm won, so hook keeps 2 of
     # 8, one in each pair group of the opening tests ([1, 3]).
