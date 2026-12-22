@@ -72,7 +72,7 @@ def test_one_story_a_day_from_five_pm_central_in_the_window():
 
 
 def test_next_story_needs_pinned_footage():
-    pinned = [s for s in stories.STORIES if s.clips]
+    pinned = [s for s in stories.STORIES if s.shots]
     nxt = stories.next_story([])
     assert (nxt is None) == (not pinned)
     if pinned:
@@ -102,34 +102,43 @@ def _tone(path, seconds):
     return path
 
 
-def test_render_fills_the_frame_with_the_clips(tmp_path, monkeypatch):
-    clip = _clip(tmp_path / "c.mp4")
-    monkeypatch.setattr(stories, "fetch_clip", lambda nasa_id, cache, kind="video": clip)
-    story = stories.Story("t", "Test Probe", "Test", ("A test opener.", "It worked."),
-                          (stories.Source("https://science.nasa.gov/x", "read", "facts"),), ("q",),
-                          clips=(stories.Clip("a"), stories.Clip("b", at=0.5)))
-    cfg = _cfg(width=540, height=960, fps=24)
-    voice = _tone(tmp_path / "v.wav", 4)
-    music = _tone(tmp_path / "m.wav", 9)
-    out = stories.render(story, tmp_path / "s.mp4", cfg=cfg, voice_wav=voice, voice_secs=4.0, music=music,
-                         link_label="8-hour", work=tmp_path / "w", cache=tmp_path / "cache")
-    assert abs(probe_duration(str(out)) - (4.0 + stories.LEAD_IN + stories.TAIL)) < 0.3
-
-
-def test_render_mixes_footage_and_stills(tmp_path, monkeypatch):
+def test_render_fills_the_screen_shot_by_shot(tmp_path, monkeypatch):
     from PIL import Image
     clip = _clip(tmp_path / "c.mp4")
     still = tmp_path / "s.img"
-    Image.new("RGB", (1200, 800), (40, 60, 120)).save(still, "JPEG")
-    monkeypatch.setattr(stories, "fetch_clip", lambda nasa_id, cache, kind="video": clip if kind == "video" else still)
-    story = stories.Story("t2", "Test Probe", "Test", ("A test opener.", "It worked."),
+    Image.new("RGB", (1600, 1000), (40, 60, 120)).save(still, "JPEG")
+    monkeypatch.setattr(stories, "fetch_shot", lambda shot, cache: clip if shot.kind != "image" else still)
+    S = stories.Shot
+    story = stories.Story("t", "Test Probe", "Test", ("A test opener.", "It worked."),
                           (stories.Source("https://science.nasa.gov/x", "read", "facts"),), ("q",),
-                          clips=(stories.Clip("a"), stories.Clip("p", kind="image")))
-    cfg = _cfg(width=540, height=960, fps=24)
-    out = stories.render(story, tmp_path / "s2.mp4", cfg=cfg, voice_wav=_tone(tmp_path / "v.wav", 4),
-                         voice_secs=4.0, music=_tone(tmp_path / "m.wav", 9), link_label="8-hour",
-                         work=tmp_path / "w", cache=tmp_path / "cache")
+                          shots=((S("a"), S("a", cx=0.2, zoom=1.6, move="right")),
+                                 (S("v", kind="video", label="NASA animation"),), (S("a", move="out"),)))
+    cfg = _cfg(width=270, height=480, fps=12)
+    out = stories.render(story, tmp_path / "s.mp4", cfg=cfg, voice_wav=_tone(tmp_path / "v.wav", 4), voice_secs=4.0,
+                         music=_tone(tmp_path / "m.wav", 9), link_label="8-hour", work=tmp_path / "w",
+                         cache=tmp_path / "cache")
     assert abs(probe_duration(str(out)) - (4.0 + stories.LEAD_IN + stories.TAIL)) < 0.3
+
+
+def test_every_crop_fills_the_frame_inside_the_picture():
+    S = stories.Shot
+    for shot in (S("a"), S("a", cx=0.0, cy=1.0, zoom=2.5, move="left"), S("a", move="out", zoom=1.0),
+                 S("a", move="up", cy=0.05)):
+        for sw, sh in ((4000, 2000), (1000, 3000), (1080, 1920)):
+            for u in (0.0, 0.5, 1.0):
+                x0, y0, x1, y1 = stories.crop_rect(sw, sh, shot, u, 1080, 1920)
+                assert -1e-6 <= x0 and -1e-6 <= y0 and x1 <= sw + 1e-6 and y1 <= sh + 1e-6
+                assert abs((x1 - x0) / (y1 - y0) - 1080 / 1920) < 1e-3
+
+
+def test_shots_change_every_few_seconds_and_there_are_many():
+    for s in stories.STORIES:
+        if not s.shots:
+            continue
+        plan = stories.timeline(s, 36.0, 36.0 + stories.LEAD_IN + stories.TAIL)
+        lengths = [b - a for a, b, _ in plan]
+        assert max(lengths[:-1]) <= 4.0, (s.id, max(lengths))
+        assert len(plan) >= 12, s.id
 
 
 def test_story_report_keeps_stories_apart_and_says_not_readable():

@@ -75,6 +75,26 @@ class Clip:
 
 
 @dataclass(frozen=True)
+class Shot:
+    """One shot: a NASA picture or video cut to fill the vertical frame.
+
+    `src` is a NASA library id, or for a Goddard Scientific Visualization
+    Studio animation "svs:<page id>:<mp4 url>". The crop is the tallest 9:16
+    window the source allows, divided by `zoom`, centred at (cx, cy) as shares
+    of the source; `move` drifts it (in, out, left, right, up, down, still) so
+    a still never sits still. `label` is the on-screen credit for the shot
+    ("NASA/JPL-Caltech illustration")."""
+    src: str
+    kind: str = "image"     # image | video | svs
+    cx: float = 0.5
+    cy: float = 0.5
+    zoom: float = 1.0
+    move: str = "in"
+    at: float = 0.3         # a video's start, as a share of its length
+    label: str = "NASA"
+
+
+@dataclass(frozen=True)
 class Story:
     id: str
     hero: str             # the machine, as said
@@ -83,6 +103,9 @@ class Story:
     sources: tuple[Source, ...]
     queries: tuple[str, ...]  # NASA library searches the footage was picked from
     clips: tuple[Clip, ...] = field(default=())
+    # Shots for each sentence of the script, then for the closing line: a new
+    # picture or framing every 2-3 seconds, matched to the words.
+    shots: tuple[tuple[Shot, ...], ...] = field(default=())
     credit: str = "NASA"      # the on-screen and description credit for the footage
     voice: str = ""           # a refresh voice; set per story so six stories get six voices
 
@@ -257,7 +280,7 @@ def asset_id(story: Story) -> str:
 
 def next_story(posted_ids: list[str]) -> Story | None:
     done = set(posted_ids)
-    return next((s for s in STORIES if asset_id(s) not in done and s.clips), None)
+    return next((s for s in STORIES if asset_id(s) not in done and s.shots), None)
 
 
 # --- when ---------------------------------------------------------------------
@@ -307,7 +330,7 @@ def clip_meta(nasa_id: str, kind: str = "video") -> dict:
 
 
 _PREFER = {"video": ("~large.mp4", "~medium.mp4", "~orig.mp4", "~small.mp4", "~mobile.mp4"),
-           "image": ("~large.jpg", "~orig.jpg", "~medium.jpg", "~large.png", "~orig.png", "~orig.tif")}
+           "image": ("~orig.jpg", "~large.jpg", "~orig.png", "~large.png", "~medium.jpg", "~orig.tif")}
 
 
 def clip_url(nasa_id: str, kind: str = "video") -> str:
@@ -353,100 +376,263 @@ def search_footage(query: str, limit: int = 15, media: str = "video") -> list[di
 
 # --- the picture --------------------------------------------------------------
 
+KICKER_SECONDS = 3.5
+
+
+def _font(size: int, bold: bool = True):
+    from romanfeed.render.captions import _font as f
+    return f(size, bold=bold)
+
+
 def _kicker(story: Story, width: int, height: int):
     from PIL import Image
     from romanfeed.render.cards import _centered
-    from romanfeed.render.captions import _font
 
     s = width / 1080
     layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    y = _centered(layer, int(height * 0.075), "TRUE SPACE STORY", _font(int(40 * s), bold=True),
-                  (255, 214, 110, 245), blur=8)
-    _centered(layer, y + int(8 * s), story.hero.upper(), _font(int(76 * s), bold=True), (255, 255, 255, 255), blur=10)
-    _centered(layer, int(height * 0.955), f"Footage: {story.credit}", _font(int(26 * s)), (215, 220, 232, 220), blur=6)
+    y = _centered(layer, int(height * 0.085), "TRUE SPACE STORY", _font(int(42 * s)), (255, 214, 110, 250), blur=10,
+                  shadow_alpha=240)
+    _centered(layer, y + int(10 * s), story.hero.upper(), _font(int(84 * s)), (255, 255, 255, 255), blur=12,
+              shadow_alpha=240)
     return layer
 
 
-def _segments(story: Story, durations: list[float], total: float) -> list[float]:
-    fixed = sum(c.seconds for c in story.clips)
-    free = [c for c in story.clips if not c.seconds]
-    share = max(total - fixed, 0.0) / max(len(free), 1)
-    return [c.seconds or share for c in story.clips]
+def caption(text: str, width: int, height: int):
+    """A caption in the lower third on a dark rounded plate: big enough to read
+    on a phone, below the subject, above the player's own buttons."""
+    from PIL import Image, ImageDraw
+    from romanfeed.render.cards import _wrap
+
+    s = width / 1080
+    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    font = _font(int(66 * s))
+    lines = _wrap(d, text, font, width * 0.80, 2)
+    line_h = int(84 * s)
+    pad = int(26 * s)
+    widths = [d.textlength(ln, font=font) for ln in lines]
+    box_w = max(widths) + 2 * pad
+    top = int(height * 0.665)
+    box = ((width - box_w) / 2, top, (width + box_w) / 2, top + line_h * len(lines) + 2 * pad - int(10 * s))
+    d.rounded_rectangle(box, radius=int(24 * s), fill=(0, 0, 0, 165))
+    for i, ln in enumerate(lines):
+        d.text(((width - widths[i]) / 2, top + pad + i * line_h - int(6 * s)), ln, font=font,
+               fill=(255, 255, 255, 255))
+    return layer
+
+
+def credit(label: str, width: int, height: int):
+    from PIL import Image
+    from romanfeed.render.cards import _centered
+
+    s = width / 1080
+    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    _centered(layer, int(height * 0.6255), label, _font(int(26 * s), bold=False), (230, 232, 240, 230), blur=6,
+              shadow_alpha=230)
+    return layer
+
+
+def end_plate(width: int, height: int):
+    """The close: the subscribe line alone, in the middle of the screen."""
+    from PIL import Image, ImageDraw
+    from romanfeed.render.cards import _wrap
+
+    s = width / 1080
+    layer = Image.new("RGBA", (width, height), (0, 0, 0, 90))
+    d = ImageDraw.Draw(layer)
+    font = _font(int(70 * s))
+    lines = _wrap(d, CALL, font, width * 0.76, 3)
+    line_h = int(90 * s)
+    pad = int(40 * s)
+    widths = [d.textlength(ln, font=font) for ln in lines]
+    box_w = max(widths) + 2 * pad
+    top = int(height * 0.42)
+    d.rounded_rectangle(((width - box_w) / 2, top, (width + box_w) / 2, top + line_h * len(lines) + 2 * pad),
+                        radius=int(36 * s), fill=(204, 0, 0, 240))
+    for i, ln in enumerate(lines):
+        d.text(((width - widths[i]) / 2, top + pad + i * line_h - int(4 * s)), ln, font=font, fill=(255, 255, 255, 255))
+    return layer
+
+
+def _ease(u: float) -> float:
+    u = min(max(u, 0.0), 1.0)
+    return u * u * (3 - 2 * u)
+
+
+def crop_rect(sw: int, sh: int, shot: Shot, u: float, w: int, h: int) -> tuple[float, float, float, float]:
+    """(x0, y0, x1, y1) of the source shown at progress u (0-1) of the shot."""
+    aspect = w / h
+    if sw / sh > aspect:
+        ch, cw = sh, sh * aspect
+    else:
+        cw, ch = sw, sw / aspect
+    k = _ease(u)
+    z = shot.zoom
+    if shot.move == "in":
+        z = z * (1 + 0.14 * k)
+    elif shot.move == "out":
+        z = z * (1.14 - 0.14 * k)
+    cw, ch = cw / max(z, 1.0), ch / max(z, 1.0)
+    cx, cy = shot.cx * sw, shot.cy * sh
+    drift = 0.10 * cw if shot.move in ("left", "right") else 0.10 * ch
+    shift = (k - 0.5) * drift
+    if shot.move == "right":
+        cx += shift
+    elif shot.move == "left":
+        cx -= shift
+    elif shot.move == "down":
+        cy += shift
+    elif shot.move == "up":
+        cy -= shift
+    cx = min(max(cx, cw / 2), sw - cw / 2)
+    cy = min(max(cy, ch / 2), sh - ch / 2)
+    return cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2
+
+
+def _image_segment(path: Path, shot: Shot, seconds: float, out: Path, w: int, h: int, fps: int) -> Path:
+    import numpy as np
+    from PIL import Image
+    from romanfeed.journey.render import encode_frames
+
+    with Image.open(path) as im:
+        im = im.convert("RGB")
+    # Big enough for the tightest crop at full resolution, no bigger.
+    sw, sh = im.size
+    x0, y0, x1, y1 = crop_rect(sw, sh, shot, 1.0 if shot.move != "out" else 0.0, w, h)
+    scale = min(1.0, 2.0 * w / max(x1 - x0, 1))
+    if scale < 1.0:
+        im = im.resize((max(1, int(sw * scale)), max(1, int(sh * scale))), Image.LANCZOS)
+    sw, sh = im.size
+    n = max(1, int(round(seconds * fps)))
+
+    def frames():
+        for i in range(n):
+            box = crop_rect(sw, sh, shot, i / max(n - 1, 1), w, h)
+            yield np.asarray(im.resize((w, h), Image.BILINEAR, box=box))
+    return encode_frames(frames(), out, w, h, fps, crf=19)
+
+
+def _video_segment(path: Path, shot: Shot, seconds: float, out: Path, w: int, h: int, fps: int) -> Path:
+    from romanfeed.render import ffmpeg
+    from romanfeed.render.ffmpeg import probe_duration
+
+    length = probe_duration(str(path))
+    start = max(0.0, min(length * shot.at, length - seconds - 0.1))
+    z = max(shot.zoom, 1.0)
+    vf = (f"scale={w}*{z:.3f}:{h}*{z:.3f}:force_original_aspect_ratio=increase,"
+          f"crop={w}:{h}:x='(iw-{w})*{shot.cx:.3f}':y='(ih-{h})*{shot.cy:.3f}',fps={fps},setsar=1,format=yuv420p")
+    ffmpeg.run(["-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", str(path), "-an", "-vf", vf,
+                "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-r", str(fps), str(out)])
+    return out
+
+
+def fetch_shot(shot: Shot, cache: Path) -> Path:
+    if shot.kind == "svs":
+        _, page, url = shot.src.split(":", 2)
+        dest = cache / f"svs{page}-{re.sub(r'[^A-Za-z0-9_.-]', '_', url.rsplit('/', 1)[-1])}"
+        if not (dest.exists() and dest.stat().st_size):
+            cache.mkdir(parents=True, exist_ok=True)
+            if not url.startswith("https://svs.gsfc.nasa.gov/"):
+                raise RuntimeError(f"{shot.src}: not a NASA Goddard address")
+            with _get(url, stream=True) as r:
+                with open(dest, "wb") as fh:
+                    for chunk in r.iter_content(1 << 20):
+                        fh.write(chunk)
+        return dest
+    return fetch_clip(shot.src, cache, "video" if shot.kind == "video" else "image")
+
+
+def timeline(story: Story, voice_secs: float, total: float) -> list[tuple[float, float, Shot]]:
+    """(start, end, shot) for every shot: each sentence's time (its share of
+    the characters read) split evenly among its shots; the first shot starts
+    at 0 and the last runs to the end."""
+    sents = [*story.script, CLOSER]
+    if len(story.shots) != len(sents):
+        raise RuntimeError(f"{story.id}: {len(story.shots)} shot groups for {len(sents)} sentences")
+    chars = sum(len(x) + 1 for x in sents)
+    out, t = [], LEAD_IN
+    for sent, group in zip(sents, story.shots):
+        d = voice_secs * (len(sent) + 1) / chars
+        for k, shot in enumerate(group):
+            out.append([t + d * k / len(group), t + d * (k + 1) / len(group), shot])
+        t += d
+    out[0][0] = 0.0
+    out[-1][1] = total
+    return [(a, b, sh) for a, b, sh in out]
 
 
 def render(story: Story, out: Path, *, cfg, voice_wav: Path, voice_secs: float, music: Path, link_label: str,
            work: Path, cache: Path) -> Path:
-    """The Short: the story's clips cut to fill the frame (each over a blurred,
-    darkened copy of itself so nothing is cropped to nothing), the voice over
-    the music, captions, the TRUE SPACE STORY title, the footage credit, and
-    the subscribe plate for the last seconds."""
+    """The Short: one full-screen shot after another (a new picture or framing
+    every 2-3 seconds, matched to the words), the voice over the music, a
+    caption plate in the lower third, the TRUE SPACE STORY title for the first
+    seconds, each shot's credit, and the subscribe line alone at the end."""
     from romanfeed import narration
     from romanfeed.render import ffmpeg
-    from romanfeed.render.cards import caption_card, short_cta_card
-    from romanfeed.render.ffmpeg import probe_duration
 
-    if not story.clips:
-        raise RuntimeError(f"{story.id}: no footage pinned")
+    if not story.shots:
+        raise RuntimeError(f"{story.id}: no shots pinned")
     s = cfg.shorts
     w, h, fps = s.width, s.height, s.fps
     dur = min(MAX_SECONDS, voice_secs + LEAD_IN + TAIL)
-    files = [fetch_clip(c.nasa_id, cache, c.kind) for c in story.clips]
-    lengths = [probe_duration(str(f)) if c.kind == "video" else 0.0 for f, c in zip(files, story.clips)]
-    segs = _segments(story, lengths, dur)
-
     work.mkdir(parents=True, exist_ok=True)
+    plan = timeline(story, voice_secs, dur)
+    segs = []
+    for i, (t0, t1, shot) in enumerate(plan):
+        src = fetch_shot(shot, cache)
+        seg = work / f"{story.id}.seg{i:02d}.mp4"
+        if shot.kind == "image":
+            _image_segment(src, shot, t1 - t0, seg, w, h, fps)
+        else:
+            _video_segment(src, shot, t1 - t0, seg, w, h, fps)
+        segs.append(seg)
+    listing = work / f"{story.id}.segs.txt"
+    listing.write_text("".join(f"file '{p.resolve()}'\n" for p in segs))
+    base = work / f"{story.id}.base.mp4"
+    ffmpeg.run(["-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(base)])
+
     audio = narration.mix_voice(voice_wav, music, work / f"{story.id}.mix.m4a", voice_start=LEAD_IN,
                                 duration=dur, music_gain=0.28)
-    layers: list[tuple[Path, str | None]] = []
-    kick = work / f"{story.id}.kicker.png"
-    _kicker(story, w, h).save(kick, "PNG")
-    layers.append((kick, f"lt(t,{dur - TAIL:.3f})"))
+    layers: list[tuple[Path, str]] = []
+
+    def add(img, name: str, enable: str):
+        png = work / f"{story.id}.{name}.png"
+        img.save(png, "PNG")
+        layers.append((png, enable))
+
+    add(_kicker(story, w, h), "kicker", f"lt(t,{KICKER_SECONDS:.3f})")
     body = " ".join(story.script)
     body_secs = voice_secs * len(body) / max(len(story.text()), 1)
-    for i, (t0, t1, text) in enumerate(narration.caption_chunks(body, start=LEAD_IN, duration=body_secs)):
-        png = work / f"{story.id}.cap{i:02d}.png"
-        caption_card(text, w, h).save(png, "PNG")
-        layers.append((png, f"between(t,{t0:.3f},{t1:.3f})"))
-    cta = work / f"{story.id}.cta.png"
-    handle = cfg.channel.handle or cfg.channel.name
-    short_cta_card(w, h, full_label=link_label, handle=handle, call=CALL).save(cta, "PNG")
-    layers.append((cta, f"gte(t,{LEAD_IN + body_secs:.3f})"))
+    end_at = LEAD_IN + body_secs
+    for i, (t0, t1, text) in enumerate(narration.caption_chunks(body, start=LEAD_IN, duration=body_secs,
+                                                                 words_per_chunk=5)):
+        add(caption(text, w, h), f"cap{i:02d}", f"between(t,{t0:.3f},{t1:.3f})")
+    labels: dict[str, list[tuple[float, float]]] = {}
+    for t0, t1, shot in plan:
+        labels.setdefault(shot.label, []).append((t0, min(t1, end_at)))
+    for j, (label, spans) in enumerate(labels.items()):
+        add(credit(label, w, h), f"credit{j}", "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in spans if b > a))
+    add(end_plate(w, h), "end", f"gte(t,{end_at:.3f})")
 
-    inputs, parts, labels = [], [], []
-    for k, (f, c, seg, length) in enumerate(zip(files, story.clips, segs, lengths)):
-        if c.kind == "video":
-            start = max(0.0, min(length * c.at, length - seg - 0.1))
-            inputs += ["-ss", f"{start:.3f}", "-t", f"{seg:.3f}", "-i", str(f)]
-            fg = f"[b{k}]scale=-2:{int(h * 0.56)},crop='min(iw,{w})':ih[fg{k}]"
-        else:
-            # A still drifts closer over its seconds (about 8%), shown whole across the frame's width.
-            inputs += ["-loop", "1", "-framerate", str(fps), "-t", f"{seg:.3f}", "-i", str(f)]
-            fg = (f"[b{k}]scale='{w}*(1+0.08*t/{seg:.3f})':-2:eval=frame,"
-                  f"crop='min(iw,{w})':'min(ih,{int(h * 0.62)})'[fg{k}]")
-        parts.append(
-            f"[{k}:v]fps={fps},setpts=PTS-STARTPTS,format=yuv420p,split[a{k}][b{k}];"
-            f"[a{k}]scale={w // 4}:{h // 4}:force_original_aspect_ratio=increase,crop={w // 4}:{h // 4},"
-            f"boxblur=6:2,eq=brightness=-0.18,scale={w}:{h}[bg{k}];{fg};"
-            f"[bg{k}][fg{k}]overlay=(W-w)/2:(H-h)/2,setsar=1,trim=duration={seg:.3f},setpts=PTS-STARTPTS[s{k}]")
-        labels.append(f"[s{k}]")
-    n = len(files)
-    parts.append(f"{''.join(labels)}concat=n={n}:v=1:a=0[base]")
-    prev = "[base]"
-    for j, (png, enable) in enumerate(layers):
-        idx = n + j
+    inputs = ["-i", str(base)]
+    parts, prev = [], "[0:v]"
+    for k, (png, enable) in enumerate(layers, start=1):
         inputs += ["-loop", "1", "-framerate", str(fps), "-i", str(png)]
-        en = f":enable='{enable}'" if enable else ""
-        parts.append(f"{prev}[{idx}:v]overlay=0:0:format=auto{en}[o{j}]")
-        prev = f"[o{j}]"
-    parts.append(f"{prev}fade=t=out:st={max(dur - 0.8, 0):.3f}:d=0.8,format=yuv420p[v]")
-    a_idx = n + len(layers)
-    ffmpeg.run([*inputs, "-i", str(audio), "-filter_complex", ";".join(parts), "-map", "[v]",
-                "-map", f"{a_idx}:a:0", "-t", f"{dur:.3f}", "-r", str(fps), "-c:v", "libx264", "-preset",
-                "veryfast", "-crf", "20", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
-    for png, _ in layers:
-        png.unlink(missing_ok=True)
+        parts.append(f"{prev}[{k}:v]overlay=0:0:format=auto:enable='{enable}'[o{k}]")
+        prev = f"[o{k}]"
+    parts.append(f"{prev}fade=t=out:st={max(dur - 0.6, 0):.3f}:d=0.6,format=yuv420p[v]")
+    a_idx = len(layers) + 1
+    ffmpeg.run([*inputs, "-i", str(audio), "-filter_complex", ";".join(parts), "-map", "[v]", "-map", f"{a_idx}:a:0",
+                "-t", f"{dur:.3f}", "-r", str(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)])
+    for p in [*segs, listing, base, *(png for png, _ in layers)]:
+        Path(p).unlink(missing_ok=True)
     Path(audio).unlink(missing_ok=True)
     return out
+
+
+def shot_count(story: Story) -> int:
+    return sum(len(g) for g in story.shots)
 
 
 # --- words ----------------------------------------------------------------------
@@ -458,8 +644,13 @@ def metadata(cfg, story: Story, *, link_id: str | None, link_label: str, tracks,
     lines = [" ".join(story.script), ""]
     lines += ["A true story, told in our own words. Every fact is from NASA:"]
     lines += [f"- {src.url}" for src in story.sources]
-    lines += ["", f"Footage: {story.credit} (NASA Image and Video Library: "
-                  + ", ".join(c.nasa_id for c in story.clips) + ").",
+    srcs = list(dict.fromkeys(sh.src if sh.kind != "svs" else "svs.gsfc.nasa.gov/" + sh.src.split(":")[1]
+                              for g in story.shots for sh in g))
+    kinds = sorted({w for g in story.shots for sh in g for w in ("illustration", "animation")
+                    if w in sh.label.lower()})
+    lines += ["", f"Footage: {story.credit}" + (f", including {' and '.join(kinds)}s" if kinds else "")
+              + " (NASA Image and Video Library and NASA Goddard's Scientific Visualization Studio: "
+              + ", ".join(srcs) + ").",
               "NASA does not endorse this channel or this video.",
               "Narration is a synthetic voice.", "",
               f"Music: {music} (composed for this channel)"]
@@ -482,4 +673,4 @@ def manifest(stories=STORIES) -> str:
     """The six stories as JSON (opener, sources, pinned clips) for the test log."""
     return json.dumps([{"id": s.id, "title": s.title, "opener": s.opener,
                         "sources": [src.url for src in s.sources],
-                        "clips": [c.nasa_id for c in s.clips]} for s in stories], indent=2)
+                        "shots": shot_count(s)} for s in stories], indent=2)
