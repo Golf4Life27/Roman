@@ -117,6 +117,112 @@ class Story:
         return " ".join((*self.script, CLOSER))
 
 
+# Shots, one group per sentence and one for the closing line. Labels say
+# "illustration" or "animation" wherever the picture is not a photograph.
+_JPL, _JPL_ILL = "NASA/JPL-Caltech", "NASA/JPL-Caltech illustration"
+_GSFC_ANIM = "NASA Goddard animation"
+_NH, _NH_ILL = "NASA/JHUAPL/SwRI", "NASA/JHUAPL/SwRI illustration"
+_SSI = "NASA/JPL-Caltech/Space Science Institute"
+
+
+def _i(src, cx=0.5, cy=0.5, zoom=1.0, move="in", label=_JPL):
+    return Shot(src, "image", cx, cy, zoom, move, 0.3, label)
+
+
+def _v(src, at, cx=0.5, cy=0.5, zoom=1.0, label=_JPL):
+    return Shot(src, "video", cx, cy, zoom, "still", at, label)
+
+
+_DSN_GOLDSTONE = "PIA23214"
+_ING_FIRST_FLIGHT = "JPL-20210419-TECHf-0001-First Video of NASA’s Ingenuity Mars Helicopter in Flight"
+_ING_OVERVIEW = "JPL-20200713-TECHf-0001-Mars Helicopter Mission Overview"
+
+_OPPORTUNITY_SHOTS = (
+    (_i("PIA04413", 0.47, 0.5, 1.0, "in", _JPL_ILL), _i(_DSN_GOLDSTONE, 0.37, 0.45, 1.1, "in"),
+     _i("PIA04928", 0.5, 0.32, 1.8, "down", _JPL_ILL)),
+    (_i("PIA04928", 0.5, 0.55, 1.0, "out", _JPL_ILL),),
+    (_i("PIA04413", 0.5, 0.72, 2.0, "right", _JPL_ILL), _i("PIA18614", 0.5, 0.5, 1.0, "right")),
+    (_i("PIA18615", 0.85, 0.65, 1.3, "left"),),
+    (_i("PIA14134", 0.4, 0.45, 1.6, "out"),),
+    (_i("PIA22329", 0.47, 0.8, 3.0, "left"), _i("PIA22549", 0.5, 0.5, 1.1, "in")),
+    (_i("PIA04413", 0.6, 0.45, 1.8, "left", _JPL_ILL), _i("PIA20328", 0.52, 0.47, 1.6, "in")),
+    (_i(_DSN_GOLDSTONE, 0.37, 0.4, 1.5, "up"),),
+    (_i("PIA23682", 0.3, 0.45, 1.0, "in"),),
+    (_i("PIA16923", 0.45, 0.6, 1.0, "up"), _i("PIA04928", 0.5, 0.55, 1.3, "out", _JPL_ILL)),
+    (_i("PIA04413", 0.47, 0.5, 1.0, "out", _JPL_ILL), _i("PIA18614", 0.6, 0.5, 1.2, "left")),
+)
+
+_VOYAGER_SHOTS = (
+    (_i("PIA17462", 0.62, 0.5, 1.2, "in", _JPL_ILL), _i("PIA04495", 0.38, 0.4, 1.1, "out", _JPL_ILL)),
+    (_i("PIA21746", 0.5, 0.5, 1.0, "up", "NASA"), _i("PIA26353", 0.45, 0.45, 1.0, "left", _JPL_ILL)),
+    (_i("PIA17462", 0.66, 0.45, 2.5, "out", _JPL_ILL), _i("PIA04495", 0.25, 0.35, 1.6, "in", _JPL_ILL)),
+    (_i("PIA04495", 0.4, 0.45, 2.2, "in", _JPL_ILL), _i("PIA26353", 0.5, 0.5, 1.6, "right", _JPL_ILL)),
+    (_i(_DSN_GOLDSTONE, 0.37, 0.45, 1.0, "in"), _i("PIA25136", 0.5, 0.5, 1.0, "up")),
+    (_i("PIA24163", 0.5, 0.5, 1.0, "in"),),
+    (_i("PIA17462", 0.62, 0.5, 1.6, "left", _JPL_ILL), _i("PIA04495", 0.38, 0.4, 1.0, "in", _JPL_ILL)),
+    (_i("PIA23682", 0.3, 0.45, 1.0, "in"), _i("PIA26147", 0.7, 0.5, 1.0, "left")),
+    (_i("PIA17462", 0.55, 0.5, 1.0, "right", _JPL_ILL),),
+    (_i("PIA26353", 0.45, 0.45, 1.0, "out", _JPL_ILL), _i("PIA17462", 0.62, 0.5, 1.2, "out", _JPL_ILL)),
+)
+
+_INGENUITY_SHOTS = (
+    (_i("PIA24466", 0.6, 0.4, 1.0, "in", _JPL_ILL), _v(_ING_FIRST_FLIGHT, 0.3, 0.49, 0.55, 1.8)),
+    (_i("PIA23963", 0.55, 0.45, 1.3, "right", _JPL_ILL), _v(_ING_OVERVIEW, 0.42, 0.5, 0.5, 1.0, "NASA/JPL-Caltech animation")),
+    (_v(_ING_FIRST_FLIGHT, 0.45, 0.49, 0.55, 1.8),),
+    (_i("PIA23882", 0.5, 0.5, 1.0, "in"), _i("PIA23882", 0.5, 0.35, 2.0, "out")),
+    (_i("PIA24593", 0.55, 0.75, 1.0, "down"), _i("PIA24793", 0.5, 0.75, 1.0, "in"), _i("PIA24801", 0.5, 0.5, 1.0, "left")),
+    (_v(_ING_OVERVIEW, 0.58, 0.67, 0.5, 1.0, "NASA/JPL-Caltech animation"), _i("PIA26242", 0.5, 0.5, 1.0, "right")),
+    (_i("PIA26243", 0.6, 0.55, 1.0, "in"), _i("PIA26243", 0.65, 0.6, 1.8, "in")),
+    (_i("PIA24466", 0.6, 0.35, 1.6, "out", _JPL_ILL),),
+    (_v(_ING_FIRST_FLIGHT, 0.7, 0.49, 0.55, 1.4), _i("PIA24466", 0.6, 0.4, 1.0, "out", _JPL_ILL)),
+)
+
+_HUBBLE_SHOTS = (
+    (_v("GSFC_20080519_HST_m10213-SlowLook1", 0.1, 0.6, 0.5, 1.0, _GSFC_ANIM),
+     _v("GSFC_20080520_HST_m10217_Zoom_Out", 0.05, 0.45, 0.5, 1.0, _GSFC_ANIM)),
+    (_i("s31-10-018", 0.5, 0.5, 1.0, "in", "NASA"), _i("s90-34002", 0.5, 0.5, 1.0, "out", "NASA illustration")),
+    (_v("GSFC_20080520_HST_m10214_Slow_Look2", 0.2, 0.5, 0.5, 1.0, _GSFC_ANIM),
+     _v("GSFC_20080520_HST_m10214_Slow_Look2", 0.55, 0.5, 0.5, 1.0, _GSFC_ANIM)),
+    (_v("GSFC_20080520_HST_m10216_Whip_Pan", 0.3, 0.5, 0.5, 1.0, _GSFC_ANIM),
+     _v("GSFC_20080519_HST_m10213-SlowLook1", 0.6, 0.6, 0.5, 1.0, _GSFC_ANIM)),
+    (_i("sts061-73-040", 0.5, 0.5, 1.0, "in", "NASA"),
+     _v("GSFC_20080519_HST_m10211_Predator_Atlantis", 0.45, 0.5, 0.5, 1.0, _GSFC_ANIM),
+     _i("sts061-99-009", 0.5, 0.45, 1.0, "up", "NASA")),
+    (_v("GSFC_20080519_HST_m10212_OutNaround", 0.5, 0.5, 0.5, 1.0, _GSFC_ANIM),),
+    (_v("GSFC_20080519_HST_m10212_OutNaround", 0.8, 0.5, 0.5, 1.0, _GSFC_ANIM),
+     _i("GSFC_20171208_Archive_e000018", 0.82, 0.5, 1.2, "in", "NASA/ESA"),
+     _v("GSFC_20080520_HST_m10216_Whip_Pan", 0.7, 0.5, 0.5, 1.0, _GSFC_ANIM)),
+    (_v("GSFC_20080519_HST_m10213-SlowLook1", 0.7, 0.6, 0.5, 1.0, _GSFC_ANIM),
+     _v("GSFC_20080520_HST_m10214_Slow_Look2", 0.85, 0.5, 0.5, 1.0, _GSFC_ANIM)),
+)
+
+_NEWHORIZONS_SHOTS = (
+    (_i("PIA10075", 0.32, 0.6, 1.3, "in", _NH_ILL), _i("PIA19703", 0.5, 0.45, 1.0, "out", _NH_ILL)),
+    (_i("PIA19873", 0.55, 0.5, 1.0, "in", _NH), _i("PIA10075", 0.7, 0.4, 1.2, "left", _NH_ILL)),
+    (_i("PIA10075", 0.3, 0.6, 2.2, "in", _NH_ILL), _i("PIA19703", 0.5, 0.45, 1.4, "right", _NH_ILL),
+     _i("PIA21590", 0.8, 0.55, 1.0, "up", _NH)),
+    (_i(_DSN_GOLDSTONE, 0.37, 0.45, 1.0, "in", _JPL),),
+    (_i("PIA25136", 0.5, 0.5, 1.0, "up", _JPL), _i("PIA11709", 0.5, 0.5, 1.0, "in", _NH),
+     _i("PIA20200", 0.6, 0.6, 1.5, "down", _NH)),
+    (_i("PIA21863", 0.4, 0.5, 1.0, "right", _NH),),
+    (_i("PIA11707", 0.45, 0.35, 1.5, "right", _NH), _i("PIA21863", 0.7, 0.5, 1.2, "left", _NH)),
+    (_i("PIA21590", 0.2, 0.55, 1.0, "up", _NH), _i("PIA10075", 0.4, 0.5, 1.0, "out", _NH_ILL)),
+)
+
+_CASSINI_SHOTS = (
+    (_i("PIA03883", 0.42, 0.35, 1.3, "in", _JPL_ILL), _i("PIA22768", 0.5, 0.5, 1.0, "up", _JPL_ILL)),
+    (_i("PIA21440", 0.43, 0.5, 1.0, "in", _JPL_ILL), _i("PIA06193", 0.5, 0.5, 1.2, "out", _SSI)),
+    (_i("PIA03883", 0.42, 0.35, 2.5, "left", _JPL_ILL),),
+    (_i("PIA23175", 0.5, 0.45, 1.0, "in", _JPL_ILL), _i("PIA23175", 0.5, 0.75, 1.6, "down", _JPL_ILL),
+     _i("PIA06193", 0.7, 0.5, 1.5, "left", _SSI)),
+    (_i("PIA22767", 0.36, 0.5, 1.6, "in", _JPL_ILL), _i("PIA21439", 0.45, 0.45, 1.0, "right", _JPL_ILL)),
+    (_i("PIA22768", 0.7, 0.8, 1.6, "in", _JPL_ILL), _i("PIA21440", 0.43, 0.5, 1.6, "in", _JPL_ILL),
+     _i("PIA22766", 0.72, 0.5, 1.0, "left", _JPL_ILL)),
+    (_i("PIA06193", 0.5, 0.5, 1.6, "in", _SSI), _i("PIA12735", 0.5, 0.5, 1.0, "right", _SSI)),
+    (_i("PIA03883", 0.42, 0.4, 1.0, "out", _JPL_ILL), _i("PIA06193", 0.5, 0.5, 1.0, "out", _SSI)),
+)
+
+
 _READ = "read Dec 22, 2026"
 
 STORIES: tuple[Story, ...] = (
@@ -141,7 +247,7 @@ STORIES: tuple[Story, ...] = (
                 "late on Feb. 12, 2019 the last commands; almost 15 years exploring the surface of Mars; "
                 "solar-powered rover"),),
         ("Opportunity rover", "Mars Exploration Rover animation", "Mars rover animation Spirit Opportunity", "Opportunity Mars dust storm", "MER"),
-        clips=(Clip("PIA15114", kind="image"), Clip("PIA08812", kind="image"), Clip("PIA22329", kind="image"), Clip("PIA22909", kind="image"),),
+        shots=_OPPORTUNITY_SHOTS,
         credit="NASA/JPL-Caltech",
         voice="en-US-Chirp3-HD-Kore",
     ),
@@ -167,7 +273,7 @@ STORIES: tuple[Story, ...] = (
                 "Launched in 1977 to fly by Jupiter and Saturn; No spacecraft has gone farther than NASA's "
                 "Voyager 1")),
         ("Voyager 1", "Voyager spacecraft animation", "Voyager", "Voyager interstellar", "Voyager launch 1977"),
-        clips=(Clip("PIA21746", kind="image"), Clip("PIA17049", kind="image"), Clip("JPL-20240425-VOYAGEf-0001-Voyager 1 Team Reacts to Receiving Engineering Data From Spacecraft", at=0.35), Clip("PIA17462", kind="image"),),
+        shots=_VOYAGER_SHOTS,
         credit="NASA/JPL-Caltech",
         voice="en-US-Chirp3-HD-Charon",
     ),
@@ -190,7 +296,7 @@ STORIES: tuple[Story, ...] = (
                 "Jan. 18, 2024 flight reached a maximum altitude of 40 feet (12 meters); one or more of its rotor "
                 "blades sustained damage during landing; no longer capable of flight"),),
         ("Ingenuity helicopter flight", "Ingenuity Mars helicopter"),
-        clips=(Clip("JPL-20210419-TECHf-0001-First Video of NASA’s Ingenuity Mars Helicopter in Flight", at=0.3), Clip("PIA24594", kind="image"), Clip("PIA25961", kind="image"), Clip("JPL-20210419-TECHf-0001-First Video of NASA’s Ingenuity Mars Helicopter in Flight", at=0.6),),
+        shots=_INGENUITY_SHOTS,
         credit="NASA/JPL-Caltech",
         voice="en-US-Chirp3-HD-Fenrir",
     ),
@@ -212,7 +318,7 @@ STORIES: tuple[Story, ...] = (
                 "1993 turned the telescope into an astronomical powerhouse, delivering the kind of images that had "
                 "initially been anticipated; Dec. 2, 1993: The space shuttle Endeavour blasts off"),),
         ("Hubble Space Telescope deployment", "Hubble Space Telescope animation", "Hubble 1990 deploy STS-31", "Hubble servicing mission 1993 animation", "Hubble"),
-        clips=(Clip("s31-04-027", kind="image"), Clip("GSFC_20080520_HST_m10216_Whip_Pan", at=0.1), Clip("GSFC_20080822_HST_m10329_Capture_005", at=0.2), Clip("GSFC_20080520_HST_m10216_Whip_Pan", at=0.5),),
+        shots=_HUBBLE_SHOTS,
         credit="NASA",
         voice="en-US-Chirp3-HD-Aoede",
     ),
@@ -240,7 +346,7 @@ STORIES: tuple[Story, ...] = (
                 "the first spacecraft to explore Pluto up close, flying by the dwarf planet and its moons on "
                 "July 14, 2015")),
         ("New Horizons Pluto flyby", "New Horizons spacecraft animation", "Pluto New Horizons", "Pluto flyover", "New Horizons"),
-        clips=(Clip("PIA20202", kind="image"), Clip("GSFC_20171208_Archive_e000684", kind="image"), Clip("PIA19873", kind="image"), Clip("PIA21863", kind="image"),),
+        shots=_NEWHORIZONS_SHOTS,
         credit="NASA/JHUAPL/SwRI",
         voice="en-US-Chirp3-HD-Puck",
     ),
@@ -263,7 +369,7 @@ STORIES: tuple[Story, ...] = (
                 "Having expended almost every bit of the rocket propellant it carried to Saturn; to avoid the "
                 "unlikely possibility of Cassini someday colliding with one of these moons (Enceladus and Titan)")),
         ("Cassini Grand Finale", "Cassini Saturn animation", "Cassini", "Cassini final plunge", "Saturn rings Cassini dive"),
-        clips=(Clip("PIA21439", kind="image"), Clip("PIA22767", kind="image"), Clip("PIA22768", kind="image"), Clip("PIA21895", kind="image"),),
+        shots=_CASSINI_SHOTS,
         credit="NASA/JPL-Caltech/Space Science Institute",
         voice="en-US-Chirp3-HD-Orus",
     ),
@@ -318,9 +424,9 @@ def provenance(meta: dict) -> tuple[bool, str]:
     return True, f"center {center}"
 
 
-def _get(url: str, **kw):
+def _get(url: str, headers_extra: dict | None = None, **kw):
     from romanfeed.sources.base import USER_AGENT
-    r = requests.get(url, timeout=60, headers={"User-Agent": USER_AGENT}, **kw)
+    r = requests.get(url, timeout=60, headers={"User-Agent": USER_AGENT, **(headers_extra or {})}, **kw)
     r.raise_for_status()
     return r
 

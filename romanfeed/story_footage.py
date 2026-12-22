@@ -54,7 +54,12 @@ def image_size(nasa_id: str) -> tuple[int, int]:
 
 
 def svs_search(query: str, limit: int = 8) -> list[dict]:
-    data = st._get(SVS_SEARCH, params={"search": query}).json()
+    r = st._get(SVS_SEARCH, params={"search": query}, headers_extra={"Accept": "application/json"})
+    try:
+        data = r.json()
+    except ValueError:
+        raise RuntimeError(f"not JSON (HTTP {r.status_code}, {r.headers.get('content-type')}): "
+                           f"{r.text[:120]!r}") from None
     out = []
     for r in data.get("results", []):
         if r.get("result_type") in SVS_KINDS:
