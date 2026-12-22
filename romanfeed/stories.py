@@ -117,6 +117,8 @@ STORIES: tuple[Story, ...] = (
                 "late on Feb. 12, 2019 the last commands; almost 15 years exploring the surface of Mars; "
                 "solar-powered rover"),),
         ("Opportunity rover", "Mars Exploration Rover animation", "Mars rover animation Spirit Opportunity", "Opportunity Mars dust storm", "MER"),
+        clips=(Clip("PIA15114", kind="image"), Clip("PIA08812", kind="image"), Clip("PIA22329", kind="image"), Clip("PIA22909", kind="image"),),
+        credit="NASA/JPL-Caltech",
     ),
     Story(
         "voyager1", "Voyager 1",
@@ -140,6 +142,8 @@ STORIES: tuple[Story, ...] = (
                 "Launched in 1977 to fly by Jupiter and Saturn; No spacecraft has gone farther than NASA's "
                 "Voyager 1")),
         ("Voyager 1", "Voyager spacecraft animation", "Voyager", "Voyager interstellar", "Voyager launch 1977"),
+        clips=(Clip("PIA21746", kind="image"), Clip("PIA17049", kind="image"), Clip("JPL-20240425-VOYAGEf-0001-Voyager 1 Team Reacts to Receiving Engineering Data From Spacecraft", at=0.35), Clip("PIA17462", kind="image"),),
+        credit="NASA/JPL-Caltech",
     ),
     Story(
         "ingenuity", "Ingenuity",
@@ -160,6 +164,8 @@ STORIES: tuple[Story, ...] = (
                 "Jan. 18, 2024 flight reached a maximum altitude of 40 feet (12 meters); one or more of its rotor "
                 "blades sustained damage during landing; no longer capable of flight"),),
         ("Ingenuity helicopter flight", "Ingenuity Mars helicopter"),
+        clips=(Clip("JPL-20210419-TECHf-0001-First Video of NASA’s Ingenuity Mars Helicopter in Flight", at=0.3), Clip("Mars Helicopter Flights VF 929 FINAL", at=0.45), Clip("PIA25961", kind="image"), Clip("JPL-20210419-TECHf-0001-First Video of NASA’s Ingenuity Mars Helicopter in Flight", at=0.6),),
+        credit="NASA/JPL-Caltech",
     ),
     Story(
         "hubble", "Hubble",
@@ -179,6 +185,8 @@ STORIES: tuple[Story, ...] = (
                 "1993 turned the telescope into an astronomical powerhouse, delivering the kind of images that had "
                 "initially been anticipated; Dec. 2, 1993: The space shuttle Endeavour blasts off"),),
         ("Hubble Space Telescope deployment", "Hubble Space Telescope animation", "Hubble 1990 deploy STS-31", "Hubble servicing mission 1993 animation", "Hubble"),
+        clips=(Clip("s31-04-027", kind="image"), Clip("GSFC_20080520_HST_m10216_Whip_Pan", at=0.1), Clip("GSFC_20080822_HST_m10329_Capture_005", at=0.2), Clip("GSFC_20080520_HST_m10216_Whip_Pan", at=0.5),),
+        credit="NASA",
     ),
     Story(
         "newhorizons", "New Horizons",
@@ -204,6 +212,8 @@ STORIES: tuple[Story, ...] = (
                 "the first spacecraft to explore Pluto up close, flying by the dwarf planet and its moons on "
                 "July 14, 2015")),
         ("New Horizons Pluto flyby", "New Horizons spacecraft animation", "Pluto New Horizons", "Pluto flyover", "New Horizons"),
+        clips=(Clip("PIA20202", kind="image"), Clip("GSFC_20171208_Archive_e000684", kind="image"), Clip("PIA19873", kind="image"), Clip("PIA21863", kind="image"),),
+        credit="NASA/JHUAPL/SwRI",
     ),
     Story(
         "cassini", "Cassini",
@@ -224,6 +234,8 @@ STORIES: tuple[Story, ...] = (
                 "Having expended almost every bit of the rocket propellant it carried to Saturn; to avoid the "
                 "unlikely possibility of Cassini someday colliding with one of these moons (Enceladus and Titan)")),
         ("Cassini Grand Finale", "Cassini Saturn animation", "Cassini", "Cassini final plunge", "Saturn rings Cassini dive"),
+        clips=(Clip("PIA21439", kind="image"), Clip("PIA22767", kind="image"), Clip("PIA22768", kind="image"), Clip("PIA21895", kind="image"),),
+        credit="NASA/JPL-Caltech/Space Science Institute",
     ),
 )
 
