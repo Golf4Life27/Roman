@@ -114,7 +114,7 @@ STORIES: tuple[Story, ...] = (
                 "received June 10; more than a thousand commands to restore contact; eight-month recovery effort; "
                 "late on Feb. 12, 2019 the last commands; almost 15 years exploring the surface of Mars; "
                 "solar-powered rover"),),
-        ("Opportunity rover", "Mars Exploration Rover animation"),
+        ("Opportunity rover", "Mars Exploration Rover animation", "Mars rover animation Spirit Opportunity", "Opportunity Mars dust storm", "MER"),
     ),
     Story(
         "voyager1", "Voyager 1",
@@ -137,7 +137,7 @@ STORIES: tuple[Story, ...] = (
          Source("https://science.nasa.gov/mission/voyager/voyager-1/", f"{_READ} (page updated Dec 11, 2026)",
                 "Launched in 1977 to fly by Jupiter and Saturn; No spacecraft has gone farther than NASA's "
                 "Voyager 1")),
-        ("Voyager 1", "Voyager spacecraft animation"),
+        ("Voyager 1", "Voyager spacecraft animation", "Voyager", "Voyager interstellar", "Voyager launch 1977"),
     ),
     Story(
         "ingenuity", "Ingenuity",
@@ -176,7 +176,7 @@ STORIES: tuple[Story, ...] = (
                 "be blurry; installation of corrective optics during Hubble's dramatic first servicing mission in "
                 "1993 turned the telescope into an astronomical powerhouse, delivering the kind of images that had "
                 "initially been anticipated; Dec. 2, 1993: The space shuttle Endeavour blasts off"),),
-        ("Hubble Space Telescope deployment", "Hubble Space Telescope animation"),
+        ("Hubble Space Telescope deployment", "Hubble Space Telescope animation", "Hubble 1990 deploy STS-31", "Hubble servicing mission 1993 animation", "Hubble"),
     ),
     Story(
         "newhorizons", "New Horizons",
@@ -201,7 +201,7 @@ STORIES: tuple[Story, ...] = (
          Source("https://science.nasa.gov/mission/new-horizons/", f"{_READ} (page updated May 11, 2026)",
                 "the first spacecraft to explore Pluto up close, flying by the dwarf planet and its moons on "
                 "July 14, 2015")),
-        ("New Horizons Pluto flyby", "New Horizons spacecraft animation"),
+        ("New Horizons Pluto flyby", "New Horizons spacecraft animation", "Pluto New Horizons", "Pluto flyover", "New Horizons"),
     ),
     Story(
         "cassini", "Cassini",
@@ -221,7 +221,7 @@ STORIES: tuple[Story, ...] = (
          Source("https://science.nasa.gov/mission/cassini/grand-finale/overview/", f"{_READ} (page updated Nov 3, 2024)",
                 "Having expended almost every bit of the rocket propellant it carried to Saturn; to avoid the "
                 "unlikely possibility of Cassini someday colliding with one of these moons (Enceladus and Titan)")),
-        ("Cassini Grand Finale", "Cassini Saturn animation"),
+        ("Cassini Grand Finale", "Cassini Saturn animation", "Cassini", "Cassini final plunge", "Saturn rings Cassini dive"),
     ),
 )
 
