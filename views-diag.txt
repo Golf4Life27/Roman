@@ -1,0 +1,98 @@
+read at 2026-12-23 13:10 UTC
+weeks: 2026-11-16..2026-11-22, 2026-11-23..2026-11-29, 2026-11-30..2026-12-06, 2026-12-07..2026-12-13, 2026-12-14..2026-12-20 | newer days: 2026-12-21..2026-12-22
+
+== DAILY VIEWS BY FORMAT ==
+day              Shorts   Long videos  Live streams         Other   total
+2026-11-16          648           137            26             0     811
+2026-11-17          469           116            61             0     646
+2026-11-18          560           147            21             0     728
+2026-11-19          819           180            10             0    1009
+2026-11-20          928           171             8             0    1107
+2026-11-21         1747           124            28             0    1899
+2026-11-22         1414           147            31             0    1592
+2026-11-23          914           149           100             0    1163
+2026-11-24         1055           100            26             0    1181
+2026-11-25         1636            97            35             0    1768
+2026-11-26          785            97            33             0     915
+2026-11-27          796           137            44             0     977
+2026-11-28          905           110            66             0    1081
+2026-11-29          494           122            39             0     655
+2026-11-30          421           142            60             0     623
+2026-12-01         1532            78            81             0    1691
+2026-12-02          970            96            64             0    1130
+2026-12-03          175            75            25             0     275
+2026-12-04          791           149            60             0    1000
+2026-12-05          893            94            43             0    1030
+2026-12-06          664           103           103             0     870
+2026-12-07          518           155            53             0     726
+2026-12-08          509           185            58             0     752
+2026-12-09          594           149           129             0     872
+2026-12-10          801           101           137             0    1039
+2026-12-11          806           131           377             0    1314
+2026-12-12         1115           164           101             0    1380
+2026-12-13         1836           171            67             0    2074
+2026-12-14          616           141            50             0     807
+2026-12-15          475           104           122             0     701
+2026-12-16          141           131            91             0     363
+2026-12-17          677           103            64             0     844
+2026-12-18          341            82           123             0     546
+2026-12-19          720            76            91             0     887
+2026-12-20         1051            77           186             0    1314
+
+== WEEKLY VIEWS BY FORMAT ==
+2026-11-16..2026-11-22: total 7792 | Shorts 6585, Long videos 1022, Live streams 185, Other 0
+2026-11-23..2026-11-29: total 7740 | Shorts 6585, Long videos 812, Live streams 343, Other 0
+2026-11-30..2026-12-06: total 6619 | Shorts 5446, Long videos 737, Live streams 436, Other 0
+2026-12-07..2026-12-13: total 8157 | Shorts 6179, Long videos 1056, Live streams 922, Other 0
+2026-12-14..2026-12-20: total 5462 | Shorts 4021, Long videos 714, Live streams 727, Other 0
+2026-12-21..2026-12-22: total 0 | Shorts 0, Long videos 0, Live streams 0, Other 0
+
+== TRAFFIC SOURCE BY WEEK (views) ==
+2026-11-30..2026-12-06: SHORTS/Shorts 4886; YT_SEARCH/Shorts 465; SUBSCRIBER/Long videos 368; RELATED_VIDEO/Long videos 232; YT_SEARCH/Live streams 155; EXT_URL/Live streams 97; RELATED_VIDEO/Live streams 89; YT_OTHER_PAGE/Shorts 59; NO_LINK_OTHER/Live streams 57; YT_SEARCH/Long videos 54; YT_CHANNEL/Long videos 38; NO_LINK_OTHER/Long videos 20; SUBSCRIBER/Live streams 17; PLAYLIST/Long videos 13
+2026-12-07..2026-12-13: SHORTS/Shorts 5048; YT_SEARCH/Shorts 909; RELATED_VIDEO/Live streams 591; SUBSCRIBER/Long videos 486; RELATED_VIDEO/Long videos 293; YT_CHANNEL/Long videos 117; EXT_URL/Live streams 99; YT_SEARCH/Long videos 95; YT_SEARCH/Live streams 88; YT_OTHER_PAGE/Shorts 78; YT_CHANNEL/Shorts 77; SUBSCRIBER/Live streams 63; NO_LINK_OTHER/Live streams 42; SUBSCRIBER/Shorts 31
+2026-12-14..2026-12-20: SHORTS/Shorts 3361; YT_SEARCH/Shorts 544; RELATED_VIDEO/Live streams 457; SUBSCRIBER/Long videos 312; RELATED_VIDEO/Long videos 241; YT_SEARCH/Long videos 106; YT_SEARCH/Live streams 103; YT_OTHER_PAGE/Shorts 73; EXT_URL/Live streams 72; SUBSCRIBER/Live streams 45; YT_CHANNEL/Long videos 21; NO_LINK_OTHER/Live streams 20; EXT_URL/Shorts 13; YT_OTHER_PAGE/Long videos 12
+2026-12-21..2026-12-22: 
+
+== UPLOADS PER WEEK (public + unlisted, by posting day UTC) ==
+2026-11-16..2026-11-22: ALL Shorts 54, ALL long/live 24, long/live 24, short:fly-into 3, short:regular 43, short:santa 1, short:sky-event 7
+2026-11-23..2026-11-29: ALL Shorts 57, ALL long/live 27, long/live 27, short:fly-into 8, short:reach/part 5, short:regular 34, short:santa 6, short:sky-event 4
+2026-11-30..2026-12-06: ALL Shorts 57, ALL long/live 26, long/live 26, short:fly-into 2, short:reach/part 4, short:regular 45, short:santa 6
+2026-12-07..2026-12-13: ALL Shorts 53, ALL long/live 30, long/live 30, short:fly-into 6, short:regular 30, short:roman 7, short:santa 6, short:sky-event 4
+2026-12-14..2026-12-20: ALL Shorts 53, ALL long/live 26, long/live 26, short:fly-into 9, short:reach/part 5, short:regular 31, short:santa 6, short:sky-event 2
+2026-12-21..2026-12-22: ALL Shorts 20, ALL long/live 8, long/live 8, short:fly-into 6, short:reach/part 5, short:regular 4, short:santa 3, short:sky-event 2
+
+== BY VIDEO: last full week vs the one before ==
+biggest losers:
+    -478    572 ->    94  posted 2026-12-13  Flying into NGC 4911
+    -419    421 ->     2  posted 2026-12-12  Flying into NGC 7090
+    -357    362 ->     5  posted 2026-12-12  Santa's Workshop LIVE 🎅 Watch the Elves Build Toys | Christmas Countdo
+    -348    353 ->     5  posted 2026-12-11  Flying into LEDA 1313424
+    -330    350 ->    20  posted 2026-12-13  Geminid meteor shower, Sun, Dec 13 | This Week in the Sky
+    -326    329 ->     3  posted 2026-12-13  Flying into the Lost Galaxy
+    -246    246 ->     0  posted 2026-12-10  Flying into NGC 4676
+    -228    232 ->     4  posted 2026-12-11  Flying into Abell 1689
+    -175    178 ->     3  posted 2026-12-12  Geminid meteor shower, Sun, Dec 13 | This Week in the Sky
+    -164    164 ->     0  posted 2026-12-06  Flying into the Coma Galaxy Cluster
+    -162    162 ->     0  posted 2026-12-10  Santa's Workshop LIVE 🎅 Watch the Elves Build Toys | Christmas Countdo
+    -140    142 ->     2  posted 2026-12-10  The region around the Ring Nebula by Hubble
+    -129    131 ->     2  posted 2026-12-08  Roman Space Telescope First Images | 8 Hours of NASA's Newest Views of
+    -119    121 ->     2  posted 2026-12-09  10 Million Stars in One Image: The Large Magellanic Cloud | Roman Spac
+    -114    209 ->    95  posted 2026-10-11  Lensing cluster Abell 383 by Hubble | Calm Space for Sleep
+biggest gainers:
+    +597      0 ->   597  posted 2026-12-18  The Orion Nebula's biggest stars by Hubble
+    +357      0 ->   357  posted 2026-12-20  Full supermoon, Wed, Dec 23 | This Week in the Sky
+    +350      0 ->   350  posted 2026-12-19  Flying into M51
+    +236      0 ->   236  posted 2026-12-14  Flying into the Phantom Galaxy
+    +196      0 ->   196  posted 2026-12-18  Flying into Arp 142
+    +157      0 ->   157  posted 2026-12-15  Santa's Workshop LIVE 🎅 Watch the Elves Build Toys | Christmas Countdo
+    +154      0 ->   154  posted 2026-12-19  Santa's Workshop LIVE 🎅 Watch the Elves Build Toys | Christmas Countdo
+    +143      0 ->   143  posted 2026-12-15  NuSTAR Finds a Pulse in Cigar Galaxy
+    +139      0 ->   139  posted 2026-12-20  Flying into the Needle Galaxy
+    +132      0 ->   132  posted 2026-12-20  Flying into ESO 137-001
+videos with views: 200 vs 200 (capped at 200 each)
+sum of per-video views: 8067 vs 5384
+
+== NEW SHORTS: views each, within their own posting week ==
+2026-11-30..2026-12-06: 57 new Shorts, 5126 views in-week (89.9 each); all Shorts views in week (top-200 list) 5346
+2026-12-07..2026-12-13: 56 new Shorts, 5389 views in-week (96.2 each); all Shorts views in week (top-200 list) 5578
+2026-12-14..2026-12-20: 56 new Shorts, 3420 views in-week (61.1 each); all Shorts views in week (top-200 list) 3770
