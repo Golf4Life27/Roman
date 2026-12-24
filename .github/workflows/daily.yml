@@ -29,7 +29,14 @@ on:
     # Earth photos now fill more days (config `earth:`), and `romanfeed
     # supply` says how many days the unused images cover. The weekly report
     # compares subscribers per day before and since the switch.
-    - cron: "0 3 * * *"       # 03:00 UTC daily
+    # Test 47 (tests.md, Dec 24): 00:37 UTC = 6:37pm CST, so the long
+    # videos publish about 8pm CT instead of about 5am CT (the 03:00 cron
+    # was starting around 09:00-10:00 UTC; top-of-hour crons run late).
+    # Evening Shorts drew 139 views each against 22 in the day (test 33).
+    # Off the :00 mark so GitHub starts it near on time, and after 00:00 UTC
+    # so the first evening run's date (the video's name) never repeats the
+    # morning run's. Back to "0 3 * * *" if the call on Jan 14 says so.
+    - cron: "37 0 * * *"      # 00:37 UTC daily (6:37pm CST)
   workflow_dispatch:
     inputs:
       mode:
