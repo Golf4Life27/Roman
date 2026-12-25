@@ -326,6 +326,15 @@ def run(cfg: ChannelConfig, yt, *, key: str, now: datetime | None = None, dry_ru
         except Exception as exc:
             log.exception("workshop: could not check its broadcasts")
             lines.append(f"workshop: could not check its broadcasts ({exc})")
+        # The one-night farewell stream (live/farewell.py): its broadcast before
+        # and during its night, its recording unlisted after. Its description
+        # carries neither the MARK above nor the workshop's.
+        from romanfeed.live import farewell
+        try:
+            lines += farewell.ensure(cfg, yt, key, now, work, dry_run=dry_run)
+        except Exception as exc:
+            log.exception("farewell: could not check its broadcast")
+            lines.append(f"farewell: could not check its broadcast ({exc})")
         # Switched off with unlist_when_off: its videos go unlisted, a batch a run.
         try:
             lines += workshop.wind_down(cfg, yt, dry_run=dry_run)
