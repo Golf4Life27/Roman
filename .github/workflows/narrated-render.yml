@@ -1,0 +1,47 @@
+# Draws the silent shots of a narrated long video, a few at a time so the
+# channel's own jobs keep their room. Never uploads to YouTube, has no
+# secrets, and its files delete themselves after a day.
+name: Narrated render
+on:
+  push:
+    branches: ["claude/narrated-*"]
+    paths: ["narrated/render.txt"]
+permissions:
+  contents: read
+concurrency:
+  group: narrated-render
+  cancel-in-progress: true
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          git fetch -q --depth 1 origin narrated-film-pictures
+          mkdir -p film work && git archive FETCH_HEAD img | tar -x -C film
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-inter
+          pip install -q numba numpy opencv-python-headless pillow scipy
+      - name: Draw this share of the shots
+        env:
+          NARRATED_ASSETS: ${{ github.workspace }}/film
+          NARRATED_WORK: ${{ github.workspace }}/work
+          NARRATED_CACHE: ${{ github.workspace }}/work/cache
+          NUMBA_NUM_THREADS: "1"
+          OPENCV_FOR_THREADS_NUM: "1"
+          OMP_NUM_THREADS: "1"
+        run: python -m narrated.farm ${{ matrix.part }} 8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.part }}
+          path: work/shots/*.mp4
+          retention-days: 1
+          compression-level: 0

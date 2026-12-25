@@ -19,7 +19,8 @@ SUN = .5329
 
 # ---------- time ----------
 def durations():
-    o = {}
+    o = {}; j = HERE/"durations.json"
+    if j.exists(): return json.loads(j.read_text())
     for i, *_ in LINES:
         with wave.open(str(VOICE/f"{i}.wav")) as w: o[i] = w.getnframes()/w.getframerate()
     return o

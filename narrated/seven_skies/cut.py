@@ -17,7 +17,7 @@ def sevens(tt):                                                     # quick look
 S7 = sevens(0)
 num = lambda k: labels((960, 200, str(k), 170, WHITE, "mm"))
 PLAN = [
- (["h1"], [V(world("C", (880, 1000), (820, 800), person=(2.0, 11.), fx=None), OUR, fin=.5)]),
+ (["h1"], [V(world("C", (880, 1000), (820, 800), person=(2.0, 11.), fx=None), OUR, fin=.25)]),
  (["h2"], [V(world("P", 1150, (760, 720), 0, (6, 0, 26), person=(-1.6, 11.), stars=star("P", RP, 1.5)), OUR)]),
  (["h3"], [V(world("X", (1500, 1750), 650, (4, -1), person=(1.8, 11.)), OUR, w=4.3), V(world("Xn", 1050, (900, 850), 0, person=(-2.2, 14.), stars=star("X", CR, 1.5)), at(note("Our drawing. Real star positions."), 0, 1e9), w=6.6)]),
  (["h4"], [V(S7[k], at(num(k+1), 0, 1e9, .08, .08), w=1.) for k in range(7)]),
@@ -153,6 +153,6 @@ if __name__ == "__main__":
         print(len(SHOTS), TOTAL/60)
     elif sys.argv[1] == "still":                      # one mid frame of each shot named
         for a in sys.argv[2:]:
-            k, _, u = a.partition("@"); k = int(k); s = SHOTS[k]; n = int(lerp(s["f0"], s["f1"]-1, float(u or .6))); cv2.imwrite(str(WORK/"st"/f"{k:03d}_{u or 6}.jpg"), cv2.resize(frame(k, n), (960, 540), interpolation=cv2.INTER_AREA)[..., ::-1])
+            k, _, u = a.partition("@"); k = int(k); s = SHOTS[k]; n = int(lerp(s["f0"], s["f1"]-1, float(u or .6))); (WORK/"st").mkdir(parents=True, exist_ok=True); cv2.imwrite(str(WORK/"st"/f"{k:03d}_{u or 6}.jpg"), cv2.resize(frame(k, n), (960, 540), interpolation=cv2.INTER_AREA)[..., ::-1])
     else:
         for k in map(int, sys.argv[2:]): render_shot(k); print(k, flush=True)

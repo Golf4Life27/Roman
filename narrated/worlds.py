@@ -28,7 +28,7 @@ class World: pass
 def _save(name, build):
     p = CACHE/f"{name}.npz"
     if not p.exists():
-        T = build(); np.savez(p, h=T.h, cell=T.cell, pack=T.pack, offs=T.offs)
+        T = build(); q = CACHE/f"{name}.{os.getpid()}.npz"; np.savez(q, h=T.h, cell=T.cell, pack=T.pack, offs=T.offs); q.replace(p)
     z = np.load(p); w = World(); w.h, w.cell, w.pack, w.offs = z["h"], float(z["cell"]), z["pack"], z["offs"]; w.hmax = float(w.h.max()); return w
 
 def mountains(seed, n=2048, amp=900, k=5, flat=.15, fine=1.):
@@ -160,4 +160,4 @@ def spot(w, seed, tries=900, open_=.03, want=.15):
         v = np.array([[h[(j+int(d*math.cos(a))) % n, (i+int(d*math.sin(a))) % n]-y for d in dd] for a in np.radians([-28, -14, 0, 14, 28])])/(dd*c)
         m = v.max(1); sc = min(m.max(), want)*3-abs(m[2]-open_)*4-max(0, m.max()-want*1.5)*4+m.std()*2-y/2500
         if best is None or sc > best[0]: best = (sc, i*c, y, j*c)
-    np.save(p, np.array(best[1:])); return np.array(best[1:])
+    q = CACHE/f"spot.{os.getpid()}.npy"; np.save(q, np.array(best[1:])); q.replace(p); return np.array(best[1:])
