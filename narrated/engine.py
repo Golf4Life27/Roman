@@ -163,7 +163,7 @@ def sky(dx, dy, dz, px, S, suns, discs, clouds, tex, camx, camz, out, hazeonly):
                 gr = max(.12, gr)
             f = cov*lim*gr*(1-occl)
             r += U[4]*f*ext; g += U[5]*f*eg; b += U[6]*f*eb
-            trans *= 1-cov
+            trans *= 1-cov; occl = 1-(1-occl)*(1-cov)
     if not hazeonly and dy > .002:
         for q in range(clouds.shape[0]):
             C = clouds[q]; t = C[0]/dy
@@ -199,7 +199,7 @@ def render(W, H, f, hy, yaw, cam, S, suns, discs, clouds, tex, h, cell, pack, of
                     lvf = math.log2(max(1., t/f/cell*1.6)); lv = min(int(lvf), offs.shape[0]-2); fr = min(1., lvf-lv)
                     texc(pack, offs, lv, wx, wz, c0); texc(pack, offs, lv+1, wx, wz, c1)
                     fg = 1-math.exp(-t*L/fogD)
-                    for c in range(3): c0[c] = (c0[c]*(1-fr)+c1[c]*fr)*(1-fg)+hz[c]*hazemix*fg
+                    for c in range(3): c0[c] = (c0[c]*(1-fr)+c1[c]*fr)*S[14+c]*(1-fg)+hz[c]*hazemix*fg
                     if first or hid:
                         for c in range(3): pc[c] = c0[c]
                     if ys < yb:
@@ -292,7 +292,7 @@ def traveller(hh=1000):
         return np.sqrt(sum(np.maximum(v, 0)**2 for v in q))+np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0)-r
     def sm(a, b, k): h = (.5+.5*(b-a)/k).clip(0, 1); return b+(a-b)*h-k*h*(1-h)
     def sdf(p):
-        fold = .28*np.sin(p[1]*1.5+np.sin(p[0]*.8)*1.2)+.16*np.sin(p[1]*2.9+p[0]*.7)
+        fold = .13*np.sin(p[1]*1.1+np.sin(p[0]*.8)*1.6)+.07*np.sin(p[1]*2.3+p[0]*1.3)
         d = box(p, (0, 65, 0), (11.6, 13.5, 7), 6.5)
         d = sm(d, cap(p, (-3.5, 50, 0), (3.5, 50, 0), 7.6, 7.6), 3)
         for s_, (kn, an) in ((-1, ((-7.4, 27, -1.6), (-8.2, 7.5, 1.2))), (1, ((8.4, 27.5, -.4), (10.2, 7.5, -.6)))):
@@ -323,7 +323,7 @@ def traveller(hh=1000):
     return a.astype(np.float32), N.astype(np.float32), (alb*ao).astype(np.float32)
 
 import os, tempfile
-_c = os.path.join(tempfile.gettempdir(), "traveller3.npz")
+_c = os.path.join(tempfile.gettempdir(), "traveller4.npz")
 if os.path.exists(_c): _z = np.load(_c); SPR, SPN, SPA = _z["a"], _z["n"], _z["b"]
 else:
     SPR, SPN, SPA = traveller(); np.savez(_c, a=SPR, n=SPN, b=SPA)
