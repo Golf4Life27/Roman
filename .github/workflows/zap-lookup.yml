@@ -1,0 +1,43 @@
+# Temporary, read-only: music claim check (Dec 24). Never merged.
+name: Zap Facts lookup
+on:
+  push:
+    branches: ["claude/zap-lookup"]
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[youtube]"
+      - name: Restore ledger (read only, never saved)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/state.db
+          key: ledger-none
+          restore-keys: ledger-
+      - name: Write OAuth token
+        env:
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          mkdir -p secrets
+          printf '%s' "$YOUTUBE_TOKEN_JSON" > secrets/youtube.token.json
+      - name: Check
+        env:
+          YOUTUBE_TOKEN_PATH: secrets/youtube.token.json
+        run: mkdir -p out && python scripts/zap_lookup.py 2>&1 | tee out/zap.txt
+      - name: Save
+        if: always()
+        run: |
+          rm -rf secrets
+          cd out
+          git init -q -b zap-out
+          git config user.name "zap"
+          git config user.email "zap@users.noreply.github.com"
+          git add -A && git commit -q -m "Music claim check for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" zap-out
