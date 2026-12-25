@@ -1,0 +1,59 @@
+name: Farewell scenes
+# Renders the one-night elves' way home (romanfeed/farewell, our own drawing
+# code). On a branch the reel is kept as an artifact for review. On main the
+# same reel (matched by a hash of the drawing code) is attached to the
+# farewell-scenes release, where the server downloads it
+# (romanfeed/live/farewell.py); it is rendered again only if there is none.
+on:
+  push:
+    paths: ["romanfeed/farewell/**", "romanfeed/workshop/art.py", ".github/workflows/farewell-scenes.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write   # create the release and attach the reel (main only)
+  actions: read     # find the branch's reel
+concurrency:
+  group: farewell-scenes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for a reel already rendered from this code
+        id: find
+        run: |
+          mkdir -p farewell-out
+          NAME=farewell-reel-$(cat romanfeed/farewell/*.py romanfeed/workshop/art.py | sha256sum | cut -c1-16)
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=20" \
+            --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].id // empty")
+          if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > reel.zip \
+              && unzip -o -q reel.zip -d farewell-out && [ -s farewell-out/farewell-reel.mp4 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.find.outputs.found != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - if: steps.find.outputs.found != 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q libcairo2-dev pkg-config fonts-dejavu-core ffmpeg
+          pip install -e . pycairo
+          python -m romanfeed.farewell.build farewell-out
+      - if: steps.find.outputs.found != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: farewell-out/farewell-reel.mp4
+          retention-days: 5
+          compression-level: 0
+      - name: Attach to the release
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release view farewell-scenes >/dev/null 2>&1 || \
+            gh release create farewell-scenes --title "The elves go home" \
+              --notes "One-night Christmas Eve reel for the live stream, our own drawing."
+          gh release upload farewell-scenes --clobber farewell-out/farewell-reel.mp4

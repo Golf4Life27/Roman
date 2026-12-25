@@ -334,6 +334,12 @@ def cmd_start(cfg: ChannelConfig, lib: Path, *, dry_run: bool = False) -> int:
         return 2
     night = datetime.now(ZoneInfo(cfg.live.timezone)).date()
     if not dry_run:
+        # One night only: the elves' way home, in this process, on the nightly
+        # key. The 24/7 process is not touched.
+        from romanfeed.live import farewell
+        if farewell.on_now(cfg, datetime.now(ZoneInfo(cfg.live.timezone))):
+            signal.signal(signal.SIGTERM, _sigterm)
+            return farewell.stream(cfg, lib)
         from romanfeed.live import workshop
         print(workshop.nudge(cfg, lib))
     if cfg.live.night_paused(night) and not dry_run:

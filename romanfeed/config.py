@@ -192,6 +192,27 @@ class WorkshopSettings:
 
 
 @dataclass
+class FarewellSettings:
+    """One extra live stream on one night (romanfeed/live/farewell.py): the
+    elves pack up and go home with Santa. It starts at `start` on `night`
+    (local date), on the nightly key while the nightly stream is paused, runs
+    `hours` and is over for good; its recording goes unlisted. The server can
+    only join at live.start_local, so until `handoff` a GitHub job sends the
+    video (farewell-early.yml) and from then on the server does."""
+    enabled: bool = False
+    night: str = ""
+    start: str = "19:00"
+    handoff: str = "21:03"
+    hours: float = 12.0
+    key_env: str = "YOUTUBE_STREAM_KEY"
+    release_tag: str = "farewell-scenes"
+    music_tag: str = "workshop-scenes"
+    music_file: str = "workshop-music.m4a"
+    thumbnail: str = "assets/farewell/thumbnail.jpg"
+    made_for_kids: bool = True
+
+
+@dataclass
 class LiveSettings:
     """The nightly live stream (romanfeed.live). Off unless the owner turns it on.
 
@@ -230,6 +251,8 @@ class LiveSettings:
     night_off_until: str = ""
     # The holiday workshop stream (WorkshopSettings), when there is one.
     workshop: Any = None
+    # The one-night farewell stream (FarewellSettings), when there is one.
+    farewell: Any = None
 
     def night_paused(self, night: date) -> bool:
         if not (self.night_off_from and self.night_off_until):
@@ -618,8 +641,10 @@ def _build_live(data: dict[str, Any] | None) -> LiveSettings:
     lanes = [_build(LaneSettings, x) for x in data.pop("lanes", None) or []]
     always = [_build(AlwaysSettings, x) for x in data.pop("always", None) or []]
     ws = data.pop("workshop", None)
+    fw = data.pop("farewell", None)
     live = _build(LiveSettings, data)
     live.workshop = _build(WorkshopSettings, ws) if ws else None
+    live.farewell = _build(FarewellSettings, fw) if fw else None
     live.lanes = lanes
     live.always = always
     return live
