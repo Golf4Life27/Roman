@@ -55,9 +55,9 @@ def starfield(home):
     u = np.vstack([u, q]); m = np.append(m, fm); c = np.vstack([c, bv_rgb(r.uniform(0, 1.4, n))])
     return u, 10**(-.4*m), c
 _mw = band(512, 6, 1.7, 88)
-def draw_stars(img, tr, home, R, f, hy, yaw, gain, flux_pow=.62, rad_=.85, mw=1.):
+def draw_stars(img, tr, home, R, f, hy, yaw, gain, flux_pow=.74, rad_=.85, mw=1.):
     u, F, c = starfield(home); d = u@R.T
-    splat(img, tr, d, (F*60)**flux_pow*.05, c, W, H, f, hy, yaw, gain, rad_)
+    splat(img, tr, d, np.minimum((F*60)**flux_pow*.30, 26.), c, W, H, f, hy, yaw, gain, rad_)
     if mw:
         s = 8; yy, xx = np.mgrid[0:H//s, 0:W//s]; dx = ((xx+.5)*s-W/2)/f; dy = (hy-(yy+.5)*s)/f; cy, sy = math.cos(yaw), math.sin(yaw)
         v = np.stack([dx*cy+sy, dy, cy-dx*sy], -1); v /= np.linalg.norm(v, axis=-1, keepdims=True); g = v@R
@@ -66,7 +66,7 @@ def draw_stars(img, tr, home, R, f, hy, yaw, gain, flux_pow=.62, rad_=.85, mw=1.
         w = np.exp(-(b/.16)**2)*(.55+.75*np.exp(-(l/1.0)**2)); dust = smooth(n1*.7+n2*.45-np.abs(b)*9, .0, 1.1)
         g = (w*(1+.35*n1+.22*n2)).clip(0)*(1-.72*dust*np.exp(-(b/.07)**2))
         g = cv2.resize(g.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)[..., None]
-        img += g*tr[..., None]*np.array([.020, .017, .021], np.float32)*gain*mw
+        img += (g.clip(0)**1.5)*tr[..., None]*np.array([.066, .054, .062], np.float32)*gain*mw
 def eq_px(R, v, f, hy, yaw):
     d = R@(np.asarray(v, float)/np.linalg.norm(v)); cy, sy = math.cos(yaw), math.sin(yaw); X = d[0]*cy-d[2]*sy; Z = d[0]*sy+d[2]*cy
     return W/2+X/Z*f, hy-d[1]/Z*f
@@ -117,7 +117,7 @@ def meter(ratio, label, col, col2=None, r2=0, l2=""):
     im, d = layer(); X0, Y0, X1, Y1 = 1290, 640, 1836, 968; k = 3
     p = Image.new("RGBA", ((X1-X0)*k, (Y1-Y0)*k), (0, 0, 0, 0)); q = ImageDraw.Draw(p); w, h = p.size
     q.rounded_rectangle((0, 0, w-1, h-1), 30*k, fill=(8, 11, 18, 208), outline=(255, 255, 255, 60), width=k)
-    big_ = min(236*k, 236*k); D2 = min(big_, 58*k*ratio) if ratio < 5 else 560*k if ratio > 40 else big_ ; D1 = max(D2/ratio, 5*k); cy = 176*k
+    big_ = 192*k; D2 = min(big_, 58*k*ratio) if ratio < 5 else 560*k if ratio > 40 else big_ ; D1 = max(D2/ratio, 5*k); cy = 164*k
     if ratio > 40: cx2 = w-30*k+D2*.18; 
     else: cx2 = w-150*k
     m = Image.new("L", p.size, 0); ImageDraw.Draw(m).rounded_rectangle((2*k, 2*k, w-2*k, h-2*k), 29*k, fill=255)
@@ -142,15 +142,15 @@ def lerp(a, b, u): return a+(b-a)*u
 # ---------- shot kinds ----------
 def world(name, f=1500., hy=640., yaw=0., mv=(0, 0, 0), person=(2.2, 12.), seed=1, eye=2.3, floor=True, rise=0, fx=None, stars=None, exp=1., ease=False, frad=None, foff=(1., 9.5), shake=0., post_=None, grain=.006, bloom=.10, near=None, sky_k=None):
     two = lambda v: v if isinstance(v, tuple) else (v, v)
-    def draw(u, t, dur, n):
+    def draw(u, t, dur, n, holder=None, T=0.):
         w = load_(name); k = ez(u) if ease else u; F = math.exp(lerp(math.log(two(f)[0]), math.log(two(f)[1]), k)); HY = lerp(*two(hy), k); Y = rad(lerp(*two(yaw), k)); E = lerp(*two(eye), k); ex = lerp(*two(exp), k)
         if shake: r = lambda s: math.sin(t*s+1)*.6+math.sin(t*s*2.3+2)*.4; HY += shake*r(9.); Y += shake*r(7.1)/F
         cam = spot(w, seed).copy(); cam[1] += rise if not isinstance(rise, tuple) else lerp(*rise, k); cam = cam+np.array(mv, float)*t
-        st = dict(S=w.S.copy(), suns=[list(s) for s in w.suns], discs=[], clouds=[list(c) for c in w.clouds], key=list(w.key), amb=np.array(w.amb, float), shs=w.shs, shc=w.shc, frad=frad, exp=ex, stars=stars, t=t, u=u, F=F, HY=HY, Y=Y, dur=dur, cam=cam)
+        st = dict(S=w.S.copy(), suns=[list(s) for s in w.suns], discs=[], clouds=[list(c) for c in w.clouds], key=list(w.key), amb=np.array(w.amb, float), shs=w.shs, shc=w.shc, frad=frad, exp=ex, stars=stars, t=t, u=u, F=F, HY=HY, Y=Y, dur=dur, cam=cam, T=T)
         for c in st["clouds"]: c[10] += t*22; c[15] = t*.012
         for s in st["suns"]: s[17] = t*.35
         if fx: fx(st)
-        suns = np.array(st["suns"], float).reshape(-1, 18); discs = np.array(st["discs"], float).reshape(-1, 13); cl = np.array(st["clouds"], float).reshape(-1, 16)
+        suns = np.array(st["suns"], float).reshape(-1, 18); discs = np.array(st["discs"], float).reshape(-1, 15); cl = np.array(st["clouds"], float).reshape(-1, 16)
         img = np.zeros((H, W, 3), np.float32); tr = np.zeros((H, W), np.float32); dep = np.zeros((H, W), np.float32)
         render(W, H, F, HY, Y, cam, st["S"], suns, discs, cl, w.tex, w.h, w.cell, w.pack, w.offs, w.fog, 1., w.hmax, near or w.near, img, tr, dep)
         if floor:
@@ -161,6 +161,7 @@ def world(name, f=1500., hy=640., yaw=0., mv=(0, 0, 0), person=(2.2, 12.), seed=
         if person and floor: put_traveller(img, tr, F, HY, Y, E, person, W, H, st["key"], st["amb"])
         if st.get("front"): st["front"](img, tr, st)
         o = post(img, exposure=st["exp"], bloom=st.get("bloom", bloom), grain=grain, seed=n).astype(np.float32)
+        if holder is not None: holder.update(st)
         if post_: o = post_(o, st)
         return o
     return draw

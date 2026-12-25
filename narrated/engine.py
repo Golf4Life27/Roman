@@ -357,7 +357,7 @@ def splat(img, tr, dirs, flux, cols, W, H, f, hy, yaw, gain, rad):
         if Z <= .02: continue
         X = x*cy-z*sy; u = W/2+X/Z*f; v = hy-y/Z*f
         if u < -9 or v < -9 or u > W+9 or v > H+9: continue
-        F = flux[k]*gain; s = rad*(1+.35*max(0., math.log10(max(F, 1e-3))+.3)); R = int(3*s+1.5)
+        F = flux[k]*gain; s = rad*(1+.75*max(0., math.log10(max(F, 1e-3))+.35)); R = int(3*s+1.5)
         p = F/(s*s)
         for j in range(int(v)-R, int(v)+R+1):
             if j < 0 or j >= H: continue
@@ -390,3 +390,13 @@ def post(img, exposure=1., bloom=.10, vig=.28, grain=.012, seed=0, sat=1.06):
     if grain:
         r = np.random.default_rng(seed); g = r.standard_normal((H//2, W//2), dtype=np.float32); x = x+cv2.resize(g, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]*grain
     return (np.clip(x, 0, 1)*255+.5).astype(np.uint8)
+
+@njit(fastmath=True, parallel=False, cache=True)
+def full_sky(W, H, f, S, suns, discs, clouds, tex, img, tr):
+    """No ground at all: open space straight ahead."""
+    o = np.zeros(4); px = 1/f
+    for y in range(H):
+        for x in range(W):
+            sky((x+.5-W/2)/f, (H/2-y-.5)/f, 1., px, S, suns, discs, clouds, tex, 0., 0., o, False)
+            for c in range(3): img[y, x, c] = o[c]
+            tr[y, x] = o[3]
