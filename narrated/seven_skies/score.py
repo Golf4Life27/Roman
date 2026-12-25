@@ -152,8 +152,13 @@ def main(out):
     compose(); v = voices(); mu = music+reverb(wet)*.55; ef = fx+reverb(fxwet, 2.2, 9)*.4
     act = maximum_filter1d((np.abs(v[::480]) > .012).astype(np.float32), 45); act = np.interp(np.arange(N), np.arange(len(act))*480, uniform_filter1d(act, 40)).astype(np.float32)
     print("music rms", np.sqrt((mu**2).mean()), "fx", np.sqrt((ef**2).mean()), "voice", np.sqrt((v**2).mean()))
-    m = mu*.62*(1-.52*act)+ef*.62*(1-.45*act); room = reverb(np.stack([v, v])*.5, .5, 21, 250, 5000)*.05
-    x = lim(np.tanh((m+v+room)*1.05)); f = int(.9*SR); x[:, -f:] *= np.linspace(1, 0, f)
+    m = mu*.62*(1-.44*act)+ef*.62*(1-.45*act)
+    k = np.ones(N, np.float32)                                      # no line is ever fought by a storm or a drum
+    for i in START:
+        a, b = int(START[i]*SR), int((START[i]+DUR[i])*SR); q = max(np.sqrt((m[:, c:c+SR//2]**2).mean()) for c in range(a, max(a+1, b-SR//2), SR//4)) if b-a > SR//2 else .02
+        k[a:b] = min(1., .040/max(q, 1e-6))
+    m = m*uniform_filter1d(k, int(.30*SR)); room = reverb(np.stack([v, v])*.5, .5, 21, 250, 5000)*.05
+    x = lim(np.tanh((m+v+room)*1.52*.8)/.8); f = int(.9*SR); x[:, -f:] *= np.linspace(1, 0, f)
     for name, y in ((out, x), (str(out).replace(".wav", "_music.wav"), m)):
         w = wave.open(str(name), "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y.T, -1, 1)*32767).astype("<i2").tobytes()); w.close()
 if __name__ == "__main__": main(sys.argv[1])
