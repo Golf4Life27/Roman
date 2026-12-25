@@ -1,13 +1,15 @@
 # Draws the silent shots of a narrated long video, a few at a time so the
-# channel's own jobs keep their room. Never uploads to YouTube, has no
-# secrets, and its files delete themselves after a day.
+# channel's own jobs keep their room. Never uploads to YouTube and has no
+# YouTube token. The shots come back compressed and locked to the certificate
+# in narrated/pack.pem on short-lived side branches, so an unpublished video
+# is never in public view.
 name: Narrated render
 on:
   push:
     branches: ["claude/narrated-*"]
     paths: ["narrated/render.txt"]
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: narrated-render
   cancel-in-progress: true
@@ -19,7 +21,7 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7]
+        part: [0, 1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,10 +40,17 @@ jobs:
           NUMBA_NUM_THREADS: "1"
           OPENCV_FOR_THREADS_NUM: "1"
           OMP_NUM_THREADS: "1"
-        run: python -m narrated.farm ${{ matrix.part }} 8
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shots-${{ matrix.part }}
-          path: work/shots/*.mp4
-          retention-days: 1
-          compression-level: 0
+        run: python -m narrated.farm ${{ matrix.part }} 5
+      - name: Compress, lock and leave on a side branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p small box
+          for f in work/shots/*.mp4; do ffmpeg -loglevel error -y -i "$f" -c:v libx264 -preset slow -crf 19 -maxrate 14M -bufsize 28M -pix_fmt yuv420p -profile:v high -level 4.1 -g 48 -bf 3 "small/$(basename "$f")" < /dev/null; done
+          du -sh small
+          tar -cf s.tar -C small .
+          openssl cms -encrypt -binary -aes256 -stream -outform DER -in s.tar -out s.cms narrated/pack.pem
+          mkdir -p box; split -b 90M s.cms box/part.
+          cd box && git init -q && git checkout -q -b "narrated-shots-${{ matrix.part }}" && git add . \
+            && git -c user.name=bot -c user.email=noreply@github.com commit -qm "Locked shots [skip ci]" \
+            && git push -qf "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" "HEAD:narrated-shots-${{ matrix.part }}"

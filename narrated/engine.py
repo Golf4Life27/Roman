@@ -144,7 +144,7 @@ def sky(dx, dy, dz, px, S, suns, discs, clouds, tex, camx, camz, out, hazeonly):
     for q in range(suns.shape[0]):
         U = suns[q]; c = dx*U[0]+dy*U[1]+dz*U[2]; c = min(1., max(-1., c)); ang = math.acos(c); R = U[3]
         ed = max(0., ang-R)
-        gl = U[10]*math.exp(-ed/U[11])+U[12]*math.exp(-ed/U[13])
+        gl = (.12 if hazeonly else 1.)*U[10]*math.exp(-ed/U[11])+U[12]*math.exp(-ed/U[13])
         low = 1+S[11]*math.exp(-e/.10)
         r += U[7]*gl*low; g += U[8]*gl*low; b += U[9]*gl*low
         if not hazeonly and ang < R+2*px:

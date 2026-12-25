@@ -16,6 +16,10 @@ def sevens(tt):                                                     # quick look
     return [world("K", 1500, 640, 0, (3, 0, 12), **a), world("C", (900, 960), 720, 0, **a), world("B", 1300, 640, 0, (6, 0, 20), **a), world("R", 1300, 660, fx=f_grow(.35), **a), world("P", 1300, 660, 0, (4, 0, 12), stars=star("P", RP, 1.3), **a), world("T", 1500, 660, fx=f_tplanets(T_disc(-13, 12.)), **a), world("X", 1500, 640, **a)]
 S7 = sevens(0)
 num = lambda k: labels((960, 200, str(k), 170, WHITE, "mm"))
+def two_views(a, b, q):
+    """One shot number, two camera places, with a hard cut at share q."""
+    def view(u, t, dur, n): return a(u/q, t, dur*q, n) if u < q else b((u-q)/(1-q), t-dur*q, dur*(1-q), n)
+    return view
 PLAN = [
  (["h1"], [V(world("C", (880, 1000), (820, 800), person=(2.0, 11.), fx=None), OUR, fin=.25)]),
  (["h2"], [V(world("P", 1150, (760, 720), 0, (6, 0, 26), person=(-1.6, 11.), stars=star("P", RP, 1.5)), OUR)]),
@@ -41,14 +45,14 @@ PLAN = [
  (["c7"], [V(world("Cn", (1200, 1300), (700, 760), (4, 0), person=(-2., 11.)), at(IMAG, T("c7", .30), 1e9), w=.5), V(world("Cn", 1050, (980, 1040), 0, floor=False, person=None, fx=lambda s: s.update(front=f_glints)), at(IMAG, 0, 1e9), w=.5)]),
  (["c8"], [V(world("Cn", 1050, 820, 4, person=(2.2, 12.), fx=lambda s: s.update(mid=f_glints), seed=2), ib("c8"))]),
  (["c9"], [V(world("Cn", (1300, 1150), (760, 700), 0, person=(1.6, 12.), fx=lambda s: s.update(mid=f_glints)), fout=.4)]),
- (["b1"], [V(world("B", (1500, 1350), (520, 660), 0, (6, 0, 26), person=(2.4, 12.), ease=True), at(title_card(3, "HD 189733 b", "About 64 light-years away"), T("b1", .45), 1e9, .5, .3), OUR, fin=.4)]),
+ (["b1"], [V(two_views(world("B", (1500, 1350), (520, 660), 0, (6, 0, 26), person=(2.4, 12.), ease=True), world("B", (1150, 1300), (600, 640), -6, (6, 0, 22), person=(2.2, 9.5), seed=3), .40), at(title_card(3, "HD 189733 b", "About 64 light-years away"), T("b1", .45), 1e9, .5, .3), OUR, fin=.4)]),
  (["b2"], [V(pic("GSFC_20171208_Archive_e001427", "Illustration: NASA, ESA, M. Kornmesser", (.5, .5, 1.0), (.5, .5, 1.12)), mb("b2"), w=.52), V(pic("s31-76-034", "Hubble. Photo: NASA", (.55, .42, 1.0), (.45, .46, 1.1)), mb("b2"), w=.48)]),
  (["b3"], [V(world("B", 1100, (300, 240), (-4, 2), (10, 0, 40), floor=False, person=None), w=.42), V(world("B", (1900, 2100), 560, -14, (16, 0, 30), floor=False, person=None, seed=2), w=.58)]),
  (["b4"], [V(world("B", 1250, 640, 0, (70, 0, 20), person=(2., 11.), shake=3., seed=2), at(big("5,000 mph", "winds"), T("b4", .12), 1e9), w=.32), V(world("B", 1350, 640, 0, (120, 0, 10), person=(1.8, 10.), shake=5., fx=lambda s: s.update(front=f_rain)), at(IMAG, T("b4", .42), 1e9), w=.36), V(world("B", 1900, 720, 4, (160, 0, 10), person=(1.2, 10.), shake=7., fx=lambda s: s.update(front=f_rain)), at(IMAG, 0, 1e9), w=.32)]),
  (["b5"], [V(world("B", 1100, 600, 0, (90, 0, 10), person=(-2., 11.), shake=3., fx=lambda s: s.update(front=f_rain) if s["t"] > .45*s["dur"] else None), at(MEAS, T("b5"), T("b5", .42), .2, .12), at(IMAG, T("b5", .46), T("b5", 1.1), .12, .3))]),
  (["b6"], [V(world("B", (1500, 1650), 700, 2, (5, 0, 16), person=(1.8, 11.5)), at(MB_, T("b6", .1), 1e9), OUR, w=.36), V(world("B", (1300, 1500), (620, 660), -6, (6, 0, 14), person=(-1., 7.5), seed=3), at(big("Hydrogen sulfide", "the rotten egg smell, found in Webb's data", 130, 150, 110), T("b6", .52), 1e9), w=.64)]),
  (["b7", "b8"], [V(world("B", (1500, 1200), (640, 700), 0, (4, 0, 14), person=(1.6, 13.), seed=2), fout=.4)]),
- (["r1", "r2"], [V(world("R", 1500, (560, 690), 0, (3, 0, 9), person=(2.2, 12.), ease=True, fx=f_grow(55.7)), card(4, "HD 80606 b", "About 200 light-years away", "r1"), OUR, fin=.4)]),
+ (["r1", "r2"], [V(two_views(world("R", 1500, (560, 690), 0, (3, 0, 9), person=(2.2, 12.), ease=True, fx=f_grow(55.7)), world("R", (2100, 1900), 690, (-3, 1), (2, 0, 6), person=(-1.6, 14.), fx=f_grow(55.7), seed=2), .52), card(4, "HD 80606 b", "About 200 light-years away", "r1"), OUR, fin=.4)]),
  (["r3", "r4", "r5", "r6"], [V(world("R", (1500, 1320), 690, 0, (3, 0, 9), person=(2.2, 12.), fx=f_grow(lambda s: r_days(s["T"])), seed=1), o_grow)]),
  (["r7"], [V(world("R", (1320, 1250), (690, 720), 0, (3, 0, 9), person=(2.2, 12.), fx=f_grow(0.)), o_grow, w=.5), V(world("R", 1250, 800, (-3, 1), (6, 0, 16), person=(-1.8, 11.5), fx=f_grow(0.02), seed=2), at(big("800×", "the light of two months ago"), 0, 1e9), w=.5)]),
  (["r8"], [V(pic("PIA20913", "Spitzer. "+NJ, (.45, .5, 1.02), (.55, .5, 1.12)), mb("r8"), w=.42), V(pic("PIA20066", "Simulation: NASA/JPL-Caltech/MIT/Principia College", (.5, .5, 1.0), (.5, .5, 1.25), .8), mb("r8"), at(big("980°F → 2,240°F", "in six hours", 130, 820, 110), T("r8", .55), 1e9), w=.58)]),
