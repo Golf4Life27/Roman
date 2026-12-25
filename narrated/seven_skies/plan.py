@@ -140,14 +140,14 @@ def plant_sprites():
     for v in range(7):
         k = 2; S_ = 620*k; im = Image.new("L", (S_, S_), 0); rim = Image.new("L", (S_, S_), 0); d = ImageDraw.Draw(im); e = ImageDraw.Draw(rim); n = [1, 2, 3, 3, 4, 2, 5][v]
         for j in range(n):
-            x = S_/2+(j-(n-1)/2)*S_*.19+r.uniform(-.03, .03)*S_; top = S_*r.uniform(.16, .50); w = S_*r.uniform(.13, .24)*(1 if n > 1 else 1.35); hh = w*r.uniform(.42, .55); tilt = r.uniform(-9, 9)
+            x = S_/2+(j-(n-1)/2)*S_*[.19, .19, .19, .19, .17, .15][n]+r.uniform(-.03, .03)*S_; top = S_*r.uniform(.16, .50); w = S_*r.uniform(.13, .24)*(1 if n > 1 else 1.35); w = min(w, S_*.485-abs(x-S_/2)); hh = w*r.uniform(.42, .55); tilt = r.uniform(-9, 9)
             px = [(S_/2+(x-S_/2)*(1-(1-q)**2)+math.sin(q*3+j)*6*k, S_-(S_-top)*q) for q in np.linspace(0, 1, 24)]
             for a, b in zip(px, px[1:]): d.line((*a, *b), fill=255, width=int(k*lerp(13, 6, (S_-a[1])/S_)))
-            L = Image.new("L", (S_, S_), 0); dl = ImageDraw.Draw(L); dl.ellipse((x-w, top-hh, x+w, top+hh), fill=255); dl.pieslice((x-w*.16, top-hh*1.3, x+w*.16, top-hh*.4), 60, 120, fill=0); L = L.rotate(tilt, center=(x, top), resample=Image.BICUBIC); im.paste(255, (0, 0), L)
+            L = Image.new("L", (S_, S_), 0); dl = ImageDraw.Draw(L); dl.ellipse((x-w, top-hh, x+w, top+hh), fill=255); L = L.rotate(tilt, center=(x, top), resample=Image.BICUBIC); im.paste(255, (0, 0), L)
             Q = Image.new("L", (S_, S_), 0); dq = ImageDraw.Draw(Q); dq.ellipse((x-w, top-hh, x+w, top+hh), fill=255); dq.ellipse((x-w*1.01, top-hh+5*k, x+w*1.01, top+hh+5*k), fill=0)
             for g in range(9): z = (g-4)/4; dq.line((x, top+hh*.9, x+z*w*.95, top-hh*math.sqrt(max(0, 1-z*z*.9))), fill=58, width=2*k)
             rim.paste(255, (0, 0), Q.rotate(tilt, center=(x, top), resample=Image.BICUBIC).point(lambda q: q)) if False else rim.paste(Q.rotate(tilt, center=(x, top), resample=Image.BICUBIC), (0, 0), L)
-        out.append((np.asarray(im.resize((620, 620), Image.LANCZOS), np.float32)/255, np.asarray(rim.resize((620, 620), Image.LANCZOS), np.float32)/255))
+        out.append((np.asarray(im, np.float32)/255, np.asarray(rim, np.float32)/255))
     return out
 def field(n=520, seed=2, z0=6., z1=260., keep=lambda x, z: True, hmin=1.6, hmax=5.5, sway=1.):
     r = np.random.default_rng(seed); z = z0*(z1/z0)**r.random(n); x = r.uniform(-1, 1, n)*(z*.75+4); P = sorted([(z_, x_, r.uniform(hmin, hmax), int(r.integers(0, 7)), r.uniform(0, 6)) for x_, z_ in zip(x, z) if keep(x_, z_)], reverse=True)
@@ -156,7 +156,7 @@ def field(n=520, seed=2, z0=6., z1=260., keep=lambda x, z: True, hmin=1.6, hmax=
         for z, x, h, v, ph in P:
             z = z-cx
             if z < 3.2: continue
-            ph_ = h/z*F; X = W/2+x/z*F; Y = HY+2.3/z*F; a, q = sp[v]; k = ph_/620
+            ph_ = h/z*F; X = W/2+x/z*F; Y = HY+2.3/z*F; a, q = sp[v]; k = ph_/1240
             x0, x1, y0, y1 = int(X-ph_/2)-3, int(X+ph_/2)+3, int(Y-ph_)-3, int(Y)+3
             if x1 < 0 or x0 >= W or ph_ < 3: continue
             X0, X1, Y0, Y1 = max(0, x0), min(W, x1), max(0, y0), min(H, y1)
