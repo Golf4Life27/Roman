@@ -194,12 +194,16 @@ class WorkshopSettings:
 @dataclass
 class FarewellSettings:
     """One extra live stream on one night (romanfeed/live/farewell.py): the
-    elves pack up and go home with Santa. It starts at live.start_local on
-    `night` (local date), on the nightly key while the nightly stream is
-    paused, runs `hours` and is over for good; its recording goes unlisted."""
+    elves pack up and go home with Santa. It starts at `start` on `night`
+    (local date), on the nightly key while the nightly stream is paused, runs
+    `hours` and is over for good; its recording goes unlisted. The server can
+    only join at live.start_local, so until `handoff` a GitHub job sends the
+    video (farewell-early.yml) and from then on the server does."""
     enabled: bool = False
     night: str = ""
-    hours: float = 10.0
+    start: str = "19:00"
+    handoff: str = "21:03"
+    hours: float = 12.0
     key_env: str = "YOUTUBE_STREAM_KEY"
     release_tag: str = "farewell-scenes"
     music_tag: str = "workshop-scenes"

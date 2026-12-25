@@ -49,7 +49,7 @@ class YT:
     def liveBroadcasts(self):
         return types.SimpleNamespace(**{n: self._f(n, r) for n, r in (
             ("list", {"items": self.casts}), ("insert", {"id": "new"}), ("bind", {}), ("delete", {}),
-            ("transition", {}))})
+            ("transition", {}), ("update", {}))})
 
     def videos(self):
         return types.SimpleNamespace(update=self._f("update", {}), list=self._f("videos", lambda kw: {
@@ -68,10 +68,10 @@ def _b(state, bid="f1", desc=fw.DESCRIPTION):
             "status": {"lifeCycleStatus": state}}
 
 
-def test_one_night_from_nine_to_seven(cfg):
-    assert fw.window(cfg) == (AT(24, 21), AT(25, 7))
+def test_one_night_from_seven_to_seven(cfg):
+    assert fw.window(cfg) == (AT(24, 19), AT(25, 7)) and fw.handoff(cfg) == AT(24, 21, 3)
     assert fw.on_now(cfg, AT(24, 21)) and fw.on_now(cfg, AT(25, 3))
-    for t in (AT(24, 20), AT(25, 7), AT(25, 21), AT(23, 21)):
+    for t in (AT(24, 18), AT(25, 7), AT(25, 21), AT(23, 21)):
         assert not fw.on_now(cfg, t)
 
 
@@ -98,17 +98,17 @@ def test_no_brand_words_anywhere(cfg):
 
 def test_makes_one_public_broadcast_for_kids(cfg, tmp_path):
     yt = YT()
-    out = fw.ensure(cfg, yt, "k", AT(24, 20), tmp_path)
+    out = fw.ensure(cfg, yt, "k", AT(24, 18), tmp_path)
     (ins,) = yt.did("insert")
     assert ins["body"]["status"] == {"privacyStatus": "public", "selfDeclaredMadeForKids": True}
-    assert ins["body"]["snippet"]["scheduledStartTime"] == "2026-12-25T03:00:00Z"
-    assert ins["body"]["contentDetails"]["enableAutoStart"] and ins["body"]["contentDetails"]["enableAutoStop"]
+    assert ins["body"]["snippet"]["scheduledStartTime"] == "2026-12-25T01:00:00Z"
+    assert ins["body"]["contentDetails"]["enableAutoStart"] and not ins["body"]["contentDetails"]["enableAutoStop"]
     assert yt.did("bind")[0]["streamId"] == "sid" and "created" in out[0]
 
 
 def test_leaves_the_one_it_has_and_helps_it_live(cfg, tmp_path):
     yt = YT([_b("ready"), _b("live", "santa", ws.MARK)], active=True)
-    fw.ensure(cfg, yt, "k", AT(24, 20), tmp_path)
+    fw.ensure(cfg, yt, "k", AT(24, 18), tmp_path)
     assert not yt.did("insert") and not yt.did("transition")
     fw.ensure(cfg, yt, "k", AT(24, 21, 10), tmp_path)
     assert [t["id"] for t in yt.did("transition")] == ["f1"]
@@ -150,10 +150,12 @@ def test_streams_to_the_end_and_waits_for_a_late_reel(cfg, tmp_path, monkeypatch
             raise OSError("404")
         return tmp_path / "r.mp4", tmp_path / "m.m4a"
     monkeypatch.setattr(fw, "fetch", fetch)
-    monkeypatch.setattr(fw, "_sleep", lambda s: None)
+    slept = []
+    monkeypatch.setattr(fw, "_sleep", slept.append)
     monkeypatch.setattr(always, "stream_forever", lambda make, s, **kw: got.update(s=s, cmd=make(s)) or 0)
     assert fw.stream(cfg, tmp_path, clock=lambda: AT(24, 21, 1)) == 0
     assert got["s"] == 10 * 3600 - 60 and len(tries) == 3 and "copy" in got["cmd"]
+    assert slept[-1] == 123                                                # 21:03 and 3 s: after the GitHub job stops
 
 
 def test_live_start_runs_it_without_touching_the_cozy_process(cfg, tmp_path, monkeypatch):
@@ -176,3 +178,43 @@ def test_live_start_runs_it_without_touching_the_cozy_process(cfg, tmp_path, mon
     cfg.live.farewell = off
     Now.t = AT(24, 21)
     assert run.cmd_start(cfg, tmp_path) == 0
+
+
+def _early(cfg, tmp_path, monkeypatch, yt, start=AT(24, 19, 10)):
+    clock, runs = {"t": start}, []
+    monkeypatch.setenv("YOUTUBE_STREAM_KEY", "k")
+    monkeypatch.setattr(fw, "fetch", lambda c, w: (tmp_path / "r", tmp_path / "m"))
+    monkeypatch.setattr(fw.threading, "Thread", lambda **kw: types.SimpleNamespace(start=lambda: None))
+
+    def tick(s):
+        clock["t"] += timedelta(seconds=s)
+
+    def forever(make, s, **kw):
+        runs.append((clock["t"], s, make(s)[-1]))
+        tick(s)
+        return 0
+    monkeypatch.setattr(fw, "_sleep", tick)
+    monkeypatch.setattr(always, "stream_forever", forever)
+    assert fw.early(cfg, yt, tmp_path, clock=lambda: clock["t"]) == 0
+    return runs
+
+
+def test_the_early_job_stops_at_the_handoff_when_the_server_is_there(cfg, tmp_path, monkeypatch):
+    runs = _early(cfg, tmp_path, monkeypatch, YT([_b("ready")], active=True))
+    assert [(r[0] + timedelta(seconds=r[1])) for r in runs] == [AT(24, 21, 3)]
+    assert runs[0][2].startswith("rtmps://")
+    assert _early(cfg, tmp_path, monkeypatch, YT(), start=AT(24, 21)) == []       # too late: the server has it
+
+
+def test_the_early_job_goes_on_when_the_server_does_not_come(cfg, tmp_path, monkeypatch):
+    runs = _early(cfg, tmp_path, monkeypatch, YT([_b("ready")], active=False))
+    assert len(runs) == 2 and runs[1][0] + timedelta(seconds=runs[1][1]) == AT(25, 0, 50)
+
+
+def test_auto_stop_goes_on_after_the_handoff(cfg, tmp_path):
+    b = _b("live") | {"contentDetails": {"enableAutoStop": False, "enableDvr": True}}
+    yt = YT([b], active=True)
+    fw.ensure(cfg, yt, "k", AT(24, 21, 5), tmp_path)
+    assert not yt.did("update")
+    fw.ensure(cfg, yt, "k", AT(24, 21, 20), tmp_path)
+    assert yt.did("update")[0]["body"]["contentDetails"] == {"enableAutoStop": True, "enableDvr": True}

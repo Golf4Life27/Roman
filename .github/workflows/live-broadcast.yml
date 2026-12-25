@@ -30,6 +30,7 @@ on:
     - cron: "13 17 * * *"   # 12:13 CDT
     - cron: "43 19 * * *"   # 14:43 CDT
     - cron: "13 22 * * *"   # 17:13 CDT
+    - cron: "7 13 * * *"    # 07:07 CST: ends and unlists the farewell stream (live/farewell.py)
     - cron: "13 3 * * *"    # 22:13 CDT, for the 24/7 stream
     - cron: "13 7 * * *"    # 02:13 CDT, for the 24/7 stream
   # A change to the channel config takes effect at once (the job is safe to

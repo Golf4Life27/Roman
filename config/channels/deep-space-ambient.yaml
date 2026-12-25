@@ -654,12 +654,15 @@ live:
     shorts_until: "2026-12-25"
   # One night only (romanfeed/live/farewell.py), Alex on Dec 24: "Put up one
   # last Santa themed live for the rest of the night... all the elves on
-  # shelves leaving the house for the season". 9 PM Dec 24 to 7 AM Dec 25 CT,
-  # then its recording goes unlisted by itself. The workshop above stays off.
+  # shelves leaving the house for the season", then "Start it sooner before kids go
+  # to sleep". From about 7 PM Dec 24 (GitHub sends it, farewell-early.yml),
+  # the server from 9:03 PM, to 7 AM Dec 25 CT; then its recording goes unlisted by itself. The workshop above stays off.
   farewell:
     enabled: true
     night: "2026-12-24"
-    hours: 10
+    start: "19:00"
+    handoff: "21:03"
+    hours: 12
   # The live network (romanfeed/live/lanes.py, owner approved 2026-10-20): two
   # more cozy streams beside the 21:00 one, each nearly round the clock as two
   # 11.5 h sessions a day (each ends < 12 h and is saved as a replay), each on
