@@ -78,7 +78,7 @@ def o_cas(lines=True, names=True, ring_=None):
     def g(o, s):
         P = {k: eq_px(CR, radec(*v)-HOME["X"], s["F"], s["HY"], s["Y"]) for k, v in CAS.items()}; q = list(P.values()); lay = np.zeros((H, W, 4), np.float32)
         if lines:
-            a = np.zeros((H, W), np.uint8); L = ez(s["t"]/2.4)*4
+            a = np.zeros((H, W), np.uint8); L = ez(s["t"]/2.4)*4 if lines is True or s["T"] < T("x6", .8) else 4.
             for i in range(4):
                 e = min(1., max(0., L-i)); 
                 if e <= 0: break

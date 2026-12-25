@@ -22,7 +22,7 @@ def two_views(a, b, q):
     return view
 PLAN = [
  (["h1"], [V(world("C", (880, 1000), (820, 800), person=(2.0, 11.), fx=None), OUR, fin=.25)]),
- (["h2"], [V(world("P", 1150, (760, 720), 0, (6, 0, 26), person=(-1.6, 11.), stars=star("P", RP, 1.5)), OUR)]),
+ (["h2"], [V(world("P", 1150, (760, 720), 0, (6, 0, 26), person=(-1.6, 11.), stars=star("P", RP, 1.5)), at(note("Our drawing"), 0, 1e9))]),
  (["h3"], [V(world("X", (1500, 1750), 650, (4, -1), person=(1.8, 11.)), OUR, w=4.3), V(world("Xn", 1050, (900, 850), 0, person=(-2.2, 14.), stars=star("X", CR, 1.5)), at(note("Our drawing. Real star positions."), 0, 1e9), w=6.6)]),
  (["h4"], [V(S7[k], at(num(k+1), 0, 1e9, .08, .08), w=1.) for k in range(7)]),
  (["h5"], [V(world("T", (1500, 1650), 640, (-2, 1), person=(2.2, 11.), fx=f_tplanets(T_disc(-13, 13))), at(MEAS, T("h5", .33), T("h5", .62)), at(IMAG, T("h5", .66), T("h5", 1.1)))]),

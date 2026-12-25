@@ -156,7 +156,7 @@ def main(out):
     k = np.ones(N, np.float32)                                      # no line is ever fought by a storm or a drum
     for i in START:
         a, b = int(START[i]*SR), int((START[i]+DUR[i])*SR); q = max(np.sqrt((m[:, c:c+SR//2]**2).mean()) for c in range(a, max(a+1, b-SR//2), SR//4)) if b-a > SR//2 else .02
-        k[a:b] = min(1., .040/max(q, 1e-6))
+        k[a:b] = min(1., .030/max(q, 1e-6))
     m = m*uniform_filter1d(k, int(.30*SR)); room = reverb(np.stack([v, v])*.5, .5, 21, 250, 5000)*.05
     x = lim(np.tanh((m+v+room)*1.52*.8)/.8); f = int(.9*SR); x[:, -f:] *= np.linspace(1, 0, f)
     for name, y in ((out, x), (str(out).replace(".wav", "_music.wav"), m)):
