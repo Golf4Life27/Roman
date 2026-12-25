@@ -20,13 +20,14 @@ jobs:
     timeout-minutes: 60
     env:
       GH_TOKEN: ${{ github.token }}
-      NAME: farewell-reel-${{ hashFiles('romanfeed/farewell/*.py', 'romanfeed/workshop/art.py') }}
     steps:
       - uses: actions/checkout@v4
       - name: Look for a reel already rendered from this code
         id: find
         run: |
           mkdir -p farewell-out
+          NAME=farewell-reel-$(cat romanfeed/farewell/*.py romanfeed/workshop/art.py | sha256sum | cut -c1-16)
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
           id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=20" \
             --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)][0].id // empty")
           if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > reel.zip \
