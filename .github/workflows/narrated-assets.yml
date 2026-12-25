@@ -1,12 +1,12 @@
 # Voices and NASA picture candidates for the narrated long videos.
 # Never uploads to YouTube and has no YouTube token: results go to the
-# narrated-assets-out branch for the video to be built and watched first.
+# narrated-pictures-out branch for the video to be built and watched first.
 name: Narrated assets
 on:
   workflow_dispatch:
   push:
     branches: ["claude/narrated-*"]
-    paths: ["narrated/**/script.py", "narrated/**/fetch*.py", "narrated/**/want.txt", ".github/workflows/narrated-assets.yml"]
+    paths: ["narrated/**/want.json", ".github/workflows/narrated-assets.yml"]
 permissions:
   contents: write
 concurrency:
@@ -20,14 +20,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -q -e . faster-whisper
+      - run: pip install -q -e . 
       - name: Voices and pictures
         env:
           GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
-        run: python narrated/seven_skies/fetch.py
+        run: python narrated/seven_skies/fetch2.py
       - name: Keep the results on a side branch
         run: |
-          cd narrated-out && git init -q && git checkout -q -b narrated-assets-out
+          cd narrated-out && git init -q && git checkout -q -b narrated-pictures-out
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -qm "Narrated assets ${{ github.run_id }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" narrated-assets-out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" narrated-pictures-out

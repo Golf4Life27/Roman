@@ -31,7 +31,7 @@ LINES = [
     ("c7", A, "Walk with me to the edge of the night side, where it's cooler. There, vapor coming off the lava could turn into clouds. Not water. Mineral clouds, glinting, and lit from underneath by the ground.", .4),
     ("c8", B, "That one's imagined. But it's NASA doing the imagining.", .6),
     ("c9", A, "So far, every sky has looked wrong the second you saw it. The next one is worse. It looks right.", 1.0),
-    ("b1", A, "Stop three. H D one eight nine seven three three b. And it's blue. A deep, familiar, come-on-home kind of blue.", .5),
+    ("b1", A, "Stop three. And it's blue. A deep, familiar, come-on-home kind of blue. Its name is H D one eight nine seven three three b.", .5),
     ("b2", B, "The blue is measured. In 2013, astronomers using Hubble worked out this planet's true color.", .4),
     ("b3", A, "But there's no ocean down there. The blue comes from a hazy sky, full of tiny grains of the same kind of stuff that glass is made from.", .4),
     ("b4", A, "The wind blows at about five thousand miles an hour. And if it rains here, it rains glass. Only it wouldn't fall. At that speed, it comes in sideways.", .5),
