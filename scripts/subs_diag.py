@@ -17,7 +17,7 @@ print("\n== SHORTS SUBS PER DAY (Analytics, creatorContentType=SHORTS) ==")
 rows = _query(yta, date(2026, 12, 13), END, "views,subscribersGained,subscribersLost", dimensions="day,creatorContentType", sort="day")
 per = defaultdict(lambda: [0, 0, 0])
 for r in rows:
-    if r["creatorContentType"] == "SHORTS":
+    if FORMAT_LABELS.get(r["creatorContentType"], r["creatorContentType"]) == "Shorts":
         d = r["day"]
         per[d] = [int(r["views"]), int(r["subscribersGained"]), int(r["subscribersLost"])]
 for d in sorted(per):
@@ -36,15 +36,20 @@ for s in shorts60:
                         else "how long to reach" if s.reach else "scale" if s.scale else "roman" if s.roman
                         else "imagined world" if s.imagined else "regular hook" if s.style == "hook" else "calm")
 
+uploads_pl = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+UPLOADS, tok = [], None
+while True:
+    resp = yt.playlistItems().list(part="contentDetails", playlistId=uploads_pl, maxResults=50, pageToken=tok).execute()
+    UPLOADS += [it["contentDetails"]["videoId"] for it in resp.get("items", [])]
+    tok = resp.get("nextPageToken")
+    if not tok:
+        break
+print("uploads:", len(UPLOADS))
 for a, b in ((END - timedelta(days=13), END), (END - timedelta(days=6), END)):
-    allrows, start = [], 1
-    while True:
-        rs = _query(yta, a, b, "views,subscribersGained,subscribersLost", dimensions="video", sort="-views",
-                    maxResults=200, startIndex=start)
-        allrows += rs
-        if len(rs) < 200:
-            break
-        start += 200
+    allrows = []
+    for i in range(0, len(UPLOADS), 200):
+        allrows += _query(yta, a, b, "views,subscribersGained,subscribersLost", dimensions="video",
+                          filters="video==" + ",".join(UPLOADS[i:i + 200]))
     ids = [r["video"] for r in allrows]
     meta = {}
     for i in range(0, len(ids), 50):
