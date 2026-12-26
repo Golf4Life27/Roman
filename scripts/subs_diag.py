@@ -1,6 +1,5 @@
-"""Read-only: where do subscribers come from? (Dec 26). Uploads nothing."""
+"""Read-only, run 2 (Dec 26): full per-kind totals, Shorts subs per day, test sections. Uploads nothing."""
 import re
-import statistics
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
@@ -12,86 +11,55 @@ from romanfeed.state import Ledger
 yt, yta = client(), analytics_client()
 today = date.today()
 print(f"read at {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
-ch = yt.channels().list(part="statistics", mine=True).execute()["items"][0]["statistics"]
-print("live subscriber count:", ch.get("subscriberCount"))
+END = date(2026, 12, 23)   # last complete day per run 1
 
-# --- complete days ---
-daily = _query(yta, today - timedelta(days=30), today, "views,subscribersGained,subscribersLost", dimensions="day", sort="day")
-dv = {r["day"]: r for r in daily}
-days = sorted(dv)
-last_complete = None
-for d in reversed(days):
-    prior = [int(dv[x]["views"]) for x in days if x < d][-7:]
-    if prior and int(dv[d]["views"]) >= 0.6 * statistics.median(prior):
-        last_complete = date.fromisoformat(d)
-        break
-print("days in Analytics:", days[0], "to", days[-1], "| last complete day (views >= 60% of prior-7 median):", last_complete)
-print("\n== DAILY (views, gained, lost) ==")
-for d in days[-16:]:
-    r = dv[d]
-    print(d, r["views"], "+" + str(r["subscribersGained"]), "-" + str(r["subscribersLost"]))
+print("\n== SHORTS SUBS PER DAY (Analytics, creatorContentType=SHORTS) ==")
+rows = _query(yta, date(2026, 12, 13), END, "views,subscribersGained,subscribersLost", dimensions="day,creatorContentType", sort="day")
+per = defaultdict(lambda: [0, 0, 0])
+for r in rows:
+    if r["creatorContentType"] == "SHORTS":
+        d = r["day"]
+        per[d] = [int(r["views"]), int(r["subscribersGained"]), int(r["subscribersLost"])]
+for d in sorted(per):
+    print(d, "views", per[d][0], "+%d -%d" % (per[d][1], per[d][2]))
+for a, b in (("2026-12-13", "2026-12-19"), ("2026-12-20", END.isoformat())):
+    ds = [d for d in per if a <= d <= b]
+    g = sum(per[d][1] for d in ds); v = sum(per[d][0] for d in ds); l = sum(per[d][2] for d in ds)
+    print(f"{a}..{b}: {len(ds)} days, Shorts views {v}, gained {g}, lost {l}, gained/day {g / max(1, len(ds)):.2f}")
 
-end = last_complete
-w7 = (end - timedelta(days=6), end)
-w14 = (end - timedelta(days=13), end)
-for a, b in (w14, w7):
-    print(f"\n== WINDOW {a}..{b} ==")
-    t = _query(yta, a, b, "views,subscribersGained,subscribersLost")
-    print("total:", t)
-    print("-- by format (creatorContentType):")
-    for r in _query(yta, a, b, "views,subscribersGained,subscribersLost", dimensions="creatorContentType"):
-        v, g, l = int(r["views"]), int(r["subscribersGained"]), int(r["subscribersLost"])
-        print(f"  {FORMAT_LABELS.get(r['creatorContentType'], r['creatorContentType'])}: views {v}, gained {g}, lost {l}, "
-              f"gained per 1,000 {1000 * g / v:.1f}" if v else f"  {r['creatorContentType']}: views 0, gained {g}, lost {l}")
-    for dim in ("insightTrafficSourceType", "insightPlaybackLocationType", "subscribedStatus"):
-        try:
-            rows = _query(yta, a, b, "views,subscribersGained,subscribersLost", dimensions=dim, sort="-views")
-            print(f"-- by {dim}:", "; ".join(f"{r[dim]} v{r['views']} +{r['subscribersGained']} -{r['subscribersLost']}" for r in rows[:12]))
-        except Exception as exc:
-            try:
-                rows = _query(yta, a, b, "views", dimensions=dim, sort="-views")
-                print(f"-- by {dim}: subscriber split NOT GIVEN by YouTube ({str(exc)[:90]}); views only:",
-                      "; ".join(f"{r[dim]} {r['views']}" for r in rows[:12]))
-            except Exception as exc2:
-                print(f"-- by {dim}: not given ({str(exc2)[:120]})")
+with Ledger("data/state.db") as led:
+    shorts60 = ss.collect(yt, yta, led, "deep-space-ambient", END - timedelta(days=60), END)
+    s20 = ss.collect(yt, yta, led, "deep-space-ambient", date(2026, 12, 20), today)
+kind = {}
+for s in shorts60:
+    kind[s.video_id] = ("story" if s.story else f"part {s.part}" if s.part else "fly-into" if s.fly else "sky event" if s.sky
+                        else "how long to reach" if s.reach else "scale" if s.scale else "roman" if s.roman
+                        else "imagined world" if s.imagined else "regular hook" if s.style == "hook" else "calm")
 
-    # per video
-    rows = _query(yta, a, b, "views,subscribersGained,subscribersLost,estimatedMinutesWatched",
-                  dimensions="video", sort="-subscribersGained", maxResults=200)
-    ids = [r["video"] for r in rows]
+for a, b in ((END - timedelta(days=13), END), (END - timedelta(days=6), END)):
+    allrows, start = [], 1
+    while True:
+        rs = _query(yta, a, b, "views,subscribersGained,subscribersLost", dimensions="video", sort="-views",
+                    maxResults=200, startIndex=start)
+        allrows += rs
+        if len(rs) < 200:
+            break
+        start += 200
+    ids = [r["video"] for r in allrows]
     meta = {}
     for i in range(0, len(ids), 50):
-        for it in yt.videos().list(part="snippet,contentDetails,liveStreamingDetails", id=",".join(ids[i:i + 50])).execute().get("items", []):
+        for it in yt.videos().list(part="contentDetails,liveStreamingDetails", id=",".join(ids[i:i + 50])).execute().get("items", []):
             m = re.match(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", it["contentDetails"].get("duration") or "")
             secs = sum(int(x or 0) * k for x, k in zip(m.groups(), (86400, 3600, 60, 1))) if m else 0
-            tags = [t.lower() for t in it["snippet"].get("tags") or []]
-            meta[it["id"]] = (it["snippet"]["title"], it["snippet"]["publishedAt"][:10], secs, bool(it.get("liveStreamingDetails")), tags)
-    with Ledger("data/state.db") as led:
-        shorts = ss.collect(yt, yta, led, "deep-space-ambient", a - timedelta(days=60), b)
-    kind = {}
-    for s in shorts:
-        k = ("story" if s.story else f"part {s.part}" if s.part else "fly-into" if s.fly else "sky event" if s.sky
-             else "how long to reach" if s.reach else "scale" if s.scale else "roman" if s.roman
-             else "imagined world" if s.imagined else "regular hook" if s.style == "hook" else "calm")
-        kind[s.video_id] = k
+            meta[it["id"]] = (secs, bool(it.get("liveStreamingDetails")))
     agg = defaultdict(lambda: [0, 0, 0, 0])
-    print("-- videos with any subscriber gained or lost:")
-    for r in rows:
-        vid = r["video"]
-        title, pub, secs, live, tags = meta.get(vid, ("?", "?", 0, False, []))
-        if vid in kind:
-            k = "Short: " + kind[vid]
-        elif live:
-            k = "live recording"
-        elif secs <= 180:
-            k = "Short: other/older"
-        else:
-            k = "long video"
-        g, l, v = int(r["subscribersGained"]), int(r["subscribersLost"]), int(r["views"])
-        a_ = agg[k]
-        a_[0] += 1; a_[1] += v; a_[2] += g; a_[3] += l
-        if g or l:
-            print(f"  +{g} -{l} | views {v} | {k} | {pub} | {title[:70]}")
-    print("-- by kind (videos with views in window; top 200 by subs):")
-    for k, (n, v, g, l) in sorted(agg.items(), key=lambda kv: -kv[1][2]):
+    for r in allrows:
+        vid = r["video"]; secs, live = meta.get(vid, (0, False))
+        k = ("Short: " + kind[vid]) if vid in kind else "live recording" if live else "Short: other/older" if secs <= 180 else "long video"
+        x = agg[k]; x[0] += 1; x[1] += int(r["views"]); x[2] += int(r["subscribersGained"]); x[3] += int(r["subscribersLost"])
+    print(f"\n== ALL VIDEOS BY KIND {a}..{b} ({len(allrows)} videos with views) ==")
+    for k, (n, v, g, l) in sorted(agg.items(), key=lambda kv: (-kv[1][2], -kv[1][1])):
         print(f"  {k}: {n} videos, views {v}, gained {g}, lost {l}, gained per 1,000 {1000 * g / v:.1f}" if v else f"  {k}: {n} videos, 0 views, +{g} -{l}")
+
+print("\n== SHORTS TEST SECTIONS SINCE DEC 20 (live views now; Analytics subs through the lag) ==")
+print("\n".join(ss.report_lines(s20, date(2026, 12, 20), today)))
