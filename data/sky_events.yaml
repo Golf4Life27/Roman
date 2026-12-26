@@ -1,4 +1,4 @@
-# Sky events for the sky-event Shorts (romanfeed/sky_events.py), Nov 18-Dec 23, 2026.
+# Sky events for the sky-event Shorts (romanfeed/sky_events.py), Nov 18, 2026-Jan 4, 2027.
 #
 # THE RULE: an entry goes in only after its date and time were read, by hand,
 # at an official source (NASA, NASA Science, USNO, IMO, AMS, or the launch
@@ -138,6 +138,31 @@ events:
         read: "Moon phases (Pacific Time): Third Quarter Nov 30"
     images: [moon]
 
+  - id: quadrantids-2027
+    kind: meteors
+    title: "Quadrantid meteor shower"
+    kicker: "LOOK UP THIS WEEK"
+    when: "Sun, Jan 3 · peak near 9:30 PM CT, feet to the northeast"
+    look: "The Quadrantids peak the night of Jan 3 into Jan 4. The peak lasts only a few hours, and the thin crescent Moon leaves dark skies."
+    say: >-
+      The Quadrantid meteor shower peaks on the night of Sunday, January 3rd, into Monday, January 4th.
+      The peak is short, just a few hours, around 9:30 at night Central time.
+      Lie back with your feet pointed northeast and look up at as much sky as you can.
+    start: "2027-01-03T18:30:00-06:00"
+    end: "2027-01-04T06:00:00-06:00"
+    verified_on: "2026-12-26"
+    sources:
+      - name: "NASA Science: Quadrantids"
+        url: "https://science.nasa.gov/solar-system/meteors-meteorites/quadrantids/"
+        read: "Fast Facts: active Dec. 28, 2026 to Jan. 12, 2027, peak night Jan 3-4, 2027. Best viewed in the Northern Hemisphere during the night and predawn hours; lie on your back with your feet pointed northeast and look up, taking in as much of the sky as possible. Unlike most showers' two-day peak, the Quadrantids peak lasts only a few hours. Source: asteroid 2003 EH1."
+      - name: "American Meteor Society: 2026/2027 Meteor Shower Calendar"
+        url: "https://www.amsmeteors.org/calendar/"
+        read: "Quadrantids: active Dec 28, 2026 to Jan 12, 2027; peak near 3:30 UT on January 4th (9:30 PM CST Jan 3), maximum lasts about 6 hours; average 25 an hour under dark skies; Moon 18% illuminated, waning crescent. (Read Dec 26, 2026.)"
+      - name: "International Meteor Organization: 2027 Meteor Shower Calendar"
+        url: "https://www.imo.net/files/meteor-shower/cal2027.pdf"
+        read: "Quadrantids: maximum January 4, 03h25m UT; active December 28 - January 12; ZHR 80 (can vary 60-200); conditions perfect concerning the moonlight. (Read Dec 26, 2026.)"
+    images: [night_sky]
+
 # Picture pools. Each id is a NASA Image and Video Library record (nasa_id),
 # public domain; the file is that record's ~large.jpg. Each picture goes into
 # at most one Short (the ledger's shorts table), so the pools run deep.
@@ -210,3 +235,12 @@ images:
     - {id: NHQ202108110005, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2021)"}
     - {id: NHQ202108100009, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2021)"}
     - {id: NHQ202508030001, title: "Meteor streaking across the night sky", credit: "NASA/Bill Ingalls", note: "a Perseid meteor photographed by NASA in August, not a Geminid (2025)"}
+  # Quadrantids (test 49): every NASA meteor photo in the library is already
+  # used (the five above went to the Geminid Shorts), so these are NASA night
+  # skies, and the note says plainly that they are not the shower.
+  night_sky:
+    - {id: KSC-20191031-PH-GEB01_0003, title: "The Milky Way over the Atlantic shore at Kennedy Space Center", credit: "NASA/Glenn Benson", note: "the Milky Way over Kennedy Space Center in 2019, not the Quadrantids"}
+    - {id: KSC-20191031-PH-GEB01_0004, title: "The Milky Way over sea oats at Kennedy Space Center", credit: "NASA/Glenn Benson", note: "the Milky Way over Kennedy Space Center in 2019, not the Quadrantids"}
+    - {id: KSC-20191031-PH-GEB01_0005, title: "The night sky and the Milky Way at Kennedy Space Center", credit: "NASA/Glenn Benson", note: "the Milky Way over Kennedy Space Center in 2019, not the Quadrantids"}
+    - {id: KSC-20191031-PH-GEB01_0001, title: "Stars over the beach near Launch Complex 39", credit: "NASA/Glenn Benson", note: "stars over Kennedy Space Center in 2019, not the Quadrantids"}
+    - {id: NHQ202308270001, title: "Star trails over the Utah desert", credit: "NASA/Keegan Barber", note: "a 30-minute exposure of star trails in Utah in 2023, not the Quadrantids"}

@@ -498,8 +498,12 @@ shorts:
   # Shorts) vs 1.5 for all Shorts, the best Shorts format that week. Test 36:
   # back Dec 19-23 for December's full supermoon (Wed, Dec 23, read Dec 14 at
   # NASA's What's Up, December 2026). Call Dec 27 in tests.md.
-  sky_event_from: "2026-12-19"
-  sky_event_until: "2026-12-23"
+  # Test 49 (Dec 26): back Dec 28-Jan 4 for the Quadrantid meteor shower
+  # (peak night Jan 3-4, read Dec 26 at NASA Science, the American Meteor
+  # Society and the IMO). Sky events drew the most subscribers per view of
+  # any Short kind Dec 10-23 (5 from 1,286 views, 3.9 per 1,000). Call Jan 7.
+  sky_event_from: "2026-12-28"
+  sky_event_until: "2027-01-04"
   sky_event_per_day: 2
   # Fly-into Shorts, Nov 21-27 (test 16, romanfeed/fly_into.py): 2 of the 8 a
   # day are a 24-second vertical flight into one real galaxy or nebula picture
