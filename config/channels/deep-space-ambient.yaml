@@ -502,8 +502,12 @@ shorts:
   # Shorts) vs 1.5 for all Shorts, the best Shorts format that week. Test 36:
   # back Dec 19-23 for December's full supermoon (Wed, Dec 23, read Dec 14 at
   # NASA's What's Up, December 2026). Call Dec 27 in tests.md.
-  sky_event_from: "2026-12-19"
-  sky_event_until: "2026-12-23"
+  # Test 49 (Dec 26): back Dec 28-Jan 4 for the Quadrantid meteor shower
+  # (peak night Jan 3-4, read Dec 26 at NASA Science, the American Meteor
+  # Society and the IMO). Sky events drew the most subscribers per view of
+  # any Short kind Dec 10-23 (5 from 1,286 views, 3.9 per 1,000). Call Jan 7.
+  sky_event_from: "2026-12-28"
+  sky_event_until: "2027-01-04"
   sky_event_per_day: 2
   # Fly-into Shorts, Nov 21-27 (test 16, romanfeed/fly_into.py): 2 of the 8 a
   # day are a 24-second vertical flight into one real galaxy or nebula picture
@@ -523,8 +527,14 @@ shorts:
   # (vs 82 for hook, 55 for calm) and 5 subscribers from 9, 0.56 a Short
   # against 0.17 for hook. Back as test 24, Dec 6-19, 2 a day, judged on
   # subscribers per Short and per 1,000 views against hook Shorts.
+  # Dec 27 (tests.md): the base window ended Dec 19 and test 37's four a day
+  # ended Dec 26, so no fly-into Shorts posted from Dec 27. Fly-into still
+  # drew 143 live views each Dec 17-26 against 54 for regular hook Shorts,
+  # and 1.3 subscribers per 1,000 views against 0.8, so two a day come back
+  # in their own slots to Jan 31 (test 37's kill line: back to 2 a day).
+  # About 28 pictures were left on Dec 27; a slot with none posts a normal Short.
   fly_into_from: "2026-12-06"
-  fly_into_until: "2026-12-19"
+  fly_into_until: "2027-01-31"
   fly_into_per_day: 2
   fly_into_slots: [2, 4, 9, 15]
   # Test 37: fly-into is the most-viewed Short (286 live views each vs 59 for

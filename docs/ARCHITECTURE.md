@@ -54,7 +54,7 @@ worth optimising (see ROADMAP).
 ## Runtime
 
 - Local: `python -m romanfeed run ...`
-- Scheduled: `.github/workflows/daily.yml` at 03:00 UTC, ledger persisted via
+- Scheduled: `.github/workflows/daily.yml` at 00:37 UTC (6:37pm CST; was 03:00 UTC until test 47), ledger persisted via
   actions/cache, video kept 3 days as an artifact. Dry-run until secrets exist.
 - Future: a small always-on box or a cloud job if render time or the 4K
   upload sizes outgrow hosted runners.
