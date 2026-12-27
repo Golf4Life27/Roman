@@ -31,7 +31,7 @@ def test_every_event_in_the_file_names_its_official_page_and_the_day_it_was_read
     assert cat.events
     for ev in cat.events:
         assert ev.sources and all(s.url.startswith(official) and s.read for s in ev.sources), ev.id
-        assert date(2026, 11, 18) <= ev.verified_on <= date(2026, 12, 14), ev.id   # read by hand, dated
+        assert date(2026, 11, 18) <= ev.verified_on <= date(2026, 12, 26), ev.id   # read by hand, dated
         assert ev.start.utcoffset() == timedelta(hours=-6), ev.id    # Central (standard time)
         assert ev.kind != "launch" or ev.max_age_days, f"{ev.id}: launches slip, so they go stale"
         assert ev.images and all(cat.pictures.get(k) for k in ev.images), ev.id
@@ -116,9 +116,9 @@ def test_the_sky_slots_leave_every_other_test_balanced():
     assert not any(sky.slot_due(ShortsSettings(), n, NOV18) for n in range(16))
 
 
-def test_the_channel_config_runs_the_december_supermoon_dec_19_to_23():
+def test_the_channel_config_runs_the_quadrantids_dec_28_to_jan_4():
     s = load_config("config/channels/deep-space-ambient.yaml").shorts
-    assert (s.sky_event_from, s.sky_event_until, s.sky_event_per_day) == ("2026-12-19", "2026-12-23", 2)
+    assert (s.sky_event_from, s.sky_event_until, s.sky_event_per_day) == ("2026-12-28", "2027-01-04", 2)
     assert sorted(s.sky_event_slots) == [0, 6, 11, 13]
 
 
@@ -290,3 +290,19 @@ def test_the_december_supermoon_shows_from_dec_19_and_names_the_day_only():
     md = sky.metadata(_cfg(), moon, cat.pictures["moon"][0], link_id="VID8h", link_label="8-hour", tracks=[])
     assert md.title == "Full supermoon, Wed, Dec 23 | This Week in the Sky"
     assert ":" not in moon.when.split(" · ")[1]                               # no clock time: NASA gave none
+
+
+def test_the_quadrantids_show_from_dec_28_on_night_skies_that_say_what_they_are():
+    cat = sky.load()
+    q = next(e for e in cat.events if e.id == "quadrantids-2027")
+    assert q.kind == "meteors" and q.images == ["night_sky"]
+    assert len(cat.pictures["night_sky"]) == 5
+    assert all("not the Quadrantids" in p.note for p in cat.pictures["night_sky"])
+    assert not set(p.id for p in cat.pictures["night_sky"]) & set(p.id for p in cat.pictures["meteors"])
+    assert q.usable(datetime(2026, 12, 26, 18, tzinfo=UTC)) is not None        # more than 7 days out
+    assert q.usable(datetime(2026, 12, 28, 18, tzinfo=UTC)) is None
+    assert q.usable(datetime(2027, 1, 4, 3, 30, tzinfo=UTC)) is None             # the peak, 9:30 PM CT Jan 3
+    assert q.usable(datetime(2027, 1, 4, 13, tzinfo=UTC)) is not None            # over after dawn Jan 4
+    md = sky.metadata(_cfg(), q, cat.pictures["night_sky"][0], link_id="VID8h", link_label="8-hour", tracks=[])
+    assert md.title == "Quadrantid meteor shower, Sun, Jan 3 | This Week in the Sky"
+    assert "not the Quadrantids" in md.description
