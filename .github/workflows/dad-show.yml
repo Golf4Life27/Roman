@@ -34,7 +34,15 @@ jobs:
       - run: pip install -e ".[youtube]" "cryptography>=42" pytest
       - run: pytest -q tests/test_dad_show.py
       - run: command -v ffprobe || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
-      - name: Sealed episodes and channel access
+      # Sealed (encrypted) films live on their own branch, away from main, so a
+      # normal clone of the code never carries them.
+      - name: Sealed episodes
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: dad-show-episodes
+          path: sealed
+      - name: Channel access
         id: files
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,8 +50,8 @@ jobs:
         run: |
           umask 077
           mkdir -p secrets sealed
+          ls -l sealed
           printf '%s' "$YOUTUBE_TOKEN_JSON" > secrets/youtube.token.json
-          gh release download dad-show -p '*.sealed' -D sealed 2>/dev/null || echo "no sealed episodes yet"
           if gh release download channel-tokens -p "$SLUG.token.enc" -D secrets 2>/dev/null; then
             echo "connected=true" >> "$GITHUB_OUTPUT"
           fi

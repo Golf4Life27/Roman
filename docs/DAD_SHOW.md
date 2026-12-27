@@ -11,7 +11,8 @@ do, and never renders one.
    description, tags) is sealed: `python -m romanfeed.show seal --folder F
    --public-key K --out ep01.sealed`. K is the "Sealing key" notice on any
    Dad show run. Anyone may seal; only this repository's Actions can open.
-2. `ep01.sealed` goes on the `dad-show` release, and its checksum, time and
+2. `ep01.sealed` goes on the `dad-show-episodes` branch (its own history, kept
+   away from main), and its checksum, time and
    `approved` go in `config/shows/stick-figure-dad.yaml`.
 3. The daily job uploads it up to 5 days early, private, with the public time
    set, so YouTube releases it on schedule.
