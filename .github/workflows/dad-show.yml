@@ -1,0 +1,70 @@
+# The Stick Figure Dad Show: uploads finished episodes to its own channel.
+# docs/DAD_SHOW.md. Nothing goes up until the owner's switches in
+# config/shows/stick-figure-dad.yaml are on, and never to another channel.
+#
+# On a push that touches the show: no YouTube access at all. It prints the
+# public sealing key and opens every sealed episode to prove the chain works.
+# On the daily clock (main only): uploads what is due, one episode a run.
+name: Dad show
+on:
+  schedule:
+    - cron: "20 14 * * *"   # 8:20 AM Central in winter
+  workflow_dispatch:
+  push:
+    paths:
+      - config/shows/stick-figure-dad.yaml
+      - romanfeed/show/**
+      - .github/workflows/dad-show.yml
+permissions:
+  contents: read
+concurrency:
+  group: dad-show
+  cancel-in-progress: false
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SLUG: stick-figure-dad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[youtube]" "cryptography>=42" pytest
+      - run: pytest -q tests/test_dad_show.py
+      - run: command -v ffprobe || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+      - name: Sealed episodes and channel access
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          umask 077
+          mkdir -p secrets sealed
+          printf '%s' "$YOUTUBE_TOKEN_JSON" > secrets/youtube.token.json
+          gh release download dad-show -p '*.sealed' -D sealed 2>/dev/null || echo "no sealed episodes yet"
+          if gh release download channel-tokens -p "$SLUG.token.enc" -D secrets 2>/dev/null; then
+            echo "connected=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check (no YouTube access)
+        run: |
+          set -o pipefail
+          echo "::notice title=Sealing key::$(python -m romanfeed.show key)"
+          python -m romanfeed.show check | tee check.txt
+          echo "::notice title=Check::$(tail -1 check.txt)"
+      - name: Upload what is due
+        if: github.event_name != 'push' && github.ref == 'refs/heads/main'
+        env:
+          CONNECTED: ${{ steps.files.outputs.connected }}
+        run: |
+          set -o pipefail
+          if [ "$CONNECTED" != "true" ]; then
+            echo "::notice title=Not connected yet::run Connect channel for $SLUG; nothing uploaded"; exit 0
+          fi
+          python -m romanfeed channel-token "$SLUG" "secrets/$SLUG.token.enc" --out "secrets/$SLUG.token.json"
+          python -m romanfeed.show upload | tee upload.txt
+          while IFS= read -r line; do echo "::notice title=Dad show::$line"; done < upload.txt
+      - name: Remove keys and films
+        if: always()
+        run: rm -rf secrets sealed work/show

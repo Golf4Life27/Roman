@@ -1,0 +1,25 @@
+# What the Dad show job may upload, and when. See docs/DAD_SHOW.md.
+#
+# Every switch below is the owner's word, and each starts off:
+#   made_for_kids  null until he answers YouTube's audience question
+#                  (true = made for kids). Null: nothing is uploaded at all.
+#   public         false: episodes go up private and stay private.
+#   approved       per episode; an episode without it is never uploaded.
+channel:
+  slug: stick-figure-dad
+  name: The Stick Figure Dad Show
+  id: UCdf7tzEpczpr9OoMrG8OHTg
+
+made_for_kids: null
+public: false
+ai_label: false        # YouTube asks for the label on realistic content; a crayon cartoon is exempt
+category_id: "1"       # Film & Animation
+upload_days_ahead: 5   # how early an approved episode goes up, to be processed before its time
+
+# Titles and descriptions travel inside each encrypted episode file, so this
+# public list gives nothing away before an episode airs.
+episodes:
+  - id: ep01
+    sha256: ""         # of the encrypted file; filled in when it is sealed
+    publish_at: ""     # e.g. 2026-12-30T21:00:00Z
+    approved: false
