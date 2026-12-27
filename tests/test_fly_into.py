@@ -67,11 +67,16 @@ def test_the_window_is_central_time_and_off_without_dates():
                    for n in range(16))
 
 
-def test_the_channel_config_runs_fly_into_dec_6_to_19_in_slots_the_sky_events_leave(tmp_path):
+def test_the_channel_config_runs_fly_into_two_a_day_to_jan_31_in_slots_the_sky_events_leave(tmp_path):
     s = load_config("config/channels/deep-space-ambient.yaml").shorts
-    assert (s.fly_into_from, s.fly_into_until, s.fly_into_per_day) == ("2026-12-06", "2026-12-19", 2)
+    assert (s.fly_into_from, s.fly_into_until, s.fly_into_per_day) == ("2026-12-06", "2027-01-31", 2)
     assert sorted(s.fly_into_slots) == [2, 4, 9, 15]
     assert not set(s.fly_into_slots) & set(s.sky_event_slots)
+    # Dec 28, after test 37's four a day: two a day, no extra slots.
+    dec28 = datetime(2026, 12, 28, 18, tzinfo=UTC)
+    assert fly.in_window(s, dec28) and not fly.more_window(s, dec28)
+    assert fly.slots(s, dec28) == {2, 4, 9, 15} and fly.cap(s, dec28) == 2
+    assert not fly.in_window(s, datetime(2027, 2, 1, 7, tzinfo=UTC))
     assert (s.test_per_day, s.sky_event_slots) == (8, [0, 6, 11, 13])
     bad = Path("config/channels/deep-space-ambient.yaml").read_text().replace(
         "fly_into_slots: [2, 4, 9, 15]", "fly_into_slots: [0, 4, 9, 15]")
@@ -419,7 +424,8 @@ def test_test_37_doubles_the_fly_into_slots_and_cap_dec_20_to_26():
     assert fly.slots(s, before) == {2, 4, 9, 15} and fly.cap(s, before) == 2
     assert fly.slots(s, during) == {2, 3, 4, 5, 8, 9, 14, 15} and fly.cap(s, during) == 4
     assert sum(fly.slot_due(s, n, during) for n in range(16)) == 8
-    assert not any(fly.slot_due(s, n, after) for n in range(16))
+    # From Dec 27 the extra slots go; the base two a day run on to Jan 31.
+    assert fly.slots(s, after) == {2, 4, 9, 15} and fly.cap(s, after) == 2
     # never on a sky-event slot, and one of each hook/opening/title combination added
     assert not fly.slots(s, during) & set(s.sky_event_slots)
     bits = {(n % 2, n // 2 % 2, n // 4 % 2) for n in s.fly_more_slots}
