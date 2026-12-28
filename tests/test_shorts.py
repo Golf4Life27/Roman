@@ -889,3 +889,30 @@ def test_emoji_title_takes_the_test_31_half_dec_20_to_26():
     emoji = shorts.short_metadata(_cfg(), a, shorts.Parent("p", "VID8h", 28800, ""), [], hook=True, emoji_title=True)
     assert emoji.title == f"{plain.title} {shorts.SPACE_EMOJI}"
     assert emoji.tags[0] == shorts.EMOJI_TITLE_TAG and shorts.EMOJI_TITLE_TAG not in plain.tags
+
+
+def test_a_slotted_run_makes_what_each_open_slot_asks_for(ledger, monkeypatch, tmp_path):
+    from datetime import datetime, timedelta, timezone
+
+    led_path = ledger.db_path
+    ledger.close()
+    _quiet_run(monkeypatch)
+    monkeypatch.setattr(shorts, "_render_cut", lambda *a, **kw: Path(kw.get("work", tmp_path)) / "x.mp4")
+    base = datetime.now(timezone.utc) + timedelta(hours=2)
+    plan = [(base, "fly-into"), (base + timedelta(hours=1), ""), (base + timedelta(hours=2), "story"),
+            (base + timedelta(hours=3), "")]
+    made, sent = [], []
+    monkeypatch.setattr(shorts, "open_slots", lambda cfg, led, now=None, **k: plan[len(made):])
+    monkeypatch.setattr(shorts, "publish", lambda path, md, mode: sent.append(md.publish_at) or made.append("normal") or f"YT{len(made)}")
+
+    def kind(name):
+        def run(*a, **k):
+            made.append(name)
+            return shorts.ShortResult(f"{name}:1", name, tmp_path / "x.mp4", name, name), ""
+        return run
+    monkeypatch.setattr(shorts, "_fly_into_short", kind("fly-into"))
+    monkeypatch.setattr(shorts, "_story_short", kind("story"))
+    cfg = _cfg(enabled=True, publish_slots=["10:10"])
+    res = shorts.run_shorts(cfg, count=1, catch_up=True, data_dir=led_path.parent, output_dir=tmp_path / "out", public=lambda v: True)
+    assert made == ["fly-into", "normal", "story"] and len(res) == shorts.BOOK_PER_RUN
+    assert sent == [shorts.schedule.rfc3339(base + timedelta(hours=1))]

@@ -322,6 +322,8 @@ shorts:
   # those that went out 5-11pm brought 4 subscribers from 781 views (5.1 per
   # 1,000), 11pm-6am 4 from 1,460 (2.7), and 6am-5pm 0 from 2,097. Call Jan 11.
   fly_into_publish_slots: ["18:40", "20:40"]
+  # Also sent to TikTok and Instagram, whose queue takes four a day.
+  social_publish_slots: ["10:10", "17:10", "19:40", "21:40"]
   test_until: "2027-01-31"
   # Deep-sky Shorts earned 3.6 subscribers per 1,000 views Oct 22-24, Earth
   # 1.6: Earth gets at most 2 Shorts in any 24 hours.
