@@ -133,6 +133,27 @@ def test_the_pool_takes_unused_nebulae_and_galaxies_from_a_known_telescope_bigge
         == ["nasa:G1"]
 
 
+def test_a_picture_an_ordinary_short_showed_over_a_month_ago_can_be_flown_into_once(ledger):
+    ledger.record_video_assets("chan-2026-09-30", [_galaxy(1), _galaxy(2, title="Sombrero Galaxy")])
+    ledger.record_short("chan", "nasa:G1", "chan-2026-09-30", "OLD")
+    ledger.record_short("chan", "nasa:G2", fly.FLY_PARENT, "FLOWN")
+    ledger.conn.execute("UPDATE shorts SET created_at = '2026-10-01T00:00:00+00:00'")
+    ids = lambda: [a.asset_id for _, a in shorts.fly_into_pool(ledger, _cfg(repeat_days=30), public=lambda v: True)]
+    assert ids() == ["nasa:G1"]
+    ledger.record_short("chan", fly.AGAIN + "nasa:G1", fly.FLY_PARENT, "NEW")
+    assert ids() == []                      # flown now, and the first Short's row still stands
+    assert ledger.conn.execute("SELECT youtube_id FROM shorts WHERE asset_id = 'nasa:G1'").fetchone()[0] == "OLD"
+
+
+@pytest.mark.parametrize("title, name", [
+    ("Asteroid Caught Marching Across Tadpole Nebula", "Tadpole Nebula"), ("Big Galaxy in Baby Universe", None),
+    ("Hubble Deep Field Image Unveils Myriad Galaxies Back to the Beginning", None),
+    ("WISE Beholds a Pair of Dancing Galaxies", None), ("Ancient Galaxy Cluster Still Producing Stars", None),
+    ("The Eagle has risen: stellar spire in the Eagle Nebula", "Eagle Nebula")])
+def test_a_headline_word_never_becomes_the_object_name(title, name):
+    assert fly.object_name(_galaxy(title=title)) == name
+
+
 def test_pictures_of_the_surroundings_or_from_the_ground_are_left_out_and_size_stops_counting_past_a_cap():
     # The first dry run (Nov 20) picked a 157 MP ground-based survey plate of the sky around the Twin Jet Nebula.
     twin = _galaxy(title="The night sky around the Twin Jet Nebula (ground-based image)", keywords=["nebula"],

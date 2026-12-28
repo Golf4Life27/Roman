@@ -39,6 +39,7 @@ log = logging.getLogger(__name__)
 
 FLY_TAG = "fly-into"
 FLY_PARENT = "fly-into"   # shorts.parent_slug: keeps them out of the long videos' rotation
+AGAIN = "fly:"          # ledger key prefix when an ordinary Short already used the picture
 CENTRAL = ZoneInfo("America/Chicago")
 TRIES = 6                 # the shortlist: downloaded, scored like any Short's picture, best first
 MAX_UPSCALE = 1.12        # the widest view may enlarge the picture at most this much
@@ -121,6 +122,7 @@ _GENERIC = {
     "webb’s", "nasa", "esa", "word", "bank", "new", "young", "old", "active", "edge-on", "face-on", "tiny",
     "huge", "isolated", "lonely", "cosmic", "colourful", "colorful", "spectacular", "beautiful", "image", "view",
     "this", "that", "compact", "runaway", "early", "radio", "distorted", "disrupted", "merging", "jellyfish",
+    "big", "ancient", "dancing", "caught", "marching", "across", "field", "unveils", "myriad",
     "multi-wavelength", "infrared", "ultraviolet", "unusual", "mysterious", "hidden", "first", "last", "galactic"}
 
 

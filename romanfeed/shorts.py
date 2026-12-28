@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -470,14 +470,18 @@ def fly_into_pool(ledger: Ledger, cfg: ChannelConfig, *, public: Callable[[str],
     """Every picture in a public long video that a fly-into Short may use,
     best first (romanfeed/fly_into.py rank_key): a nebula or galaxy from a
     known telescope, not a headline (the journey's own test), of one object
-    whose name the title gives (fly_into.object_name), never used by a Short or a journey, not Earth, and no
-    object posted as a Short in the last repeat_days."""
+    whose name the title gives (fly_into.object_name), never flown into by a Short or a journey, not Earth, and
+    no object posted as a Short in the last repeat_days. A picture an ordinary Short showed longer ago than
+    that counts: on Dec 28 one never-used picture was left, and 45 objects like this one."""
     from romanfeed.journey.metadata import is_headline, journey_subject
     from romanfeed.journey.run import ledger_key
 
     slug = cfg.channel.slug
-    used = ledger.shorts_asset_ids(slug) | ledger.used_asset_ids(ledger_key(cfg))
+    flown = {a.removeprefix(fly_mod.AGAIN) for a, in ledger.conn.execute(
+        "SELECT asset_id FROM shorts WHERE channel = ? AND parent_slug = ?", (slug, fly_mod.FLY_PARENT))}
+    used = (flown if cfg.shorts.repeat_days > 0 else ledger.shorts_asset_ids(slug)) | ledger.used_asset_ids(ledger_key(cfg))
     done = ledger.shorts_per_parent(slug)
+    skip_objects = set(skip_objects) | recent_short_objects(ledger, slug, cfg.shorts.repeat_days)
     seen: set[str] = set()
     hits: list[tuple[Parent, ImageAsset]] = []
     for p in sorted(parents(ledger, slug, public=public), key=lambda p: done.get(p.slug, 0)):
@@ -1316,7 +1320,13 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     vid = _publish(cfg, ledger, path, md, mode=mode, kind="fly-into")
     skip_objects.add(object_key(asset))
     if upload:
-        ledger.record_short(slug, asset.asset_id, fly_mod.FLY_PARENT, vid)
+        key = asset.asset_id
+        if key in ledger.shorts_asset_ids(slug):
+            # The ledger holds one row per picture: a second Short of this one
+            # gets a row of its own, so the first keeps its video.
+            key = fly_mod.AGAIN + key
+            ledger.save_asset_meta([replace(asset, asset_id=key)])
+        ledger.record_short(slug, key, fly_mod.FLY_PARENT, vid)
     log.info("short %s: fly-into %s (link %s) -> %s", asset.asset_id, md.title, parent.slug, vid or "(dry run)")
     return ShortResult(asset.asset_id, fly_mod.FLY_PARENT, path, vid, md.title), ""
 
