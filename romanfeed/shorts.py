@@ -1010,6 +1010,19 @@ def next_slot(cfg: ChannelConfig, ledger: Ledger, kind: str = "", now: datetime 
                            reserved=s.fly_into_publish_slots, use_reserved=kind == "fly-into", ok=ok)
 
 
+def story_due_now(cfg: ChannelConfig, ledger: Ledger, now: datetime | None = None) -> bool:
+    """With publish slots: a run makes a story only for today's Central date.
+
+    next_slot("story") also finds tomorrow's evening once today's story is
+    booked. Dec 28 a catch-up run took that as a story due, booked Voyager 1
+    for Dec 29 5:10pm and used up a place under the 24-hour cap, so the
+    6:40pm fly-into slot that evening had nothing to post."""
+    now = now or datetime.now(timezone.utc)
+    at = next_slot(cfg, ledger, "story", now)
+    return at is not None and (at.astimezone(story_mod.CENTRAL).date()
+                               == now.astimezone(story_mod.CENTRAL).date())
+
+
 def _publish(cfg: ChannelConfig, ledger: Ledger, path: Path, md: VideoMetadata, *, mode: str,
              kind: str = "") -> str | None:
     """Upload a Short, booked for the next free publish slot when the channel
@@ -1949,7 +1962,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # story_hour Central takes the next story; a manual "true-story"
             # run makes one (a preview).
             # With publish slots the clock is the slot's, not this run's.
-            story_now = (next_slot(cfg, ledger, "story") is not None if cfg.shorts.publish_slots else
+            story_now = (story_due_now(cfg, ledger) if cfg.shorts.publish_slots else
                          story_mod.slot_due(cfg.shorts, len(story_ids), stories_today(story_done)))
             if (style == "true-story" and not results) or (style == "auto" and story_now):
                 try:
