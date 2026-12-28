@@ -41,34 +41,6 @@ def test_a_scheduled_upload_is_private_until_publish_at_and_others_are_unchanged
     assert "publishAt" not in request_body(md)["status"]
 
 
-def test_slots_fill_in_order_and_leave_the_kept_ones(cfg):
-    s, taken, now, got = cfg.shorts, set(), ct(28, 9, 30), []
-    for _ in range(7):
-        at = schedule.choose(s.publish_slots, taken, now, reserved=s.fly_into_publish_slots)
-        taken.add(at)
-        got.append(at.astimezone(CT).strftime("%H:%M"))
-    # six open slots, then (nothing else within 24 hours) the first kept one
-    assert got == ["10:10", "16:10", "17:10", "19:40", "21:40", "22:40", "18:40"]
-    fly = schedule.choose(s.publish_slots, taken, now, reserved=s.fly_into_publish_slots, use_reserved=True)
-    assert fly == ct(28, 20, 40)
-
-
-def test_a_fly_into_short_waits_for_its_own_slot(cfg):
-    s = cfg.shorts
-    pick = lambda taken: schedule.choose(s.publish_slots, taken, ct(28, 1, 20), reserved=s.fly_into_publish_slots,
-                                         use_reserved=True)
-    assert pick(set()) == ct(28, 18, 40)
-    assert pick({ct(28, 18, 40), ct(28, 20, 40)}) == ct(29, 18, 40)
-
-
-def test_a_slot_too_close_is_skipped_and_two_full_days_give_none(cfg):
-    slots = cfg.shorts.publish_slots
-    assert schedule.choose(slots, set(), ct(28, 10, 0)) == ct(28, 16, 10)
-    every = {at for at, _ in schedule.upcoming(slots, ct(28, 9))}
-    assert len(every) == 16
-    assert schedule.choose(slots, every, ct(28, 9)) is None
-
-
 def test_the_daily_time_is_today_ahead_at_once_when_just_missed_else_tomorrow():
     assert schedule.daily_time("20:00", ct(28, 3, 20)) == ct(28, 20)
     assert schedule.daily_time("20:00", ct(28, 21)) is None
@@ -104,32 +76,6 @@ def test_publish_times_survive_a_ledger_merge(tmp_path):
     with Ledger(tmp_path / "a.db") as a:
         a.merge_from(tmp_path / "b.db")
         assert set(a.publish_times("c")) == {"V1", "V2"}
-
-
-def test_one_story_a_day_in_the_evening_of_its_window(cfg, tmp_path):
-    slug = cfg.channel.slug
-    with Ledger(tmp_path / "state.db") as led:
-        at = shorts.next_slot(cfg, led, "story", ct(28, 13))
-        assert at == ct(28, 17, 10)
-        led.record_short(slug, "story:1", shorts.story_mod.STORY_PARENT, "S1")
-        led.record_publish_time(slug, "S1", schedule.rfc3339(at))
-        assert shorts.next_slot(cfg, led, "story", ct(28, 14)) == ct(29, 17, 10)
-        # nothing after the window's last evening
-        assert shorts.next_slot(cfg, led, "story", ct(2, 23, month=1, year=2027)) is None
-
-
-def test_a_run_makes_a_story_only_for_today(cfg, tmp_path):
-    slug = cfg.channel.slug
-    with Ledger(tmp_path / "state.db") as led:
-        assert shorts.story_due_now(cfg, led, ct(28, 13))
-        led.record_short(slug, "story:1", shorts.story_mod.STORY_PARENT, "S1")
-        led.record_publish_time(slug, "S1", schedule.rfc3339(ct(28, 17, 10)))
-        # Dec 28 3:37pm: today's story is booked, so the next Short is not
-        # tomorrow's story, though tomorrow's evening is free
-        assert shorts.next_slot(cfg, led, "story", ct(28, 15, 37)) == ct(29, 17, 10)
-        assert not shorts.story_due_now(cfg, led, ct(28, 15, 37))
-        assert not shorts.story_due_now(cfg, led, ct(28, 23))
-        assert shorts.story_due_now(cfg, led, ct(29, 9))
 
 
 def test_a_sky_event_over_by_its_slot_is_not_shown():
@@ -169,10 +115,97 @@ def test_the_report_counts_from_the_publish_time_and_skips_waiting_shorts(tmp_pa
     assert next(s for s in got if s.video_id == "LIVE").posted == past.replace("Z", "+00:00")
 
 
-def test_a_full_day_in_hand_stops_a_run(cfg, tmp_path, monkeypatch):
-    monkeypatch.setattr(shorts, "_snapshot", lambda *a: None)
-    monkeypatch.setattr(shorts, "plan", lambda *a, **k: pytest.fail("nothing should be made"))
+def _book(led, slug, name, at, parent="p"):
+    led.record_short(slug, name, parent, name)
+    led.record_publish_time(slug, name, schedule.rfc3339(at))
+
+
+def _times(free):
+    return [f"{at.astimezone(CT):%-d %H:%M}{' ' + k if k else ''}" for at, k in free]
+
+
+def test_the_next_24_hours_are_open_soonest_first_and_the_slot_says_the_kind(cfg, tmp_path):
+    with Ledger(tmp_path / "state.db") as led:
+        assert _times(shorts.open_slots(cfg, led, ct(10, 9, 30, month=1, year=2027))) == [
+            "10 10:10", "10 16:10", "10 17:10", "10 18:40 fly-into", "10 19:40", "10 20:40 fly-into", "10 21:40",
+            "10 22:40"]
+        # 10:10 is under 20 minutes away: today's is gone, tomorrow's is in reach
+        assert _times(shorts.open_slots(cfg, led, ct(10, 10, 15, month=1, year=2027)))[-1] == "11 10:10"
+
+
+def test_dec_28_uploads_in_the_last_day_no_longer_empty_the_evening(cfg, tmp_path):
+    """8 uploads in 24 hours, but only 4 go public on Dec 28: both fly-into
+    slots and two more are open, which makes the day's 8."""
+    slug = cfg.channel.slug
+    with Ledger(tmp_path / "state.db") as led:
+        for name, at in (("a", ct(27, 20, 8)), ("b", ct(27, 20, 13)), ("c", ct(27, 20, 53)), ("d", ct(28, 1, 23)),
+                         ("e", ct(28, 2, 56)), ("f", ct(28, 6, 25))):
+            _book(led, slug, name, at)
+        _book(led, slug, "s1", ct(28, 17, 10), shorts.story_mod.STORY_PARENT)
+        _book(led, slug, "s2", ct(29, 17, 10), shorts.story_mod.STORY_PARENT)
+        got = _times(shorts.open_slots(cfg, led, ct(28, 17, 15)))
+    assert got == ["28 18:40 fly-into", "28 19:40", "28 20:40 fly-into", "28 21:40", "29 10:10", "29 16:10"]
+
+
+def test_a_day_with_its_eight_takes_no_more(cfg, tmp_path):
     with Ledger(tmp_path / "state.db") as led:
         for i in range(8):
-            led.record_publish_time(cfg.channel.slug, f"V{i}", schedule.rfc3339(datetime.now(timezone.utc) + timedelta(hours=i + 1)))
-    assert shorts.run_shorts(cfg, count=1, data_dir=tmp_path, output_dir=tmp_path / "o") == []
+            _book(led, cfg.channel.slug, f"x{i}", ct(10, 1, i, month=1, year=2027))
+        assert _times(shorts.open_slots(cfg, led, ct(10, 9, month=1, year=2027))) == []
+
+
+def test_one_story_a_day_in_the_first_free_evening_slot(cfg, tmp_path):
+    slug, parent = cfg.channel.slug, shorts.story_mod.STORY_PARENT
+    with Ledger(tmp_path / "state.db") as led:
+        assert "29 17:10 story" in _times(shorts.open_slots(cfg, led, ct(29, 9)))
+        _book(led, slug, "s1", ct(29, 17, 10), parent)
+        got = _times(shorts.open_slots(cfg, led, ct(29, 9)))
+        assert not [t for t in got if "story" in t]              # this day has its story
+        _book(led, slug, "r", ct(30, 17, 10))
+        assert "30 19:40 story" in _times(shorts.open_slots(cfg, led, ct(30, 9)))   # its usual time is taken
+        assert not [t for t in _times(shorts.open_slots(cfg, led, ct(3, 9, month=1, year=2027))) if "story" in t]
+
+
+def test_a_short_books_its_own_kind_of_slot_or_the_soonest_open_one(cfg, tmp_path):
+    now = ct(10, 18, 0, month=1, year=2027)
+    with Ledger(tmp_path / "state.db") as led:
+        assert shorts.next_slot(cfg, led, "fly-into", now) == ct(10, 18, 40, month=1, year=2027)
+        # a fly-into that failed hands its slot to the normal Short made instead
+        assert shorts.next_slot(cfg, led, "", now) == ct(10, 18, 40, month=1, year=2027)
+        _book(led, cfg.channel.slug, "f", ct(10, 18, 40, month=1, year=2027))
+        assert shorts.next_slot(cfg, led, "", now) == ct(10, 19, 40, month=1, year=2027)
+        assert shorts.next_slot(cfg, led, "fly-into", now) == ct(10, 20, 40, month=1, year=2027)
+
+
+def test_after_dec_28_every_day_gets_eight_with_its_fly_into_slots_even_when_runs_are_missed(cfg, tmp_path):
+    """Three starts a day, hours apart, at the wrong times: the plan still holds."""
+    slug = cfg.channel.slug
+    with Ledger(tmp_path / "state.db") as led:
+        k = 0
+        for day in range(10, 14):
+            for hour, minute in ((1, 20), (7, 40), (15, 30)):
+                now = ct(day, hour, minute, month=1, year=2027)
+                for _ in range(min(len(shorts.open_slots(cfg, led, now)), shorts.BOOK_PER_RUN)):
+                    at, kind = shorts.open_slots(cfg, led, now)[0]
+                    k += 1
+                    _book(led, slug, f"{kind or 'n'}{k}", shorts.next_slot(cfg, led, kind, now))
+        per = shorts._public_days(led, slug)
+        for day in (11, 12, 13):
+            assert per[date(2027, 1, day)] == 8
+        booked = {t: v for v, t in led.publish_times(slug).items()}
+        for day in (11, 12, 13):
+            for hh in (18, 20):
+                assert booked[schedule.rfc3339(ct(day, hh, 40, month=1, year=2027))].startswith("fly-into")
+
+
+def test_a_run_with_every_slot_booked_makes_nothing(cfg, tmp_path, monkeypatch):
+    monkeypatch.setattr(shorts, "_snapshot", lambda *a: None)
+    monkeypatch.setattr(shorts, "open_slots", lambda *a, **k: [])
+    monkeypatch.setattr(shorts, "plan", lambda *a, **k: pytest.fail("nothing should be made"))
+    assert shorts.run_shorts(cfg, count=1, catch_up=True, data_dir=tmp_path, output_dir=tmp_path / "o") == []
+
+
+def test_four_slots_feed_the_social_queue(cfg):
+    s = cfg.shorts
+    assert len(s.social_publish_slots) == len(cfg.crosspost.slots) == 4
+    assert not set(s.social_publish_slots) & set(s.fly_into_publish_slots)

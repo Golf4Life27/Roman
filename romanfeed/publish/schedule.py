@@ -16,7 +16,8 @@ from zoneinfo import ZoneInfo
 
 CENTRAL = ZoneInfo("America/Chicago")
 LEAD = timedelta(minutes=20)       # room for the upload and YouTube's processing
-AHEAD = timedelta(hours=48)        # never book further ahead than this
+BOOK_LEAD = timedelta(minutes=10)  # the least YouTube gets once the file is up
+AHEAD = timedelta(hours=24)        # Shorts are booked this far ahead
 LATE_OK = timedelta(hours=4)       # a long video this late still goes out at once
 
 
@@ -34,35 +35,17 @@ def check(slots: list[str], what: str) -> None:
             raise ValueError(f"{what}: {t!r} is not HH:MM") from exc
 
 
-def upcoming(slots: list[str], now: datetime) -> list[tuple[datetime, str]]:
-    """(UTC time, "HH:MM") of every slot from now + LEAD to now + AHEAD, soonest first."""
+def upcoming(slots: list[str], now: datetime, *, lead: timedelta = LEAD, ahead: timedelta = AHEAD
+             ) -> list[tuple[datetime, str]]:
+    """(UTC time, "HH:MM") of every slot from now + lead to now + ahead, soonest first."""
     first = now.astimezone(CENTRAL).date()
     out = []
     for d in range(4):
         for s in slots:
             at = datetime.combine(first + timedelta(days=d), _time(s), CENTRAL).astimezone(timezone.utc)
-            if now + LEAD <= at <= now + AHEAD:
+            if now + lead <= at <= now + ahead:
                 out.append((at, s))
     return sorted(out)
-
-
-def choose(slots: list[str], taken: set[datetime], now: datetime, *, reserved: list[str] = (),
-           use_reserved: bool = False, ok=None) -> datetime | None:
-    """The next free slot, or None when the next two days are full.
-
-    `reserved` slots are kept for one kind of Short (`use_reserved`): that
-    kind takes the first free one, and any other slot only when they are all
-    gone. Every other Short leaves them alone unless the next 24 hours hold
-    nothing else. `ok(at)` can turn a slot down."""
-    free = [(at, s) for at, s in upcoming(slots, now) if at not in taken and (ok is None or ok(at))]
-    mine = [at for at, s in free if (s in reserved) == use_reserved]
-    if use_reserved:
-        return (mine or [at for at, _ in free] or [None])[0]
-    day = now + timedelta(hours=24)
-    for pool in ([at for at in mine if at <= day], [at for at, _ in free if at <= day], [at for at, _ in free]):
-        if pool:
-            return pool[0]
-    return None
 
 
 def daily_time(hhmm: str, now: datetime) -> datetime | None:

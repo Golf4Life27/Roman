@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -470,14 +470,18 @@ def fly_into_pool(ledger: Ledger, cfg: ChannelConfig, *, public: Callable[[str],
     """Every picture in a public long video that a fly-into Short may use,
     best first (romanfeed/fly_into.py rank_key): a nebula or galaxy from a
     known telescope, not a headline (the journey's own test), of one object
-    whose name the title gives (fly_into.object_name), never used by a Short or a journey, not Earth, and no
-    object posted as a Short in the last repeat_days."""
+    whose name the title gives (fly_into.object_name), never flown into by a Short or a journey, not Earth, and
+    no object posted as a Short in the last repeat_days. A picture an ordinary Short showed longer ago than
+    that counts: on Dec 28 one never-used picture was left, and 45 objects like this one."""
     from romanfeed.journey.metadata import is_headline, journey_subject
     from romanfeed.journey.run import ledger_key
 
     slug = cfg.channel.slug
-    used = ledger.shorts_asset_ids(slug) | ledger.used_asset_ids(ledger_key(cfg))
+    flown = {a.removeprefix(fly_mod.AGAIN) for a, in ledger.conn.execute(
+        "SELECT asset_id FROM shorts WHERE channel = ? AND parent_slug = ?", (slug, fly_mod.FLY_PARENT))}
+    used = (flown if cfg.shorts.repeat_days > 0 else ledger.shorts_asset_ids(slug)) | ledger.used_asset_ids(ledger_key(cfg))
     done = ledger.shorts_per_parent(slug)
+    skip_objects = set(skip_objects) | recent_short_objects(ledger, slug, cfg.shorts.repeat_days)
     seen: set[str] = set()
     hits: list[tuple[Parent, ImageAsset]] = []
     for p in sorted(parents(ledger, slug, public=public), key=lambda p: done.get(p.slug, 0)):
@@ -943,6 +947,9 @@ CAP_SLACK = 1
 # A one-Short scheduled run posts two when the cap leaves at least this much
 # room beyond the slack, i.e. an earlier slot in the last 24 hours never ran.
 CATCH_UP_GAP = 2
+# With publish slots, a scheduled or backup run fills up to this many open
+# slots of the next 24 hours (about 8 minutes each, inside the job's 45).
+BOOK_PER_RUN = 3
 
 
 def _since(now: datetime | None, hours: float = 24) -> str:
@@ -991,36 +998,61 @@ def queued(ledger: Ledger, channel: str, now: datetime | None = None) -> list[da
     return sorted(t for t in times if t > now)
 
 
+def _public_days(ledger: Ledger, channel: str) -> dict[date, int]:
+    """How many Shorts go (or went) public on each Central day."""
+    times = ledger.publish_times(channel)
+    days: dict[date, int] = {}
+    for vid, created in ledger.conn.execute(
+            "SELECT youtube_id, created_at FROM shorts WHERE channel = ? AND youtube_id IS NOT NULL", (channel,)):
+        t = datetime.fromisoformat(times.get(vid, created).replace("Z", "+00:00"))
+        d = (t if t.tzinfo else t.replace(tzinfo=timezone.utc)).astimezone(schedule.CENTRAL).date()
+        days[d] = days.get(d, 0) + 1
+    return days
+
+
+def open_slots(cfg: ChannelConfig, ledger: Ledger, now: datetime | None = None, *,
+               lead: timedelta = schedule.LEAD) -> list[tuple[datetime, str]]:
+    """(publish time, kind) of every slot still to fill in the next 24 hours,
+    soonest first. The slot decides the kind of Short: "fly-into" for the
+    slots kept for it (test 51), "story" for the first free evening slot of a
+    day that is owed a story (test 45), "" for any other kind.
+
+    A Central day never holds more than daily_target Shorts, counted by when
+    they go public. When it has less room than free slots, the fly-into and
+    story slots keep their place and the latest others give theirs up."""
+    s, slug, now = cfg.shorts, cfg.channel.slug, now or datetime.now(timezone.utc)
+    taken = set(queued(ledger, slug, now))
+    rows = story_rows(ledger, slug)
+    n_stories, storied = len(rows), set()
+    by_day: dict[date, list[tuple[datetime, str]]] = {}
+    for at, hhmm in schedule.upcoming(s.publish_slots, now, lead=lead):
+        if at in taken:
+            continue
+        day, kind = at.astimezone(schedule.CENTRAL).date(), ""
+        if hhmm in s.fly_into_publish_slots and fly_mod.in_window(s, at):
+            kind = "fly-into"
+        elif day not in storied and story_mod.slot_due(s, n_stories, stories_today(rows, at), at):
+            kind = "story"
+            storied.add(day)
+            n_stories += 1
+        by_day.setdefault(day, []).append((at, kind))
+    public = _public_days(ledger, slug) if by_day else {}
+    out = []
+    for day, free in by_day.items():
+        target = daily_target(s, datetime.combine(day, datetime.min.time(), schedule.CENTRAL).replace(hour=12))
+        room = max(target - public.get(day, 0), 0)
+        keep = sorted(free, key=lambda f: (not f[1], f[0]))[:room]
+        out += keep
+    return sorted(out)
+
+
 def next_slot(cfg: ChannelConfig, ledger: Ledger, kind: str = "", now: datetime | None = None) -> datetime | None:
-    """When a Short uploaded now would go public, or None for at once.
-
-    A fly-into Short takes the slots kept for it (test 51). A story takes the
-    first free slot at or after story_hour Central on a day of its window that
-    has no story yet (test 45), and nothing else."""
-    s, now = cfg.shorts, now or datetime.now(timezone.utc)
-    if not s.publish_slots:
+    """When a Short of this kind, uploaded now, goes public: the first open
+    slot of its kind, else the first open one, else None (at once)."""
+    if not cfg.shorts.publish_slots:
         return None
-    ok = None
-    if kind == "story":
-        rows = story_rows(ledger, cfg.channel.slug)
-
-        def ok(at: datetime) -> bool:
-            return story_mod.slot_due(s, len(rows), stories_today(rows, at), at)
-    return schedule.choose(s.publish_slots, set(queued(ledger, cfg.channel.slug, now)), now,
-                           reserved=s.fly_into_publish_slots, use_reserved=kind == "fly-into", ok=ok)
-
-
-def story_due_now(cfg: ChannelConfig, ledger: Ledger, now: datetime | None = None) -> bool:
-    """With publish slots: a run makes a story only for today's Central date.
-
-    next_slot("story") also finds tomorrow's evening once today's story is
-    booked. Dec 28 a catch-up run took that as a story due, booked Voyager 1
-    for Dec 29 5:10pm and used up a place under the 24-hour cap, so the
-    6:40pm fly-into slot that evening had nothing to post."""
-    now = now or datetime.now(timezone.utc)
-    at = next_slot(cfg, ledger, "story", now)
-    return at is not None and (at.astimezone(story_mod.CENTRAL).date()
-                               == now.astimezone(story_mod.CENTRAL).date())
+    free = open_slots(cfg, ledger, now, lead=schedule.BOOK_LEAD)
+    return next((at for at, k in free if kind and k == kind), free[0][0] if free else None)
 
 
 def _publish(cfg: ChannelConfig, ledger: Ledger, path: Path, md: VideoMetadata, *, mode: str,
@@ -1214,7 +1246,7 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     s, slug, j = cfg.shorts, cfg.channel.slug, cfg.journey
     recent = fly_into_recent(ledger, slug, now)
     limit = fly_mod.cap(s, now)
-    if recent >= limit:
+    if recent >= limit and not s.fly_into_publish_slots:   # its own slots are the limit when it has them
         return None, f"{recent} fly-into Shorts in the last 24 hours, the cap of {limit}"
     if not have_opencv():
         # The numpy fallback is about 25x slower: a Short would take most of the job's time.
@@ -1288,7 +1320,13 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     vid = _publish(cfg, ledger, path, md, mode=mode, kind="fly-into")
     skip_objects.add(object_key(asset))
     if upload:
-        ledger.record_short(slug, asset.asset_id, fly_mod.FLY_PARENT, vid)
+        key = asset.asset_id
+        if key in ledger.shorts_asset_ids(slug):
+            # The ledger holds one row per picture: a second Short of this one
+            # gets a row of its own, so the first keeps its video.
+            key = fly_mod.AGAIN + key
+            ledger.save_asset_meta([replace(asset, asset_id=key)])
+        ledger.record_short(slug, key, fly_mod.FLY_PARENT, vid)
     log.info("short %s: fly-into %s (link %s) -> %s", asset.asset_id, md.title, parent.slug, vid or "(dry run)")
     return ShortResult(asset.asset_id, fly_mod.FLY_PARENT, path, vid, md.title), ""
 
@@ -1736,27 +1774,35 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         from romanfeed.workshop.shorts import reserved as workshop_reserved
 
         target = daily_target(cfg.shorts, reserved=workshop_reserved(cfg))
-        # The slack is for a single scheduled run that drift pushed close to
-        # the next day's; a manual batch still stops at the day's number.
-        room = max(target + (CAP_SLACK if count == 1 else 0) - len(recent), 0)
-        want = room if count is None else min(count, room)
-        behind = room >= CAP_SLACK + CATCH_UP_GAP
-        if backup and not behind:
-            log.info("shorts: a backup slot, and no slot was skipped (%d Shorts in the last 24 hours)", len(recent))
-            return results
-        waiting = queued(ledger, cfg.channel.slug)
-        if upload and cfg.shorts.publish_slots and len(waiting) >= len(cfg.shorts.publish_slots):
-            # Uploads run ahead of their publish slots; a full day in hand is enough.
-            log.info("shorts: %d Shorts already wait for their publish slots, a full day; nothing more now", len(waiting))
-            return results
-        if (catch_up or backup) and count == 1 and behind:
-            # GitHub drops scheduled runs (Nov 2-4: the 12:10, 14:10 and 16:10
-            # UTC slots, morning after morning); the next run makes one up.
-            log.info("shorts: %d Shorts in the last 24 hours against %d a day; catching up one",
-                     len(recent), target)
-            want = 2
+        slotted = bool(cfg.shorts.publish_slots)
+        if slotted:
+            # The day's number is kept by when Shorts go public, not by when
+            # they were uploaded. Counting uploads left the evening empty on
+            # Dec 28: 8 in the last 24 hours, so no run could book 6:40pm.
+            free = open_slots(cfg, ledger)
+            want = min(len(free), BOOK_PER_RUN if (catch_up or backup or extra) and count == 1 else count or len(free))
+            log.info("shorts: %d open slots in the next 24 hours: %s", len(free), ", ".join(
+                f"{at.astimezone(schedule.CENTRAL):%a %-I:%M %p}{' ' + k if k else ''}" for at, k in free) or "none")
+        else:
+            # The slack is for a single scheduled run that drift pushed close to
+            # the next day's; a manual batch still stops at the day's number.
+            room = max(target + (CAP_SLACK if count == 1 else 0) - len(recent), 0)
+            want = room if count is None else min(count, room)
+            behind = room >= CAP_SLACK + CATCH_UP_GAP
+            if backup and not behind:
+                log.info("shorts: a backup slot, and no slot was skipped (%d Shorts in the last 24 hours)", len(recent))
+                return results
+            if (catch_up or backup) and count == 1 and behind:
+                # GitHub drops scheduled runs (Nov 2-4: the 12:10, 14:10 and 16:10
+                # UTC slots, morning after morning); the next run makes one up.
+                log.info("shorts: %d Shorts in the last 24 hours against %d a day; catching up one",
+                         len(recent), target)
+                want = 2
         if dry_run and style == "roman-first":
             want = count or 1   # a preview of the Roman Shorts uploads nothing, so the day's cap doesn't apply
+        if want <= 0 and slotted:
+            log.info("shorts: every slot of the next 24 hours has its Short")
+            return results
         if want <= 0:
             log.info("shorts: %d Shorts in the last 24 hours, the cap for %d a day", len(recent), target)
             return results
@@ -1927,8 +1973,12 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                     results.append(done)
                     continue
                 log.info("shorts: space rhyme slot (Short %d) falls back to a normal Short: %s", n, why)
+            # With publish slots, the soonest open slot decides what kind of
+            # Short comes next; without, the position in the count does.
+            slot_kind = (open_slots(cfg, ledger) or [(None, "")])[0][1] if slotted and style == "auto" else ""
+            fly_due = slot_kind == "fly-into" if slotted else fly_mod.slot_due(cfg.shorts, n)
             # A manual "fly-into" run makes one whatever the slot (a preview).
-            if (style == "fly-into" and not results) or fly_mod.slot_due(cfg.shorts, n):
+            if (style == "fly-into" and not results) or fly_due:
                 # Fly-into slots take the hook/opening/title combinations the
                 # sky-event slots leave (romanfeed/fly_into.py), and none of
                 # those treatments.
@@ -1944,7 +1994,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                     results.append(done)
                     continue
                 log.info("shorts: fly-into slot (Short %d) falls back to a normal Short: %s", n, why)
-            elif sky_mod.slot_due(cfg.shorts, n):
+            elif not slot_kind and sky_mod.slot_due(cfg.shorts, n):
                 # Sky-event slots sit where every other test keeps its two
                 # sides even (romanfeed/sky_events.py), and take none of them.
                 try:
@@ -1962,7 +2012,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # story_hour Central takes the next story; a manual "true-story"
             # run makes one (a preview).
             # With publish slots the clock is the slot's, not this run's.
-            story_now = (story_due_now(cfg, ledger) if cfg.shorts.publish_slots else
+            story_now = (slot_kind == "story" if slotted else
                          story_mod.slot_due(cfg.shorts, len(story_ids), stories_today(story_done)))
             if (style == "true-story" and not results) or (style == "auto" and story_now):
                 try:
@@ -2139,7 +2189,10 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                 earth_recent += 1
             # Test-only slots post to YouTube alone: the TikTok and Instagram
             # queue holds four slots a day, and extra clips would pile up there.
-            if social_on and not extra:
+            # With publish slots, the four times in social_publish_slots feed it.
+            at_ct = (f"{datetime.fromisoformat(md.publish_at.replace('Z', '+00:00')).astimezone(schedule.CENTRAL):%H:%M}"
+                     if md.publish_at else "")
+            if social_on and (at_ct in cfg.shorts.social_publish_slots if at_ct else not extra):
                 s_dur = social[3] if social else dur
                 s_audio = audio if s_dur == dur else build_soundtrack(
                     library, genre=cfg.audio.genre, duration=s_dur, out_path=work / f"{stem}.social.m4a",
