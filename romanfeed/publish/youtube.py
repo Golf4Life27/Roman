@@ -33,7 +33,7 @@ MANAGE_SCOPES = SCOPES + [
 
 
 def request_body(meta: VideoMetadata) -> dict:
-    return {
+    body = {
         "snippet": {
             "title": meta.title,
             "description": meta.description,
@@ -49,6 +49,10 @@ def request_body(meta: VideoMetadata) -> dict:
             "containsSyntheticMedia": meta.synthetic,
         },
     }
+    if meta.publish_at and meta.privacy == "public":
+        # YouTube's own schedule: private until publishAt, then public.
+        body["status"].update(privacyStatus="private", publishAt=meta.publish_at)
+    return body
 
 
 def publish(video_path: Path, meta: VideoMetadata, *, mode: str = "dry-run", thumbnail: Path | None = None) -> str | None:
@@ -167,7 +171,8 @@ def _upload(video_path: Path, body: dict, *, thumbnail: Path | None = None) -> s
         if status:
             log.info("upload %.0f%%", status.progress() * 100)
     vid = resp["id"]
-    log.info("uploaded https://youtu.be/%s", vid)
+    at = (body.get("status") or {}).get("publishAt")
+    log.info("uploaded https://youtu.be/%s%s", vid, f", goes public at {at}" if at else "")
     # A sibling channel's job sets the channel its token was confirmed for; a
     # reply from any other channel means the wrong token, so stop the run
     # before a second upload lands in the wrong place.

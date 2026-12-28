@@ -8,14 +8,14 @@ import logging
 import math
 import shutil
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from romanfeed.audio import build_soundtrack
 from romanfeed.audio.composer import open_library
 from romanfeed.config import ChannelConfig
 from romanfeed.curation import select_assets
-from romanfeed.publish import build_metadata, publish
+from romanfeed.publish import build_metadata, publish, schedule
 from romanfeed.publish.metadata import length_text
 from romanfeed.render import render_video_with_clips
 from romanfeed.render.compose import concat_clips, mux_audio, render_dark_clip, repeat_order, sleep_cut_sequence
@@ -210,6 +210,10 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
         plate = tuple(cfg.video.thumbnail_plate[:3]) if len(cfg.video.thumbnail_plate) >= 3 else None
         thumb = build_thumbnail(assets, spi * len(assets), out_dir / f"{slug}.thumb.jpg",
                                 subject=cfg.video.thumbnail_line or None, plate_rgb=plate)
+        # The day's videos go public at a set time, not when the render ends.
+        public_at = None if opts.private_test else schedule.daily_time(cfg.publish.publish_at, datetime.now(timezone.utc))
+        if public_at:
+            meta.publish_at = schedule.rfc3339(public_at)
         youtube_id = publish(video_path, meta, mode=mode, thumbnail=thumb)
         log_disk_free(out_dir, "after primary upload")
 
@@ -218,7 +222,7 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
         wanted = [] if opts.private_test else list(cfg.video.extra_lengths_hours)
         dark_after = cfg.video.sleep_dark_after_minutes * 60
         dark = render_dark_clip(cfg, work, seconds_per_image=spi) if wanted and dark_after > 0 else None
-        for hours in wanted:
+        for i_cut, hours in enumerate(wanted, start=1):
             base_len = spi * len(assets)
             passes = max(1, math.ceil((hours * 3600) / base_len))
             order = repeat_order(len(assets), passes, seed=opts.seed or today)
@@ -252,6 +256,10 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
             cut_thumb = build_thumbnail(cut_assets, cut_total, out_dir / f"{cut_slug}.thumb.jpg",
                                         subject=SLEEP_THUMB_LINE if n_shown < len(order) else (cfg.video.thumbnail_line or None),
                                         plate_rgb=plate)
+            if public_at:
+                at = public_at + timedelta(minutes=cfg.publish.publish_gap_minutes * i_cut)
+                # Rendered past its own time: public at once rather than refused.
+                cut_meta.publish_at = schedule.rfc3339(at) if at > datetime.now(timezone.utc) + timedelta(minutes=10) else ""
             cut_id = publish(cut_path, cut_meta, mode=mode, thumbnail=cut_thumb)
             log_disk_free(out_dir, f"after {hours:g}h upload")
             extra_cuts.append((hours, cut_path, cut_id))

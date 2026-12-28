@@ -81,6 +81,13 @@ CREATE TABLE IF NOT EXISTS sky_events (
     created_at TEXT NOT NULL,
     PRIMARY KEY (channel, asset_id)
 );
+-- When YouTube makes a scheduled Short public (romanfeed/publish/schedule.py),
+-- UTC. shorts.created_at stays the upload time.
+CREATE TABLE IF NOT EXISTS publish_times (
+    youtube_id TEXT PRIMARY KEY,
+    channel    TEXT NOT NULL,
+    publish_at TEXT NOT NULL
+);
 """
 
 META_FIELDS = ("asset_id", "title", "url", "source", "credit", "description", "date", "width", "height", "licence", "keywords")
@@ -186,7 +193,7 @@ class Ledger:
 
     # -- merging -------------------------------------------------------
     MERGE_TABLES = ("assets_used", "videos", "video_assets", "asset_meta", "shorts",
-                    "channel_snapshots", "video_views", "explainers", "sky_events")
+                    "channel_snapshots", "video_views", "explainers", "sky_events", "publish_times")
 
     def merge_from(self, other: str | Path) -> dict[str, int]:
         """Union another copy of the ledger into this one.
@@ -260,6 +267,15 @@ class Ledger:
             (asset_id, channel, parent_slug, youtube_id, _now()),
         )
         self.conn.commit()
+
+    def record_publish_time(self, channel: str, youtube_id: str, publish_at: str) -> None:
+        self.conn.execute("INSERT OR REPLACE INTO publish_times VALUES (?, ?, ?)", (youtube_id, channel, publish_at))
+        self.conn.commit()
+
+    def publish_times(self, channel: str) -> dict[str, str]:
+        """{youtube_id: UTC time it goes (or went) public} of the scheduled Shorts."""
+        return dict(self.conn.execute(
+            "SELECT youtube_id, publish_at FROM publish_times WHERE channel = ?", (channel,)).fetchall())
 
     def record_explainer(self, channel: str, day: str, asset_id: str, youtube_id: str | None) -> None:
         """An explainer Short went up on `day` (Central), so that day gets no second one."""

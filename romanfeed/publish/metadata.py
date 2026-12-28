@@ -216,6 +216,9 @@ class VideoMetadata:
     # Altered or synthetic content (YouTube's disclosure): the cozy scenes
     # are AI-generated. Telescope imagery is real and leaves this False.
     synthetic: bool = False
+    # RFC 3339 time YouTube makes the video public by itself
+    # (romanfeed/publish/schedule.py); blank = public as soon as it is up.
+    publish_at: str = ""
 
 
 def _hms(seconds: float) -> str:

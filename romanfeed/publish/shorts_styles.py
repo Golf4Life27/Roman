@@ -18,7 +18,7 @@ Google libraries are imported inside functions only, as in stats.py.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, timezone
 
 from romanfeed.explainer import EXPLAINER_TAG
 from romanfeed.fly_into import FLY_TAG
@@ -93,6 +93,14 @@ def posted_since(ledger, channel: str, since: date) -> list[tuple[str, str, str]
 
 def collect(yt, yta, ledger, channel: str, since: date, end: date) -> list[ShortNumbers]:
     posted = posted_since(ledger, channel, since)
+    if not posted:
+        return []
+    # A scheduled Short counts from the time it went public, and one still
+    # waiting for its slot has nothing to measure yet.
+    times = ledger.publish_times(channel)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    posted = [(v, times[v].replace("Z", "+00:00") if v in times else at, a) for v, at, a in posted
+              if times.get(v, "") <= now]
     if not posted:
         return []
     meta = ledger.asset_meta([a for _, _, a in posted])
