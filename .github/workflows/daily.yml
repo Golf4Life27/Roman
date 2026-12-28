@@ -29,14 +29,11 @@ on:
     # Earth photos now fill more days (config `earth:`), and `romanfeed
     # supply` says how many days the unused images cover. The weekly report
     # compares subscribers per day before and since the switch.
-    # Test 47 (tests.md, Dec 24): 00:37 UTC = 6:37pm CST, so the long
-    # videos publish about 8pm CT instead of about 5am CT (the 03:00 cron
-    # was starting around 09:00-10:00 UTC; top-of-hour crons run late).
-    # Evening Shorts drew 139 views each against 22 in the day (test 33).
-    # Off the :00 mark so GitHub starts it near on time, and after 00:00 UTC
-    # so the first evening run's date (the video's name) never repeats the
-    # morning run's. Back to "0 3 * * *" if the call on Jan 14 says so.
-    - cron: "37 0 * * *"      # 00:37 UTC daily (6:37pm CST)
+    # Test 47 (tests.md): the videos go public at 8pm Central, set by
+    # publish.publish_at in the channel config and kept by YouTube. This time
+    # only has to leave room for GitHub's delay (6 to 7 hours in late
+    # December, up to 19 earlier) plus about 2 hours of rendering.
+    - cron: "17 5 * * *"      # 05:17 UTC daily (11:17pm CST the night before)
   workflow_dispatch:
     inputs:
       mode:

@@ -118,6 +118,11 @@ class PublishSettings:
     remake_date: str = ""
     remake_lead: str = ""
     remake_theme: str = ""
+    # Central time ("20:00") the daily long videos go public, whenever the
+    # render ran (romanfeed/publish/schedule.py); each extra-length cut
+    # follows publish_gap_minutes after the one before. Blank = at once.
+    publish_at: str = ""
+    publish_gap_minutes: int = 30
 
 
 # Absolute ceiling on one night's stream. YouTube only auto-archives a live
@@ -274,6 +279,14 @@ class ShortsSettings:
     height: int = 1920
     fps: int = 30
     privacy: str = "public"
+    # Central times Shorts go public ("18:40"), one Short each, whenever
+    # GitHub ran the upload (romanfeed/publish/schedule.py). Blank = at once.
+    publish_slots: list[str] = field(default_factory=list)
+    # The publish_slots kept for fly-into Shorts (test 51).
+    fly_into_publish_slots: list[str] = field(default_factory=list)
+    # The publish_slots whose Short also goes to TikTok and Instagram: that
+    # queue holds four a day (crosspost.slots).
+    social_publish_slots: list[str] = field(default_factory=list)
     title_template: str = "{lead_by} | Calm Space for Sleep"
     # How many of a parent video's images get scored before the best is cut.
     candidates: int = 6
@@ -701,6 +714,12 @@ def load_config(path: str | Path) -> ChannelConfig:
         raise ValueError("cozy.hours must be between 0.5 and 11.5")
     _check_journey(cfg.journey)
     s = cfg.shorts
+    from romanfeed.publish import schedule
+
+    schedule.check([cfg.publish.publish_at] if cfg.publish.publish_at else [], "publish.publish_at")
+    schedule.check(s.publish_slots, "shorts.publish_slots")
+    if not (set(s.fly_into_publish_slots) | set(s.social_publish_slots)) <= set(s.publish_slots):
+        raise ValueError("shorts.fly_into_publish_slots and social_publish_slots must be some of shorts.publish_slots")
     if any(not 0 <= p < 16 for p in s.part2_slots):
         raise ValueError("shorts.part2_slots are positions 0-15 in every run of 16 Shorts")
     if s.part2_from and set(s.part2_slots) & (set(s.sky_event_slots) | set(s.fly_into_slots)

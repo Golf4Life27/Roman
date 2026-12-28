@@ -22,6 +22,10 @@
 # sit away from the daily render (which starts around 08:00-09:00 UTC) so the
 # two never write it at the same time.
 name: Shorts
+#
+# These times only start uploads. When a Short goes public is
+# shorts.publish_slots in the channel config (YouTube's own schedule), because
+# GitHub starts these runs up to several hours late.
 on:
   schedule:
     # ~50 minutes before each cross-posting slot (crosspost.slots: 12:00,

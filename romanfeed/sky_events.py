@@ -162,12 +162,13 @@ class Choice:
 
 
 def choose(cat: Catalogue, posted: list[tuple[str, str]], now: datetime, used_assets: set[str],
-           ) -> tuple[list[SkyEvent], str]:
+           shown_at: datetime | None = None) -> tuple[list[SkyEvent], str]:
     """Usable events, best first, or ([], why there is none).
 
     `posted` is (event_id, created_at) of sky-event Shorts so far. An event
     shown in the last 20 hours waits; the rest go fewest Shorts first, then
-    soonest. An event with no unused picture is skipped."""
+    soonest. An event with no unused picture is skipped, and so is one that
+    will be over at `shown_at`, when the Short goes public."""
     reasons, ok = [], []
     counts: dict[str, int] = {}
     last: dict[str, datetime] = {}
@@ -176,7 +177,7 @@ def choose(cat: Catalogue, posted: list[tuple[str, str]], now: datetime, used_as
         t = datetime.fromisoformat(at)
         last[ev_id] = max(last.get(ev_id, t), t)
     for ev in cat.events:
-        why = ev.usable(now)
+        why = ev.usable(now) or (ev.usable(shown_at) if shown_at else None)
         if why:
             reasons.append(why)
             continue
@@ -192,9 +193,9 @@ def choose(cat: Catalogue, posted: list[tuple[str, str]], now: datetime, used_as
 
 
 def pick(cat: Catalogue, posted: list[tuple[str, str]], now: datetime, used_assets: set[str],
-         cache_dir: Path) -> tuple[Choice | None, str]:
+         cache_dir: Path, shown_at: datetime | None = None) -> tuple[Choice | None, str]:
     """The event and picture for a sky-event Short, downloaded, or (None, why)."""
-    events, why = choose(cat, posted, now, used_assets)
+    events, why = choose(cat, posted, now, used_assets, shown_at)
     if not events:
         return None, f"no verified sky event in the next 7 days can be shown ({why})"
     failed = []

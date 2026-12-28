@@ -225,6 +225,12 @@ publish:
   mode: upload               # flip to `upload` once OAuth is set up and music is licensed
   privacy: public             # owner approved going public 2026-09-18, after three videos were published manually from Studio and verified public
   category_id: "28"           # Science & Technology
+  # Test 47: the long videos go public at 8pm Central, the 8-hour cut at
+  # 8:30, by YouTube's own schedule (romanfeed/publish/schedule.py). On Dec 27
+  # GitHub started the 6:37pm render 6 h 45 min late and the pair went public
+  # at 2:50 and 3:20am, so the render now runs overnight and only uploads.
+  publish_at: "20:00"
+  publish_gap_minutes: 30
   # Tokens: {lead} {subject} {length} {date} {channel}. Titles carry the phrases people actually search
   # ("space video for sleep", "space screensaver"); the channel name only needs the head term.
   # {lead} names the first image in the cut, so every upload gets a unique title -- the same title run
@@ -307,6 +313,17 @@ shorts:
   # quietly fell back to 4 a day (found Nov 13: 3-5 Shorts in each 24 hours).
   # Now runs through the Jan 31 goal date.
   test_per_day: 8
+  # When Shorts go public, Central: the eight times shorts.yml aims for (test
+  # 46 moved four of them to the evening). GitHub ran the Dec 27 slots of
+  # 4:10, 6:40 and 8:40pm at 8:02pm, 1:21am and 4:23am, so a run now uploads
+  # ahead and YouTube publishes on the minute (romanfeed/publish/schedule.py).
+  publish_slots: ["10:10", "16:10", "17:10", "18:40", "19:40", "20:40", "21:40", "22:40"]
+  # Test 51 (tests.md, Dec 28): fly-into Shorts take 6:40 and 8:40pm. Dec 12-26
+  # those that went out 5-11pm brought 4 subscribers from 781 views (5.1 per
+  # 1,000), 11pm-6am 4 from 1,460 (2.7), and 6am-5pm 0 from 2,097. Call Jan 11.
+  fly_into_publish_slots: ["18:40", "20:40"]
+  # Also sent to TikTok and Instagram, whose queue takes four a day.
+  social_publish_slots: ["10:10", "17:10", "19:40", "21:40"]
   test_until: "2027-01-31"
   # Deep-sky Shorts earned 3.6 subscribers per 1,000 views Oct 22-24, Earth
   # 1.6: Earth gets at most 2 Shorts in any 24 hours.
@@ -351,7 +368,11 @@ shorts:
   # of the first people to ever see it"; half the regular hook Shorts
   # ((n // 2) odd) add a labeled imagined-worlds part and a question.
   refresh_from: "2026-12-22"
-  refresh_until: "2027-01-04"
+  # Halfway check, Dec 28: 268 subscribers, under the 275 line, so it ends.
+  # Imagined worlds 10 Shorts, 11 live views each, 0 subscribers; realism 18,
+  # 34 each, 1 (2.2 per 1,000); no picture was new enough for the opener. Back
+  # to hook_voice and hook_rate. The space stories (test 45) keep their voices.
+  refresh_until: "2026-12-27"
   refresh_voices: [en-US-Chirp3-HD-Puck, en-US-Chirp3-HD-Charon, en-US-Chirp3-HD-Kore,
                    en-US-Chirp3-HD-Fenrir, en-US-Chirp3-HD-Aoede, en-US-Chirp3-HD-Orus]
   refresh_rate: 1.18
