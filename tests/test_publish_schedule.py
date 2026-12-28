@@ -118,6 +118,20 @@ def test_one_story_a_day_in_the_evening_of_its_window(cfg, tmp_path):
         assert shorts.next_slot(cfg, led, "story", ct(2, 23, month=1, year=2027)) is None
 
 
+def test_a_run_makes_a_story_only_for_today(cfg, tmp_path):
+    slug = cfg.channel.slug
+    with Ledger(tmp_path / "state.db") as led:
+        assert shorts.story_due_now(cfg, led, ct(28, 13))
+        led.record_short(slug, "story:1", shorts.story_mod.STORY_PARENT, "S1")
+        led.record_publish_time(slug, "S1", schedule.rfc3339(ct(28, 17, 10)))
+        # Dec 28 3:37pm: today's story is booked, so the next Short is not
+        # tomorrow's story, though tomorrow's evening is free
+        assert shorts.next_slot(cfg, led, "story", ct(28, 15, 37)) == ct(29, 17, 10)
+        assert not shorts.story_due_now(cfg, led, ct(28, 15, 37))
+        assert not shorts.story_due_now(cfg, led, ct(28, 23))
+        assert shorts.story_due_now(cfg, led, ct(29, 9))
+
+
 def test_a_sky_event_over_by_its_slot_is_not_shown():
     from romanfeed import sky_events as sky
     cat = sky.load()
