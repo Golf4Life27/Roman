@@ -47,3 +47,8 @@ with Ledger("data/state.db") as led:
         if days == 30:
             for x in c[:45]:
                 print("   ", x.asset_id, "|", fly.object_name(x), "|", x.title[:60], x.width, x.height)
+
+    pool = sh.fly_into_pool(led, cfg)
+    objs = [(a.asset_id, fly.object_name(a)) for _, a in pool]
+    print("NEW POOL:", len(objs), "pictures,", len({n for _, n in objs}), "names")
+    for o in objs: print("  +", o)
