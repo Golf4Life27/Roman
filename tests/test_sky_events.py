@@ -185,7 +185,7 @@ def _sky_run(monkeypatch, tmp_path, ledger, cfg, count, now=NOV18):
     real = sky.slot_due
     monkeypatch.setattr(sky, "slot_due", lambda s, n, now_=None: real(s, n, now))
     real_pick = sky.pick
-    monkeypatch.setattr(sky, "pick", lambda cat, posted, _now, used, cache: real_pick(cat, posted, now, used, cache))
+    monkeypatch.setattr(sky, "pick", lambda cat, posted, _now, used, cache, shown_at=None: real_pick(cat, posted, now, used, cache))
     monkeypatch.setattr(sky, "event_card", lambda *a, **k: None)
     monkeypatch.setattr(sky, "credit_layer", lambda *a, **k: None)
     res = shorts.run_shorts(cfg, count=count, data_dir=led_path.parent, output_dir=tmp_path / "out",

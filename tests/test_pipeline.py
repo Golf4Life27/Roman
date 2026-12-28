@@ -130,3 +130,15 @@ def test_every_cut_is_published_with_its_own_thumbnail(stub_run, monkeypatch, tm
         assert thumb.parent == res.video_path.parent
     # 2 images x 1 s is the primary; the 8h cut repeats them to 8 hours
     assert labels == ["1 Minute", "8 Hours"]
+
+
+def test_the_long_videos_are_booked_for_the_evening(stub_run, tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    at = (datetime.now(timezone.utc) + timedelta(hours=9)).replace(second=0, microsecond=0)
+    sent = []
+    monkeypatch.setattr(pipeline.schedule, "daily_time", lambda hhmm, now: at)
+    monkeypatch.setattr(pipeline, "publish", lambda path, meta, mode, thumbnail=None: sent.append(meta.publish_at))
+    pipeline.run(_cfg([8]), pipeline.RunOptions(data_dir=tmp_path / "data", output_dir=tmp_path / "out", seed="s"))
+    gap = timedelta(minutes=30)
+    assert sent == [pipeline.schedule.rfc3339(at), pipeline.schedule.rfc3339(at + gap)]

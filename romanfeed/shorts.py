@@ -35,7 +35,7 @@ from romanfeed.audio import MusicLibrary, build_soundtrack
 from romanfeed.audio.composer import ComposedLibrary
 from romanfeed.config import ChannelConfig, ShortsSettings
 from romanfeed.curation.selector import flat_black_fraction, is_earth, looks_unsuitable
-from romanfeed.publish import publish
+from romanfeed.publish import publish, schedule
 from romanfeed import explainer as explainer_mod
 from romanfeed import fly_into as fly_mod
 from romanfeed import scale as scale_mod
@@ -984,6 +984,46 @@ def quiet_now(s: ShortsSettings, now: datetime | None = None) -> bool:
     return (a <= hour or hour < b) if a > b else (a <= hour < b)
 
 
+def queued(ledger: Ledger, channel: str, now: datetime | None = None) -> list[datetime]:
+    """Publish times still ahead of the Shorts already uploaded."""
+    now = now or datetime.now(timezone.utc)
+    times = (datetime.fromisoformat(t.replace("Z", "+00:00")) for t in ledger.publish_times(channel).values())
+    return sorted(t for t in times if t > now)
+
+
+def next_slot(cfg: ChannelConfig, ledger: Ledger, kind: str = "", now: datetime | None = None) -> datetime | None:
+    """When a Short uploaded now would go public, or None for at once.
+
+    A fly-into Short takes the slots kept for it (test 51). A story takes the
+    first free slot at or after story_hour Central on a day of its window that
+    has no story yet (test 45), and nothing else."""
+    s, now = cfg.shorts, now or datetime.now(timezone.utc)
+    if not s.publish_slots:
+        return None
+    ok = None
+    if kind == "story":
+        rows = story_rows(ledger, cfg.channel.slug)
+
+        def ok(at: datetime) -> bool:
+            return story_mod.slot_due(s, len(rows), stories_today(rows, at), at)
+    return schedule.choose(s.publish_slots, set(queued(ledger, cfg.channel.slug, now)), now,
+                           reserved=s.fly_into_publish_slots, use_reserved=kind == "fly-into", ok=ok)
+
+
+def _publish(cfg: ChannelConfig, ledger: Ledger, path: Path, md: VideoMetadata, *, mode: str,
+             kind: str = "") -> str | None:
+    """Upload a Short, booked for the next free publish slot when the channel
+    has them (shorts.publish_slots), else public at once."""
+    at = next_slot(cfg, ledger, kind) if md.privacy == "public" else None
+    if at:
+        md.publish_at = schedule.rfc3339(at)
+    vid = publish(path, md, mode=mode)
+    if vid and at:
+        ledger.record_publish_time(cfg.channel.slug, vid, md.publish_at)
+        log.info("short %s goes public %s", vid, f"{at.astimezone(schedule.CENTRAL):%a %b %-d, %-I:%M %p} CT")
+    return vid
+
+
 def daily_target(s: ShortsSettings, now: datetime | None = None, reserved: int = 0) -> int:
     """Shorts a day; `reserved` slots go to other kinds of Short that keep their
     own count (the workshop's kids Shorts), so the channel's day stays the same."""
@@ -1055,7 +1095,9 @@ def _sky_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, now
         cat = sky_mod.load()
     except Exception as exc:  # a bad edit to the data file must not cost the Short
         return None, f"the sky event file could not be read: {exc}"
-    choice, why = sky_mod.pick(cat, posted, now, ledger.shorts_asset_ids(slug), cache)
+    # It must still be worth looking up when the Short goes public.
+    choice, why = sky_mod.pick(cat, posted, now, ledger.shorts_asset_ids(slug), cache,
+                               shown_at=next_slot(cfg, ledger) or now)
     if choice is None:
         return None, why
     ev, pic, asset = choice.event, choice.picture, choice.asset
@@ -1100,7 +1142,7 @@ def _sky_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, now
     if spoken:
         Path(audio).unlink(missing_ok=True)
     md = sky_mod.metadata(cfg, ev, pic, link_id=parent.link_id if parent else None, link_label=label, tracks=tracks)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode)
     if upload:
         ledger.record_short(slug, asset.asset_id, sky_mod.SKY_PARENT, vid)
         ledger.record_sky_event(slug, asset.asset_id, ev.id, vid)
@@ -1230,7 +1272,7 @@ def _fly_into_short(cfg: ChannelConfig, ledger: Ledger, *, now: datetime, cache:
     if reason:
         md.tags = [FLY_REASON_TAG, *md.tags][:20]   # test 43: the report splits reason and usual plates
         log.info("short %s: fly-into plate gives the reason to subscribe (test 43)", asset.asset_id)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode, kind="fly-into")
     skip_objects.add(object_key(asset))
     if upload:
         ledger.record_short(slug, asset.asset_id, fly_mod.FLY_PARENT, vid)
@@ -1287,7 +1329,7 @@ def _scale_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     path = scale_mod.render(scene, out_dir / f"{stem}.mp4", cfg=cfg, audio=audio, link_label=label, seconds=dur)
     md = scale_mod.metadata(cfg, scene, link_id=parent.link_id if parent else None, link_label=label,
                             tracks=tracks)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode)
     if upload:
         ledger.record_short(slug, aid, scale_mod.SCALE_PARENT, vid)
     done_ids.append(aid)
@@ -1328,7 +1370,7 @@ def _reach_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     path = reach_mod.render(target, out_dir / f"{stem}.mp4", cfg=cfg, audio=music, link_label=label, seconds=dur)
     md = reach_mod.metadata(cfg, target, link_id=parent.link_id if parent else None, link_label=label,
                             tracks=tracks)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode)
     if upload:
         ledger.record_short(slug, aid, reach_mod.REACH_PARENT, vid)
     done_ids.append(aid)
@@ -1337,11 +1379,12 @@ def _reach_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
 
 
 def story_rows(ledger: Ledger, channel: str) -> list[tuple[str, str]]:
-    """(asset_id, created_at) of the true space stories already uploaded, oldest first."""
+    """(asset_id, when it went or goes public) of the true space stories already uploaded, oldest first."""
     rows = ledger.conn.execute(
-        "SELECT asset_id, created_at FROM shorts WHERE channel = ? AND parent_slug = ? AND youtube_id IS NOT NULL"
-        " ORDER BY created_at", (channel, story_mod.STORY_PARENT)).fetchall()
-    return [(r[0], r[1]) for r in rows]
+        "SELECT asset_id, created_at, youtube_id FROM shorts WHERE channel = ? AND parent_slug = ?"
+        " AND youtube_id IS NOT NULL ORDER BY created_at", (channel, story_mod.STORY_PARENT)).fetchall()
+    times = ledger.publish_times(channel)
+    return [(r[0], times.get(r[2], r[1])) for r in rows]
 
 
 def stories_today(rows: list[tuple[str, str]], now: datetime | None = None) -> int:
@@ -1397,7 +1440,7 @@ def _story_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
                             link_label=label, work=work / stem, cache=cache.parent / "footage")
     md = story_mod.metadata(cfg, story, link_id=parent.link_id if parent else None, link_label=label,
                             tracks=tracks, voice=voice)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode, kind="story")
     if upload:
         ledger.record_short(slug, aid, story_mod.STORY_PARENT, vid)
     done_ids.append(aid)
@@ -1440,7 +1483,7 @@ def _part_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, targe
                             seconds=dur)
     md = part2_mod.metadata(cfg, target, part, link_id=parent.link_id if parent else None, link_label=label,
                             tracks=tracks, part1_video=part1_video)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode)
     if upload:
         ledger.record_short(slug, aid, part2_mod.PART_PARENT, vid)
     log.info("short %s: part %d of the %s pair -> %s", aid, part, target.id, vid or "(dry run)")
@@ -1545,7 +1588,7 @@ def _rhyme_short(cfg: ChannelConfig, ledger: Ledger, *, cache: Path, work: Path,
         if f != path:
             f.unlink(missing_ok=True)
     md = rhyme_mod.metadata(cfg, rhyme, asset)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode)
     if upload:
         ledger.record_short(slug, aid, rhyme_mod.RHYME_PARENT, vid)
     done_ids.append(aid)
@@ -1627,7 +1670,7 @@ def _roman_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, c
     if spoken:
         Path(audio).unlink(missing_ok=True)
     md = roman_mod.short_metadata(cfg, cat, e, link_id=link_id, link_label=label, tracks=tracks)
-    vid = publish(path, md, mode=mode)
+    vid = _publish(cfg, ledger, path, md, mode=mode)
     if upload:
         ledger.record_short(slug, asset.asset_id, roman_mod.ROMAN_PARENT, vid)
     log.info("short %s: Roman first image %s -> %s (%s)", asset.asset_id, e.target, vid or "(dry run)", md.title)
@@ -1687,6 +1730,11 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         behind = room >= CAP_SLACK + CATCH_UP_GAP
         if backup and not behind:
             log.info("shorts: a backup slot, and no slot was skipped (%d Shorts in the last 24 hours)", len(recent))
+            return results
+        waiting = queued(ledger, cfg.channel.slug)
+        if upload and cfg.shorts.publish_slots and len(waiting) >= len(cfg.shorts.publish_slots):
+            # Uploads run ahead of their publish slots; a full day in hand is enough.
+            log.info("shorts: %d Shorts already wait for their publish slots, a full day; nothing more now", len(waiting))
             return results
         if (catch_up or backup) and count == 1 and behind:
             # GitHub drops scheduled runs (Nov 2-4: the 12:10, 14:10 and 16:10
@@ -1900,8 +1948,10 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
             # True space stories (test 45): the day's first regular slot from
             # story_hour Central takes the next story; a manual "true-story"
             # run makes one (a preview).
-            if (style == "true-story" and not results) or (style == "auto" and story_mod.slot_due(
-                    cfg.shorts, len(story_ids), stories_today(story_done))):
+            # With publish slots the clock is the slot's, not this run's.
+            story_now = (next_slot(cfg, ledger, "story") is not None if cfg.shorts.publish_slots else
+                         story_mod.slot_due(cfg.shorts, len(story_ids), stories_today(story_done)))
+            if (style == "true-story" and not results) or (style == "auto" and story_now):
                 try:
                     done, why = _story_short(cfg, ledger, parent, work=work, out_dir=out_dir, cache=cache, mode=mode,
                                              upload=upload, manifest=manifest, key=key, done_ids=story_ids)
@@ -2050,7 +2100,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
                                 best_link=cfg.shorts.best_link_id if best_link_due(cfg.shorts, n) and not explain
                                 and why is None else "",
                                 hook_title=opener, hook_general=general)
-            vid = publish(path, md, mode=mode)
+            vid = _publish(cfg, ledger, path, md, mode=mode)
             seen_objects.add(object_key(best))
             if upload:
                 ledger.record_short(cfg.channel.slug, best.asset_id, parent.slug, vid)
