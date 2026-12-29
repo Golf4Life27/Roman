@@ -35,6 +35,7 @@ def main() -> int:
     ap.add_argument("--token", default="secrets/stick-figure-dad.token.json")
     ap.add_argument("--sealed", default="sealed", help="folder with <id>.sealed files")
     ap.add_argument("--work", default="work/show")
+    ap.add_argument("--record", default="", help="the job's own list of what it has uploaded")
     ap.add_argument("--public-key", default="")
     ap.add_argument("--folder", default="")
     ap.add_argument("--out", default="")
@@ -69,13 +70,13 @@ def main() -> int:
             if ep.sha256:
                 _, _, words = fetch(ep)
                 if ep.when:
-                    upload.body_for(show, ep, words, now)
+                    upload.body_for(show, ep, words)
                 n += 1
         print(f"{n} sealed episode(s) open cleanly; due now: {[e.id for e in upload.due(show, now)] or 'none'}; "
               f"made for kids: {show.made_for_kids}; public: {show.public}")
         return 0
-    for line in upload.run(show, upload.client(Path(a.token)), fetch, now):
-        print(line)
+    upload.run(show, upload.client(Path(a.token)), fetch, now, record=Path(a.record) if a.record else None,
+               say=lambda line: print(line, flush=True))
     return 0
 
 

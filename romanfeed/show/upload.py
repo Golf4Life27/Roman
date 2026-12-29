@@ -5,6 +5,10 @@ file's checksum, then the channel. The access token must belong to the exact
 channel id AND name in the show file; Space Screens and every other known
 channel are refused by id. Each upload carries a private marker tag, so a job
 that runs twice, or a second machine, finds the episode already there.
+
+An episode is uploaded once, ahead of its public time, and never touched again:
+too close to that time or after it nothing goes up, and what the owner changes
+by hand on the channel (hidden, deleted, moved to another time) stays changed.
 """
 from __future__ import annotations
 
@@ -21,6 +25,15 @@ log = logging.getLogger(__name__)
 
 # Space Screens, Deep Blue Screens, Night Flight Screens.
 NEVER = {"UCUlw1snmaUDAKL965drudgQ", "UCUh3n-A6a9nd5LimxB44OZw", "UCM_tNacYcoVwZ5HBCuwjkSA"}
+
+# An episode this close to its public time, or past it, is not uploaded.
+LEAD = timedelta(minutes=30)
+# A missed episode fails the job for this long after its time, then is left alone.
+MISSED_FAILS = timedelta(days=2)
+
+
+class Missed(SystemExit):
+    """An approved episode never went up and its public time is gone."""
 
 
 @dataclass
@@ -74,12 +87,21 @@ def load_show(path: str | Path) -> Show:
                 str(raw.get("category_id", "1")), int(raw.get("upload_days_ahead", 5)), eps)
 
 
-def due(show: Show, now: datetime) -> list[Episode]:
-    """Approved episodes whose time is near or past, oldest first."""
+def approved(show: Show) -> list[Episode]:
+    """Episodes the owner has cleared, earliest public time first."""
     if show.made_for_kids is None:
         return []
-    ready = [e for e in show.episodes if e.approved and e.sha256 and e.when and e.when - now <= timedelta(days=show.days_ahead)]
-    return sorted(ready, key=lambda e: e.when)
+    return sorted((e for e in show.episodes if e.approved and e.sha256 and e.when), key=lambda e: e.when)
+
+
+def due(show: Show, now: datetime) -> list[Episode]:
+    """Approved episodes to upload now: the public time is near but at least LEAD away."""
+    return [e for e in approved(show) if LEAD <= e.when - now <= timedelta(days=show.days_ahead)]
+
+
+def late(show: Show, now: datetime) -> list[Episode]:
+    """Approved episodes whose public time is too close or lately gone."""
+    return [e for e in approved(show) if -MISSED_FAILS < e.when - now < LEAD]
 
 
 def verify_channel(yt, show: Show) -> str:
@@ -93,8 +115,20 @@ def verify_channel(yt, show: Show) -> str:
     return items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
 
 
-def uploaded(yt, playlist: str) -> dict[str, dict]:
-    """marker tag -> video, for everything already on the channel, private included."""
+def _tagged(yt, ids: list[str], out: dict[str, str]) -> None:
+    if ids:
+        for v in yt.videos().list(part="snippet", id=",".join(ids)).execute().get("items", []):
+            for tag in v["snippet"].get("tags", []):
+                if tag.startswith("sfdshow-"):
+                    out[tag] = v["id"]
+
+
+def uploaded(yt, playlist: str) -> dict[str, str]:
+    """marker tag -> video id, from the channel's uploads list, private included.
+
+    That list can leave videos out, and a channel with no uploads has none at
+    all (404). So a missing episode here proves nothing: run() also asks
+    searched() and the job's own record before it sends one."""
     from googleapiclient.errors import HttpError
 
     out, page = {}, None
@@ -102,38 +136,50 @@ def uploaded(yt, playlist: str) -> dict[str, dict]:
         try:
             resp = yt.playlistItems().list(part="contentDetails", playlistId=playlist, maxResults=50, pageToken=page).execute()
         except HttpError as exc:
-            if exc.resp.status == 404:   # a channel with no uploads has no uploads playlist yet
+            if exc.resp.status == 404 and page is None:
                 return out
             raise
-        ids = [i["contentDetails"]["videoId"] for i in resp.get("items", [])]
-        if ids:
-            for v in yt.videos().list(part="snippet,status", id=",".join(ids)).execute().get("items", []):
-                for tag in v["snippet"].get("tags", []):
-                    if tag.startswith("sfdshow-"):
-                        out[tag] = v
+        _tagged(yt, [i["contentDetails"]["videoId"] for i in resp.get("items", [])], out)
         page = resp.get("nextPageToken")
         if not page:
             return out
 
 
-def status_for(show: Show, ep: Episode, now: datetime) -> dict:
+def searched(yt) -> dict[str, str]:
+    """The same from a second place, YouTube's search of the owner's own videos.
+    Any error stops the run. Costs 100 quota units a page, so only before a send."""
+    out, page = {}, None
+    while True:
+        resp = yt.search().list(part="snippet", forMine=True, type="video", maxResults=50, pageToken=page).execute()
+        if "items" not in resp:
+            raise SystemExit("YouTube did not say what is already on the channel; nothing uploaded")
+        _tagged(yt, [i["id"]["videoId"] for i in resp["items"]], out)
+        page = resp.get("nextPageToken")
+        if not page:
+            return out
+
+
+def read_record(path: Path | None) -> dict[str, str]:
+    """marker tag -> video id for every upload this job has made."""
+    return json.loads(path.read_text()) if path and path.exists() else {}
+
+
+def status_for(show: Show, ep: Episode) -> dict:
+    """Always private. With the owner's public switch on, YouTube makes it public itself at its time."""
     st = {"privacyStatus": "private", "selfDeclaredMadeForKids": show.made_for_kids, "license": "youtube",
           "embeddable": True, "containsSyntheticMedia": show.ai_label}
     if show.public:
-        if ep.when > now + timedelta(minutes=30):
-            st["publishAt"] = ep.when.strftime("%Y-%m-%dT%H:%M:%SZ")   # YouTube makes it public itself
-        else:
-            st["privacyStatus"] = "public"
+        st["publishAt"] = ep.when.strftime("%Y-%m-%dT%H:%M:%SZ")
     return st
 
 
-def body_for(show: Show, ep: Episode, words: dict, now: datetime) -> dict:
+def body_for(show: Show, ep: Episode, words: dict) -> dict:
     return {"snippet": {"title": words["title"], "description": words["description"], "categoryId": show.category_id,
                         "tags": [*words.get("tags", []), ep.marker], "defaultLanguage": "en", "defaultAudioLanguage": "en"},
-            "status": status_for(show, ep, now)}
+            "status": status_for(show, ep)}
 
 
-def send(yt, film: Path, cover: Path, body: dict, show: Show) -> str:
+def send(yt, film: Path, cover: Path, body: dict, show: Show, remember=lambda vid: None) -> str:
     from googleapiclient.http import MediaFileUpload
 
     from romanfeed.publish.youtube import set_thumbnail
@@ -146,6 +192,7 @@ def send(yt, film: Path, cover: Path, body: dict, show: Show) -> str:
     vid, got = resp["id"], (resp.get("snippet") or {}).get("channelId", "")
     if got != show.channel_id:
         raise SystemExit(f"upload {vid} answered from channel {got}, expected {show.channel_id}; stopping")
+    remember(vid)
     try:
         set_thumbnail(yt, vid, cover)
     except Exception as exc:  # the film is up; a missing cover can be set later
@@ -153,35 +200,49 @@ def send(yt, film: Path, cover: Path, body: dict, show: Show) -> str:
     return vid
 
 
-def release(yt, show: Show, ep: Episode, video: dict, now: datetime) -> bool:
-    """Give a private upload its public time once the owner's switch is on."""
-    st = video["status"]
-    if not show.public or not ep.approved or st["privacyStatus"] != "private":
-        return False
-    want = status_for(show, ep, now)
-    if st.get("publishAt") and want.get("publishAt") == st["publishAt"].replace(".000Z", "Z"):
-        return False
-    yt.videos().update(part="status", body={"id": video["id"], "status": want}).execute()
-    return True
+def run(show: Show, yt, fetch, now: datetime, *, limit: int = 1, record: Path | None = None, say=lambda line: None) -> list[str]:
+    """fetch(ep) -> (film, cover, words). One new upload a run, so a mistake is one video.
 
-
-def run(show: Show, yt, fetch, now: datetime, *, limit: int = 1) -> list[str]:
-    """fetch(ep) -> (film, cover, words). One new upload a run, so a mistake is one video."""
+    `record` is the job's own list of what it has uploaded, kept between runs.
+    `say` gets each line as it happens. Raises Missed, after everything else is
+    done, when an approved episode never went up and its time is gone."""
     lines = []
+
+    def tell(line: str) -> None:
+        lines.append(line)
+        say(line)
+
     if show.made_for_kids is None:
-        return ["waiting: the made-for-kids question is not answered, so nothing is uploaded"]
-    there = uploaded(yt, verify_channel(yt, show))
-    for ep in show.episodes:
-        if ep.marker in there and ep.when and release(yt, show, ep, there[ep.marker], now):
-            lines.append(f"{ep.id}: set to go public at {ep.publish_at}")
-    new = [e for e in due(show, now) if e.marker not in there][:limit]
-    for ep in new:
+        tell("waiting: the made-for-kids question is not answered, so nothing is uploaded")
+        return lines
+    playlist = verify_channel(yt, show)
+    done = read_record(record)
+    there = {**uploaded(yt, playlist), **done}
+    new = [e for e in due(show, now) if e.marker not in there]
+    gone = [e for e in late(show, now) if e.marker not in there]
+    if new or gone:
+        there.update(searched(yt))
+    for ep in [e for e in new if e.marker not in there][:limit]:
         film, cover, words = fetch(ep)
-        body = body_for(show, ep, words, now)
-        vid = send(yt, film, cover, body, show)
-        how = body["status"].get("publishAt") or body["status"]["privacyStatus"]
-        lines.append(f"{ep.id}: uploaded https://youtu.be/{vid} ({how})")
-    return lines or ["nothing due"]
+        body = body_for(show, ep, words)
+        vid = send(yt, film, cover, body, show, lambda v: _remember(record, done, ep, v))
+        tell(f"{ep.id}: uploaded https://youtu.be/{vid} ({body['status'].get('publishAt') or 'private'})")
+    missed = [f"{e.id}: not uploaded, its public time {e.publish_at} is under 30 minutes away or past; "
+              "set a new publish_at to air it" for e in gone if e.marker not in there]
+    for line in missed:
+        tell(line)
+    if missed:
+        raise Missed("; ".join(missed))
+    if not lines:
+        tell("nothing due")
+    return lines
+
+
+def _remember(record: Path | None, done: dict[str, str], ep: Episode, vid: str) -> None:
+    if record:
+        done[ep.marker] = vid
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps(done))
 
 
 def check_sum(blob: bytes, ep: Episode) -> None:

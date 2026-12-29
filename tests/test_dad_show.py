@@ -28,9 +28,17 @@ class Call:
 
 
 class YT:
-    """Records what would reach YouTube."""
-    def __init__(self, cid=DAD, name="The Stick Figure Dad Show", videos=(), answer=None):
+    """Records what would reach YouTube. `listed`: what the uploads list shows
+    (default everything; an HTTP status = that error). `found`: the same for search."""
+    def __init__(self, cid=DAD, name="The Stick Figure Dad Show", videos=(), answer=None, listed=None, found=None):
         self.cid, self.name, self.vids, self.sent, self.updated, self.answer = cid, name, list(videos), [], [], answer or cid
+        self.listed, self.found = listed, found
+    def shown(self, what):
+        if isinstance(what, int):
+            from googleapiclient.errors import HttpError
+            raise HttpError(type("R", (dict,), {"status": what, "reason": "x"})(), b"{}")
+        return self.vids if what is None else what
+    def search(self): return _Search(self)
     def channels(self): return self
     def playlistItems(self): return _Items(self)
     def videos(self): return _Videos(self)
@@ -43,12 +51,19 @@ class YT:
 
 class _Items:
     def __init__(self, yt): self.yt = yt
-    def list(self, **kw): return Call({"items": [{"contentDetails": {"videoId": v["id"]}} for v in self.yt.vids]})
+    def list(self, **kw): return Call({"items": [{"contentDetails": {"videoId": v["id"]}} for v in self.yt.shown(self.yt.listed)]})
+
+
+class _Search:
+    def __init__(self, yt): self.yt = yt
+    def list(self, **kw):
+        assert kw["forMine"] is True and kw["type"] == "video"
+        return Call({"items": [{"id": {"videoId": v["id"]}} for v in self.yt.shown(self.yt.found)]})
 
 
 class _Videos:
     def __init__(self, yt): self.yt = yt
-    def list(self, **kw): return Call({"items": self.yt.vids})
+    def list(self, **kw): return Call({"items": [v for v in self.yt.vids if v["id"] in kw["id"].split(",")]})
     def insert(self, **kw):
         self.yt.sent.append(kw["body"])
         return Call({"id": "new", "snippet": {"channelId": self.yt.answer}})
@@ -107,15 +122,79 @@ def test_unapproved_or_far_off_episodes_wait(fetch):
     assert upload.run(s, yt, fetch, NOW) == ["nothing due"] and not yt.sent
 
 
-def test_never_uploads_twice_and_releases_a_private_one(fetch):
-    v = {"id": "v1", "snippet": {"tags": ["sfdshow-ep01"]}, "status": {"privacyStatus": "private"}}
-    s = show(episodes=show().episodes[:1])
-    yt = YT(videos=[v])
-    upload.run(s, yt, fetch, NOW)
-    assert not yt.sent and yt.updated[0]["status"]["publishAt"] == "2027-01-05T21:00:00Z"
-    v["status"]["publishAt"] = "2027-01-05T21:00:00Z"
-    yt = YT(videos=[v])
-    assert upload.run(s, yt, fetch, NOW) == ["nothing due"] and not yt.updated
+AIR = datetime(2027, 1, 5, 21, 0, tzinfo=timezone.utc)
+
+
+def one(): return show(episodes=show().episodes[:1])
+
+
+def video(**status): return {"id": "v1", "snippet": {"tags": ["sfdshow-ep01"]}, "status": status}
+
+
+@pytest.mark.parametrize("status", [
+    {"privacyStatus": "private", "publishAt": "2027-01-05T21:00:00Z"}, {"privacyStatus": "public"}, {"privacyStatus": "unlisted"},
+    {"privacyStatus": "private"},                                         # hidden by hand
+    {"privacyStatus": "private", "publishAt": "2027-01-09T21:00:00Z"}])   # moved by hand
+@pytest.mark.parametrize("now", [NOW, AIR - timedelta(minutes=5), AIR + timedelta(hours=17), AIR + timedelta(days=30)])
+def test_an_episode_on_the_channel_is_never_sent_again_or_changed(fetch, status, now):
+    yt = YT(videos=[video(**status)])
+    assert upload.run(one(), yt, fetch, now) == ["nothing due"]
+    assert not yt.sent and not yt.updated
+
+
+@pytest.mark.parametrize("ahead,goes", [(31, True), (30, True), (29, False), (0, False), (-60, False), (-60 * 47, False)])
+def test_nothing_goes_up_near_or_after_its_public_time(fetch, ahead, goes):
+    yt, now = YT(), AIR - timedelta(minutes=ahead)
+    if goes:
+        upload.run(one(), yt, fetch, now)
+        assert yt.sent[0]["status"]["privacyStatus"] == "private" and yt.sent[0]["status"]["publishAt"] == "2027-01-05T21:00:00Z"
+    else:
+        with pytest.raises(upload.Missed, match="ep01: not uploaded.*2027-01-05T21:00:00Z"):
+            upload.run(one(), yt, fetch, now)
+        assert not yt.sent and not yt.updated
+
+
+def test_a_missed_episode_does_not_hold_up_the_next_one(fetch):
+    yt, said = YT(), []
+    with pytest.raises(upload.Missed, match="ep01"):
+        upload.run(show(), yt, fetch, AIR + timedelta(hours=1), say=said.append)
+    assert [b["status"]["publishAt"] for b in yt.sent] == ["2027-01-08T21:00:00Z"] and len(said) == 2
+
+
+def test_long_past_episodes_are_left_alone(fetch):
+    yt = YT(found=403)   # and cost no search
+    assert upload.run(one(), yt, fetch, AIR + timedelta(days=3)) == ["nothing due"] and not yt.sent
+
+
+def test_the_record_stops_a_second_copy_when_youtube_shows_nothing(fetch, tmp_path):
+    rec = tmp_path / "record/uploaded.json"
+    upload.run(one(), YT(), fetch, NOW, record=rec)
+    assert json.loads(rec.read_text()) == {"sfdshow-ep01": "new"}
+    for now in (NOW, AIR - timedelta(minutes=5), AIR + timedelta(hours=17)):   # deleted by hand reads the same
+        for listed in ([], 404):
+            yt = YT(listed=listed)
+            assert upload.run(one(), yt, fetch, now, record=rec) == ["nothing due"] and not yt.sent
+
+
+@pytest.mark.parametrize("listed", [[], 404])
+def test_a_film_missing_from_the_uploads_list_is_found_by_search(fetch, listed):
+    yt = YT(videos=[video(privacyStatus="private")], listed=listed)
+    assert upload.run(one(), yt, fetch, NOW) == ["nothing due"] and not yt.sent
+
+
+def test_a_channel_with_no_uploads_list_yet_takes_its_first_film_once_search_agrees(fetch):
+    yt = YT(listed=404)
+    upload.run(one(), yt, fetch, NOW)
+    assert len(yt.sent) == 1
+
+
+@pytest.mark.parametrize("kw", [{"listed": 403}, {"listed": 500}, {"listed": 404, "found": 403}, {"found": 404}, {"found": 500}])
+def test_an_unreadable_channel_stops_the_run(fetch, kw):
+    from googleapiclient.errors import HttpError
+    yt = YT(**kw)
+    with pytest.raises(HttpError):
+        upload.run(one(), yt, fetch, NOW)
+    assert not yt.sent
 
 
 def test_answer_from_another_channel_stops_the_run(fetch):
