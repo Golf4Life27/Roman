@@ -28,6 +28,11 @@ while True:
     tok = resp.get("nextPageToken")
     if not tok:
         break
+PLAYLIST = set(ids)
+with Ledger("data/state.db") as led:
+    extra = [r[0] for r in led.conn.execute("SELECT youtube_id FROM shorts WHERE channel='deep-space-ambient' AND youtube_id IS NOT NULL")]
+ids += [x for x in dict.fromkeys(extra) if x not in PLAYLIST]
+print("uploads list", len(PLAYLIST), "added from the ledger", len(ids) - len(PLAYLIST))
 V = {}
 for i in range(0, len(ids), 50):
     for v in yt.videos().list(part="snippet,contentDetails,status,statistics,liveStreamingDetails", id=",".join(ids[i:i + 50])).execute().get("items", []):
@@ -96,6 +101,7 @@ for a, b in ((D(2026, 12, 12), D(2026, 12, 24)), (D(2026, 11, 24), D(2026, 12, 2
         print(lab)
         for z, y in sorted(g.items(), key=lambda t: -t[1][1]):
             print(f"    {z}: {y[0]} Shorts, {y[1]} views ({y[1] / y[0]:.0f} each), +{y[2]} -{y[3]}, {1000 * y[2] / max(1, y[1]):.2f} per 1,000")
+print("only in the ledger:", [(V[k]["t"].strftime("%m-%d %H:%M"), k, V[k]["priv"], V[k]["secs"], V[k]["title"][:40]) for k in V if k not in PLAYLIST])
 print("not matched by the style list:", [(V[k]["t"].strftime("%m-%d %H:%M"), V[k]["title"][:50]) for k in sorted(set(MISS), key=lambda k: V[k]["t"])])
 w = [k for k, v in V.items() if v["title"].startswith("Flying into") and v["secs"] <= 180 and v["priv"] == "public" and D(2026, 12, 21) <= v["t"].date() <= D(2026, 12, 27)]
 print("== TEST 43, tags straight from YouTube ==")
