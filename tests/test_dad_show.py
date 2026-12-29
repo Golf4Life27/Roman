@@ -197,6 +197,21 @@ def test_an_unreadable_channel_stops_the_run(fetch, kw):
     assert not yt.sent
 
 
+def test_read_back_reports_what_youtube_shows_and_changes_nothing():
+    v = {"id": "v1", "snippet": {"tags": ["sfdshow-ep01"], "title": "T", "description": "other", "channelId": DAD, "channelTitle": "Dad"},
+         "status": {"privacyStatus": "private", "publishAt": "2027-01-05T21:00:00Z", "madeForKids": True, "uploadStatus": "processed"},
+         "contentDetails": {"hasCustomThumbnail": True}}
+    words = lambda ep: {"title": "T", "description": "D"}
+    yt = YT(videos=[v, {**v, "id": "v2"}])
+    a, b = upload.read_back(yt, one(), words, NOW)
+    assert "private, public at 2027-01-05T21:00:00Z" in a and "title same, description differs" in a and "copies: 2" in a and "own cover: True" in a
+    assert upload.read_back(YT(listed=404), one(), words, NOW) == ["ep01: not on the channel"]
+    assert upload.read_back(YT(), one(), words, AIR + timedelta(days=9)) == ["no episode near its time"]
+    assert not yt.sent and not yt.updated
+    with pytest.raises(SystemExit):
+        upload.read_back(YT(SPACE, "Space Screens"), one(), words, NOW)
+
+
 def test_answer_from_another_channel_stops_the_run(fetch):
     with pytest.raises(SystemExit, match="stopping"):
         upload.run(show(), YT(answer=SPACE), fetch, NOW)
