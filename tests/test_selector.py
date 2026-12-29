@@ -219,3 +219,20 @@ def test_warns_before_the_pool_runs_dry(tmp_path, sample_asset, monkeypatch, cap
         with caplog.at_level(logging.WARNING):
             select_assets(cands, channel="c", ledger=l, count=2, min_width=1000, cache_dir=str(tmp_path), seed="y")
         assert "LOW SUPPLY" in caplog.text
+
+
+def test_black_and_white_plates_from_the_ground_archives_are_left_out(tmp_path, monkeypatch):
+    grey, colour = tmp_path / "grey.jpg", tmp_path / "colour.jpg"
+    Image.effect_noise((400, 300), 60).convert("RGB").save(grey)
+    im = Image.effect_noise((400, 300), 60).convert("RGB")
+    ImageDraw.Draw(im).rectangle((100, 100, 160, 160), fill=(200, 60, 60))
+    im.save(colour)
+    files = {"grey": grey, "colour": colour, "hubble": grey}
+    monkeypatch.setattr(ImageAsset, "download",
+                        lambda self, d: setattr(self, "local_path", str(files[self.asset_id])))
+    assets = [ImageAsset(asset_id=i, title=f"Nebula {i}", source=src, url="u")
+              for i, src in (("grey", "NOIRLab"), ("colour", "NOIRLab"), ("hubble", "ESA/Hubble"))]
+    ledger = Ledger(tmp_path / "s.db")
+    got = select_assets(assets, channel="c", ledger=ledger, count=3, min_width=100, cache_dir=str(tmp_path), seed="x")
+    assert {a.asset_id for a in got} == {"colour", "hubble"}
+    assert ledger.refused_asset_ids("c") == {"grey"}

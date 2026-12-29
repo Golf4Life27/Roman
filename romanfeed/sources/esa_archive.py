@@ -164,7 +164,10 @@ def _image_id(record: dict) -> str:
 # Observations that are not a view of the sky, by title: data plots, marked-up
 # copies of a picture and side-by-side sets.
 _NOT_A_VIEW = re.compile(r"\bspectr(?:um|a)\b|(?<!un)(?<!no )(?<!non-)annotat|\bwith labels\b|\blabell?ed\b|\bfinder\b|"
-                         r"\blocation of\b|\bcompar(?:ison|ed)\b|\bbefore and after\b|\bmontage\b|\bcollage\b", re.I)
+                         r"\blocation of\b|\bcompar(?:ison|ed)\b|\bbefore and after\b|\bmontage\b|\bcollage\b|"
+                         r"\bwide[- ]field view\b|\bimage of the field\b|\bcomparing\b", re.I)
+# Sky-survey plates around an object ("CG4_DSS_16b_..."): mostly empty sky.
+_SURVEY_ID = re.compile(r"_DSS_", re.I)
 
 
 def _keywords(record: dict) -> list[str]:
@@ -278,7 +281,8 @@ class EsaArchive(ImageSource):
 
     def _wanted(self, record: dict) -> bool:
         if self.only_types and (_text(record.get("Type")) not in self.only_types
-                                or _NOT_A_VIEW.search(_text(record.get("Title")))):
+                                or _NOT_A_VIEW.search(_text(record.get("Title")))
+                                or _SURVEY_ID.search(_image_id(record))):
             return False
         return not self.cc_by_only or _text(record.get("Rights")).startswith("Creative Commons Attribution")
 

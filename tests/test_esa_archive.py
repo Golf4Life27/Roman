@@ -320,9 +320,11 @@ def test_an_observatory_archive_keeps_only_free_observations(monkeypatch):
     monkeypatch.setattr(EsaArchive, "_category", lambda self, c: [
         rec("ok"), rec("art", kind="Artwork"), rec("spectrum", title="b'The red IGRINS-2 spectrum (no labels)'"),
         rec("marked", title="b'IC 417 (annotated)'"), rec("plain", title="b'IC 417 (unannotated)'"),
-        rec("other", rights="b'All rights reserved'"), rec("huge", dims=(55536, 30291))])
+        rec("other", rights="b'All rights reserved'"), rec("huge", dims=(55536, 30291)),
+        rec("CG4_DSS_16b_BRI"), rec("wide", title="b'NGC 772 Wide-Field View'"),
+        rec("imager", title="b'Wide Field Imager view of a spiral'")])
     got = {a.asset_id: a for a in src.fetch()}
-    assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge"}
+    assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge", "noirlab:imager"}
     assert got["noirlab:huge"].url.endswith("publicationjpg/huge.jpg") and got["noirlab:huge"].width == 4000
     assert "nebulae" in got["noirlab:ok"].keywords and got["noirlab:ok"].source == "NOIRLab"
 

@@ -8,6 +8,7 @@ Rules, in order:
   2b. Drop assets with a solid block of pure black in frame -- usually the
      missing quadrant of a Hubble WFPC2 mosaic, which reads on screen as a
      rectangular hole. Metadata cannot see this; only the pixels can.
+      Black-and-white plates from the ground observatories go too.
   2c. Rejections in 2 and 2b only show up after download, so a pool that
      looked big enough can still come up short. When that happens the run
      takes a second pass over used pictures rather than failing, the ones
@@ -26,10 +27,11 @@ import random
 import re
 from datetime import date
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from romanfeed.sources.base import ImageAsset
 from romanfeed.state import Ledger
+from romanfeed.telescopes import GROUND_ARCHIVES
 
 log = logging.getLogger(__name__)
 
@@ -380,6 +382,18 @@ def flat_black_fraction(asset: ImageAsset, sample: int = 256) -> float:
     return small.histogram()[0] / float(sample * sample)
 
 
+def is_grey(asset: ImageAsset, sample: int = 128) -> bool:
+    """True for a black-and-white picture: next to no pixel carries a colour."""
+    if asset.local_path is None:
+        raise ValueError("asset must be downloaded before probing")
+    with Image.open(asset.local_path) as im:
+        small = im.convert("RGB").resize((sample, sample))
+    r, g, b = small.split()
+    spread = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b),
+                                 ImageChops.darker(ImageChops.darker(r, g), b))
+    return sum(spread.histogram()[13:]) < 0.005 * sample * sample
+
+
 def probe_dimensions(asset: ImageAsset) -> tuple[int, int]:
     if asset.local_path is None:
         raise ValueError("asset must be downloaded before probing")
@@ -465,6 +479,16 @@ def select_assets(
                 if black > max_flat_black:
                     log.info("skipping %s: %.0f%% of frame is a flat black block", asset.asset_id, black * 100)
                     refuse(asset, f"{black * 100:.0f}% flat black")
+                    continue
+            # The observatories' archives hold many old black-and-white plates.
+            if asset.source in GROUND_ARCHIVES:
+                try:
+                    grey = is_grey(asset)
+                except Exception as e:  # noqa: BLE001 - a probe failure must not kill the run
+                    log.warning("colour check failed for %s: %s", asset.asset_id, e)
+                    grey = False
+                if grey:
+                    refuse(asset, "black and white")
                     continue
             titles.add(key)
             chosen.append(asset)
