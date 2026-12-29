@@ -25,16 +25,16 @@ def test_long_cut_is_enabled_and_sized_for_the_watch_hour_gate():
     assert all(h > base_hours for h in cfg.video.extra_lengths_hours)
 
 
-def test_the_two_esa_archives_cannot_collide():
-    """Hubble and Webb are two blocks of the same source type. If they shared
+def test_the_archives_cannot_collide():
+    """Hubble, Webb, NOIRLab and ESO are blocks of the same source type. If they shared
     an id prefix, one archive's images would silently mask the other's."""
     cfg = load_config(ROOT / "config/channels/deep-space-ambient.yaml")
     esa = [s for s in cfg.enabled_sources if s.type == "esa_archive"]
-    assert len(esa) == 2
+    assert len(esa) == 4
     prefixes = [s.options["id_prefix"] for s in esa]
     bases = [s.options["base_url"] for s in esa]
-    assert len(set(prefixes)) == 2, prefixes
-    assert len(set(bases)) == 2, bases
+    assert len(set(prefixes)) == 4, prefixes
+    assert len(set(bases)) == 4, bases
     # Sky only: hardware, artwork and event categories are never requested.
     for s in esa:
         assert not ({"spacecraft", "mission", "illustrations", "anniversary", "misc"}

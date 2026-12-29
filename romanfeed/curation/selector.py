@@ -2,15 +2,18 @@
 
 Rules, in order:
   1. Never re-use an asset the ledger says this channel already used
-     (the pool auto-resets when it runs dry, so the channel never stalls).
+     (when those run out, the ones shown longest ago come back first).
   2. Drop assets that are too small to look good at the target resolution
      (checked after download; we don't trust API metadata for dimensions).
   2b. Drop assets with a solid block of pure black in frame -- usually the
      missing quadrant of a Hubble WFPC2 mosaic, which reads on screen as a
      rectangular hole. Metadata cannot see this; only the pixels can.
+      Black-and-white plates from the ground observatories go too.
   2c. Rejections in 2 and 2b only show up after download, so a pool that
-     looked big enough can still come up short. When that happens the ledger
-     is recycled and the run takes a second pass rather than failing.
+     looked big enough can still come up short. When that happens the run
+     takes a second pass over used pictures rather than failing, the ones
+     shown longest ago first. Every refusal goes in the ledger, so the count
+     of pictures still to be shown stays true.
   2d. No two clips in one video share a caption; the archive reuses titles
      across distinct entries, and chapter markers come straight from them.
   3. Prefer Roman assets over warm-up assets when both are present.
@@ -24,10 +27,11 @@ import random
 import re
 from datetime import date
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from romanfeed.sources.base import ImageAsset
 from romanfeed.state import Ledger
+from romanfeed.telescopes import GROUND_ARCHIVES
 
 log = logging.getLogger(__name__)
 
@@ -378,6 +382,18 @@ def flat_black_fraction(asset: ImageAsset, sample: int = 256) -> float:
     return small.histogram()[0] / float(sample * sample)
 
 
+def is_grey(asset: ImageAsset, sample: int = 128) -> bool:
+    """True for a black-and-white picture: next to no pixel carries a colour."""
+    if asset.local_path is None:
+        raise ValueError("asset must be downloaded before probing")
+    with Image.open(asset.local_path) as im:
+        small = im.convert("RGB").resize((sample, sample))
+    r, g, b = small.split()
+    spread = ImageChops.subtract(ImageChops.lighter(ImageChops.lighter(r, g), b),
+                                 ImageChops.darker(ImageChops.darker(r, g), b))
+    return sum(spread.histogram()[13:]) < 0.005 * sample * sample
+
+
 def probe_dimensions(asset: ImageAsset) -> tuple[int, int]:
     if asset.local_path is None:
         raise ValueError("asset must be downloaded before probing")
@@ -401,8 +417,8 @@ def select_assets(
 ) -> list[ImageAsset]:
     used = ledger.used_asset_ids(channel)
     suitable = [a for a in candidates if not looks_unsuitable(a, subject)]
-    pool = [a for a in suitable if a.asset_id not in used]
-    recycled = False
+    refused = ledger.refused_asset_ids(channel)
+    pool = [a for a in suitable if a.asset_id not in used and a.asset_id not in refused]
     # Exhaustion is silent until the day it isn't: the run still produces a video,
     # just one full of images viewers saw last week. Warn while there is still
     # time to widen the source queries, not after it shows up in a description.
@@ -412,11 +428,6 @@ def select_assets(
             "(%d suitable of %d fetched). Widen the source queries.",
             len(pool), channel, len(pool) / count, count, len(suitable), len(candidates),
         )
-    if len(pool) < count and used:
-        log.warning("pool exhausted (%d fresh of %d); resetting ledger for %s", len(pool), len(candidates), channel)
-        ledger.reset_assets(channel, [a.asset_id for a in suitable])
-        pool, recycled = suitable, True
-
     rng = random.Random(seed or date.today().isoformat())
 
     def ordered(items: list[ImageAsset]) -> list[ImageAsset]:
@@ -430,8 +441,13 @@ def select_assets(
     rejected: set[str] = set()
     titles: set[str] = set()
 
+    def refuse(asset: ImageAsset, reason: str) -> None:
+        rejected.add(asset.asset_id)
+        if asset.asset_id not in used:   # shown before the check existed: keep it as shown
+            ledger.refuse_asset(channel, asset.asset_id, reason)
+
     def take(items: list[ImageAsset]) -> None:
-        for asset in ordered(items):
+        for asset in items:
             if len(chosen) >= count:
                 return
             # Distinct archive entries share captions ("Space Science" three
@@ -452,7 +468,7 @@ def select_assets(
                 continue
             if w < min_width:
                 log.debug("skipping %s: %dx%d below min_width %d", asset.asset_id, w, h, min_width)
-                rejected.add(asset.asset_id)
+                refuse(asset, f"{w} pixels wide")
                 continue
             if max_flat_black > 0:
                 try:
@@ -462,22 +478,39 @@ def select_assets(
                     black = 0.0
                 if black > max_flat_black:
                     log.info("skipping %s: %.0f%% of frame is a flat black block", asset.asset_id, black * 100)
-                    rejected.add(asset.asset_id)
+                    refuse(asset, f"{black * 100:.0f}% flat black")
+                    continue
+            # The observatories' archives hold many old black-and-white plates.
+            if asset.source in GROUND_ARCHIVES:
+                try:
+                    grey = is_grey(asset)
+                except Exception as e:  # noqa: BLE001 - a probe failure must not kill the run
+                    log.warning("colour check failed for %s: %s", asset.asset_id, e)
+                    grey = False
+                if grey:
+                    refuse(asset, "black and white")
                     continue
             titles.add(key)
             chosen.append(asset)
 
-    take(pool)
+    take(ordered(pool))
 
     # Everything above is judged on metadata; min_width and the black-block
-    # check only speak up once a file is on disk. If those rejections left us
-    # short, the fresh-asset rule is what has to give -- a repeated image beats
-    # no video at all.
-    if len(chosen) < count and used and not recycled:
-        log.warning("only %d/%d after download checks; recycling used assets for %s", len(chosen), count, channel)
-        ledger.reset_assets(channel, [a.asset_id for a in suitable])
-        seen = {a.asset_id for a in chosen} | rejected
-        take([a for a in suitable if a.asset_id not in seen])
+    # check only speak up once a file is on disk. If too few are left, the
+    # fresh-asset rule is what has to give -- a repeated image beats no video
+    # at all -- and the pictures shown longest ago come back first. (A shuffle
+    # of them all made 72 of the Dec 29 video's 80 pictures repeats of the
+    # seven videos before it.)
+    fresh = len(chosen)
+    if fresh < count and used:
+        log.warning("only %d/%d never shown after download checks; the rest are the ones shown longest ago, for %s",
+                    fresh, count, channel)
+        seen = {a.asset_id for a in chosen} | rejected | (refused - used)
+        shown = ledger.last_shown(channel)
+        again = ordered([a for a in suitable if a.asset_id not in seen])
+        again.sort(key=lambda a: shown.get(a.asset_id, "")[:10])   # by day; the shuffle stands within one
+        take(again)
+    log.info("%d of %d pictures were never shown before", fresh, len(chosen))
 
     if len(chosen) < count:
         log.warning("only %d/%d assets selected for %s", len(chosen), count, channel)

@@ -43,14 +43,50 @@ def test_select_prefers_roman_and_skips_used(tmp_path, sample_asset, monkeypatch
         assert len(ids) == 3
 
 
-def test_select_resets_when_exhausted(tmp_path, sample_asset, monkeypatch):
+def _same_file(monkeypatch, sample_asset):
     monkeypatch.setattr(ImageAsset, "download", lambda self, cache_dir, timeout=60: setattr(self, "local_path", sample_asset.local_path) or sample_asset.local_path)
-    cands = [_asset(i) for i in range(3)]
+
+
+def _shown(ledger, slug, day, ids):
+    from romanfeed.state import VideoRecord
+    ledger.record_video_assets(slug, [_asset(i) for i in ids])
+    ledger.record_video(VideoRecord(video_slug=slug, channel="c", path="", duration_s=1, rendered_at=f"{day}T09:00:00+00:00",
+                                    youtube_id="y", published_at=None, title="t"))
+    ledger.mark_assets_used("c", [f"nasa:{i}" for i in ids], slug)
+
+
+def test_a_spent_pool_brings_back_the_pictures_shown_longest_ago(tmp_path, sample_asset, monkeypatch):
+    """Dec 18-29: a shuffle of everything ever used made up to 75 of a video's
+    80 pictures repeats of the week before."""
+    _same_file(monkeypatch, sample_asset)
+    cands = [_asset(i) for i in range(9)]
     with Ledger(tmp_path / "s.db") as l:
-        l.mark_assets_used("c", ["nasa:0", "nasa:1", "nasa:2"], "prev")
-        chosen = select_assets(cands, channel="c", ledger=l, count=2, min_width=1000, cache_dir=str(tmp_path), seed="x")
-        assert len(chosen) == 2
-        assert l.used_asset_ids("c") == set()
+        _shown(l, "c-2026-12-01", "2026-12-01", [3, 4, 5])
+        _shown(l, "c-2026-12-20", "2026-12-20", [6, 7])
+        _shown(l, "c-2026-12-28", "2026-12-28", [0, 1, 2, 5])   # 5 came round again
+        chosen = [a.asset_id for a in select_assets(cands, channel="c", ledger=l, count=4, min_width=1000,
+                                                    cache_dir=str(tmp_path), seed="x")]
+        assert chosen[0] == "nasa:8"                              # the one never shown leads
+        assert set(chosen[1:3]) == {"nasa:3", "nasa:4"} and chosen[3] in {"nasa:6", "nasa:7"}
+        assert len(l.used_asset_ids("c")) == 8                    # nothing is forgotten
+
+
+def test_a_refused_picture_stops_counting_as_still_to_be_shown(tmp_path, monkeypatch):
+    notched = _write(tmp_path / "notched.png", black_box=[0, 675, 1200, 1350])
+    clean = _write(tmp_path / "clean.png")
+    tried = []
+
+    def fake(self, cache_dir, timeout=60):
+        tried.append(self.asset_id)
+        self.local_path = notched if self.asset_id == "nasa:0" else clean
+        return self.local_path
+
+    monkeypatch.setattr(ImageAsset, "download", fake)
+    with Ledger(tmp_path / "s.db") as l:
+        for _ in range(2):
+            select_assets([_asset(i) for i in range(3)], channel="c", ledger=l, count=3, min_width=1000,
+                          cache_dir=str(tmp_path), seed="x")
+        assert l.refused_asset_ids("c") == {"nasa:0"} and tried.count("nasa:0") == 1
 
 
 def test_min_width_enforced(tmp_path, sample_asset, monkeypatch):
@@ -183,3 +219,20 @@ def test_warns_before_the_pool_runs_dry(tmp_path, sample_asset, monkeypatch, cap
         with caplog.at_level(logging.WARNING):
             select_assets(cands, channel="c", ledger=l, count=2, min_width=1000, cache_dir=str(tmp_path), seed="y")
         assert "LOW SUPPLY" in caplog.text
+
+
+def test_black_and_white_plates_from_the_ground_archives_are_left_out(tmp_path, monkeypatch):
+    grey, colour = tmp_path / "grey.jpg", tmp_path / "colour.jpg"
+    Image.effect_noise((400, 300), 60).convert("RGB").save(grey)
+    im = Image.effect_noise((400, 300), 60).convert("RGB")
+    ImageDraw.Draw(im).rectangle((100, 100, 160, 160), fill=(200, 60, 60))
+    im.save(colour)
+    files = {"grey": grey, "colour": colour, "hubble": grey}
+    monkeypatch.setattr(ImageAsset, "download",
+                        lambda self, d: setattr(self, "local_path", str(files[self.asset_id])))
+    assets = [ImageAsset(asset_id=i, title=f"Nebula {i}", source=src, url="u")
+              for i, src in (("grey", "NOIRLab"), ("colour", "NOIRLab"), ("hubble", "ESA/Hubble"))]
+    ledger = Ledger(tmp_path / "s.db")
+    got = select_assets(assets, channel="c", ledger=ledger, count=3, min_width=100, cache_dir=str(tmp_path), seed="x")
+    assert {a.asset_id for a in got} == {"colour", "hubble"}
+    assert ledger.refused_asset_ids("c") == {"grey"}

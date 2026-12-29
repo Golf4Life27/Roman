@@ -63,6 +63,9 @@ def test_measure_and_report_from_real_shaped_records():
         def used_asset_ids(self, channel):
             return {"e0"}
 
+        def refused_asset_ids(self, channel):
+            return set()
+
     cfg = load_config("config/channels/deep-space-ambient.yaml")
     d = ("iss070e105102 (March 1, 2024) --- The city lights of Detroit, Michigan, are pictured from the "
          "International Space Station.")

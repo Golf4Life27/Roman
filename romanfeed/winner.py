@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from romanfeed.config import ChannelConfig
+from romanfeed.curation.selector import looks_unsuitable
 from romanfeed.sources.base import ImageAsset
 
 HINTS = {"nebula": ("nebula", "nebulae"), "galaxy": ("galaxy", "galaxies")}
@@ -72,7 +73,7 @@ def narrow(candidates: list[ImageAsset], theme: str, used: set[str], count: int)
     """The candidates of one theme, or None when too few never-shown ones are
     left for a whole video (the run then goes ahead with the usual mix)."""
     themed = [a for a in candidates if matches(a, theme)]
-    fresh = [a for a in themed if a.asset_id not in used]
+    fresh = [a for a in themed if a.asset_id not in used and not looks_unsuitable(a)]
     # Some fail the size and black-block checks after download; ask for headroom.
     if len(fresh) < count * 1.5:
         return None

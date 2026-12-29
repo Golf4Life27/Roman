@@ -27,6 +27,7 @@ import ast
 import logging
 import re
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -45,6 +46,16 @@ CATEGORY_JSON = "{base}/images/archive/category/{category}/json/"
 # quietly serves page 1 again (both measured in CI, Oct 2026).
 CATEGORY_PAGE_JSON = "{base}/images/archive/category/{category}/json/page/{page}/"
 MAX_PAGES = 80
+# A page that times out or gets a server error is tried again before the
+# listing stops. Without this, one slow page quietly ended the category: from
+# Dec 22 2026 the daily run read 200 of ESA/Hubble's 1,888 galaxy images and
+# 200 of its 434 cosmology images (pages take 14-38 seconds, six categories
+# load at once), so every long video recycled old pictures.
+PAGE_TRIES = 3
+RETRY_WAIT = 10.0
+# However slow the archive is, one category never holds up the render longer
+# than this; it goes ahead with the pages read by then.
+CATEGORY_BUDGET = 20 * 60.0
 
 # Sky only. The archives also carry `spacecraft`, `mission`, `illustrations`,
 # `anniversary` and `misc`, which are hardware, artwork and event graphics --
@@ -106,8 +117,10 @@ def _dimension(value) -> int:
         return 0
 
 
-def _best_resource(record: dict) -> tuple[str, int, int]:
-    """Pick the largest usable JPEG and its dimensions, from metadata alone."""
+def _best_resource(record: dict, max_pixels: int = 0) -> tuple[str, int, int]:
+    """Pick the largest usable JPEG and its dimensions, from metadata alone.
+    A picture over `max_pixels` (sky survey mosaics reach 1.7 billion pixels
+    and 800 MB, and Pillow refuses them) gives its 4,000-pixel version."""
     by_type = {}
     for res in record.get("Resources") or []:
         if res.get("MediaType") != "Image" or not res.get("URL"):
@@ -128,6 +141,12 @@ def _best_resource(record: dict) -> tuple[str, int, int]:
         dims = res.get("Dimensions") or []
         w = _dimension(dims[0]) if len(dims) > 0 else 0
         h = _dimension(dims[1]) if len(dims) > 1 else 0
+        if max_pixels and w * h > max_pixels:
+            small = str((record.get("formats_url") or {}).get("publicationjpg") or "")
+            if not small:
+                continue
+            k = 4000 / max(w, h)
+            return small, round(w * k), round(h * k)
         return url, w, h
 
     # No Resources array: fall back to the format map.
@@ -136,6 +155,19 @@ def _best_resource(record: dict) -> tuple[str, int, int]:
         if formats.get(key):
             return str(formats[key]), 0, 0
     return "", 0, 0
+
+
+def _image_id(record: dict) -> str:
+    return _text(record.get("ID") or record.get("ResourceID"))
+
+
+# Observations that are not a view of the sky, by title: data plots, marked-up
+# copies of a picture and side-by-side sets.
+_NOT_A_VIEW = re.compile(r"\bspectr(?:um|a)\b|(?<!un)(?<!no )(?<!non-)annotat|\bwith labels\b|\blabell?ed\b|\bfinder\b|"
+                         r"\blocation of\b|\bcompar(?:ison|ed)\b|\bbefore and after\b|\bmontage\b|\bcollage\b|"
+                         r"\bwide[- ]field view\b|\bimage of the field\b|\bcomparing\b", re.I)
+# Sky-survey plates around an object ("CG4_DSS_16b_..."): mostly empty sky.
+_SURVEY_ID = re.compile(r"_DSS_", re.I)
 
 
 def _keywords(record: dict) -> list[str]:
@@ -168,6 +200,15 @@ class EsaArchive(ImageSource):
         self.name = str(opts.get("label", "ESA/Hubble"))
         self.categories = list(opts.get("categories") or DEFAULT_CATEGORIES)
         self.timeout = int(opts.get("timeout", 60))
+        # For archives that host more than sky pictures (NOIRLab, ESO): keep
+        # only these record types, and only records whose own rights line says
+        # Creative Commons Attribution.
+        self.only_types = set(opts.get("only_types") or ())
+        self.cc_by_only = bool(opts.get("cc_by_only", False))
+        # A site that serves one page whatever page is asked for (ESO) still
+        # serves a different hundred for each order it can sort by.
+        self.sorts = list(opts.get("sorts") or ())
+        self.max_pixels = int(opts.get("max_pixels", 120_000_000))
         # One session per worker thread: categories are read side by side,
         # and a requests.Session is not safe to share across threads.
         self._local = threading.local()
@@ -189,23 +230,73 @@ class EsaArchive(ImageSource):
         data = resp.json()
         return data if isinstance(data, list) else []
 
-    def _category(self, category: str) -> list[dict]:
-        """Every page of one category. Stops at the first page that errors,
-        is empty, or brings no new image (a site that ignores the page number
-        serves page 1 again), so a missing page costs nothing."""
-        records = self._get(CATEGORY_JSON.format(base=self.base, category=category))
-        seen = {r.get("ID") for r in records}
-        for page in range(2, MAX_PAGES + 1):
+    def _page(self, url: str) -> list[dict]:
+        """One listing page, tried again after a timeout, a dropped connection
+        or a server error. A 404 (past the last page) is raised at once."""
+        last: Exception | None = None
+        for attempt in range(PAGE_TRIES):
             try:
-                batch = self._get(CATEGORY_PAGE_JSON.format(base=self.base, category=category, page=page))
-            except (requests.RequestException, ValueError):
+                return self._get(url)
+            except (requests.Timeout, requests.ConnectionError) as e:
+                last = e
+            except requests.HTTPError as e:
+                status = getattr(e.response, "status_code", None)
+                if status is None or status < 500:
+                    raise
+                last = e
+            if attempt + 1 < PAGE_TRIES:
+                time.sleep(RETRY_WAIT * (attempt + 1))
+        assert last is not None
+        raise last
+
+    def _category(self, category: str) -> list[dict]:
+        """Every page of one category. Stops at the first missing page (past
+        the end), an empty page, or one that brings no new image (a site that
+        ignores the page number serves page 1 again). A page that still fails
+        after PAGE_TRIES ends the listing with a warning, so the shortfall
+        shows in the log instead of as recycled pictures weeks later."""
+        started = time.monotonic()
+        records = self._page(CATEGORY_JSON.format(base=self.base, category=category))
+        seen = {_image_id(r) for r in records}
+        for page in range(2, MAX_PAGES + 1):
+            if time.monotonic() - started > CATEGORY_BUDGET:
+                log.warning("%s: %r stopped at page %d, over %d minutes; %d images read",
+                            self.name, category, page, CATEGORY_BUDGET // 60, len(records))
                 break
-            new = [r for r in batch if r.get("ID") not in seen]
+            try:
+                batch = self._page(CATEGORY_PAGE_JSON.format(base=self.base, category=category, page=page))
+            except requests.HTTPError as e:
+                status = getattr(e.response, "status_code", None)
+                if status is not None and status >= 500:
+                    log.warning("%s: %r stopped at page %d after %d tries (%s); %d images read",
+                                self.name, category, page, PAGE_TRIES, e, len(records))
+                break
+            except (requests.RequestException, ValueError) as e:
+                log.warning("%s: %r stopped at page %d after %d tries (%s); %d images read",
+                            self.name, category, page, PAGE_TRIES, e, len(records))
+                break
+            new = [r for r in batch if _image_id(r) not in seen]
             if not new:
                 break
-            seen.update(r.get("ID") for r in new)
+            seen.update(_image_id(r) for r in new)
+            records.extend(new)
+        for order in self.sorts:
+            try:
+                batch = self._page(CATEGORY_JSON.format(base=self.base, category=category) + f"?sort={order}")
+            except (requests.RequestException, ValueError) as e:
+                log.warning("%s: %r sorted by %s failed (%s)", self.name, category, order, e)
+                continue
+            new = [r for r in batch if _image_id(r) not in seen]
+            seen.update(_image_id(r) for r in new)
             records.extend(new)
         return records
+
+    def _wanted(self, record: dict) -> bool:
+        if self.only_types and (_text(record.get("Type")) not in self.only_types
+                                or _NOT_A_VIEW.search(_text(record.get("Title")))
+                                or _SURVEY_ID.search(_image_id(record))):
+            return False
+        return not self.cc_by_only or _text(record.get("Rights")).startswith("Creative Commons Attribution")
 
     def fetch(self) -> list[ImageAsset]:
         out: dict[str, ImageAsset] = {}
@@ -231,13 +322,13 @@ class EsaArchive(ImageSource):
 
             kept = 0
             for record in records:
-                image_id = record.get("ID")
-                if not image_id:
+                image_id = _image_id(record)
+                if not image_id or not self._wanted(record):
                     continue
                 asset_id = f"{self.prefix}:{image_id}"
                 if asset_id in out:
                     continue  # an image can sit in several categories
-                url, width, height = _best_resource(record)
+                url, width, height = _best_resource(record, self.max_pixels)
                 if not url:
                     continue
                 # Dimensions come with the listing, so undersized images cost
@@ -257,7 +348,9 @@ class EsaArchive(ImageSource):
                     width=width,
                     height=height,
                     licence="cc-by",
-                    keywords=_keywords(record),
+                    # The listing it came from says what it shows; NOIRLab and
+                    # ESO records often carry only a catalogue code.
+                    keywords=_keywords(record) + ([category] if self.only_types else []),
                 )
                 kept += 1
             log.info("%s: %s -> %d of %d records", self.name, category, kept, len(records))

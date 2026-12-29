@@ -39,7 +39,7 @@ class Runway:
 def measure(cfg: ChannelConfig, candidates, ledger) -> Supply:
     from romanfeed.curation.selector import looks_unsuitable
 
-    used = ledger.used_asset_ids(cfg.channel.slug)
+    used = ledger.used_asset_ids(cfg.channel.slug) | ledger.refused_asset_ids(cfg.channel.slug)
     space = [a for a in candidates if not looks_unsuitable(a, "space")]
     earth = [a for a in candidates if not looks_unsuitable(a, "earth")]
     return Supply(
@@ -149,7 +149,7 @@ def single_subject_lines(cfg: ChannelConfig, candidates, ledger, start: date) ->
     from romanfeed.curation.selector import looks_unsuitable
 
     subject = cfg.channel.subject
-    used = ledger.used_asset_ids(cfg.channel.slug)
+    used = ledger.used_asset_ids(cfg.channel.slug) | ledger.refused_asset_ids(cfg.channel.slug)
     suitable = [a for a in candidates if not looks_unsuitable(a, subject)]
     fresh = sum(a.asset_id not in used for a in suitable)
     n = cfg.video.images_per_video

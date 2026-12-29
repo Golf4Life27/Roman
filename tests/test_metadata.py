@@ -196,3 +196,37 @@ def test_sleep_cut_title_and_dark_screen_chapter():
     # long chapter titles give way so the CC BY credits and hashtags survive
     assert len(meta.description) <= 5000
     assert "IMAGE CREDITS" in meta.description and meta.description.rstrip().endswith("#deepsleep")
+
+
+def test_a_set_with_ground_pictures_does_not_claim_space_telescopes_only():
+    from romanfeed.config import load_config
+    from romanfeed.publish.metadata import build_metadata
+    from romanfeed.sources.base import ImageAsset
+
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+
+    def pic(i, source, credit):
+        return ImageAsset(asset_id=f"x:{i}", title=f"NGC {1000 + i} Nebula", url="", source=source, credit=credit)
+
+    space = [pic(1, "ESA/Hubble", "ESA/Hubble & NASA"), pic(2, "ESA/Webb", "NASA, ESA, CSA")]
+    ground = [pic(3, "NOIRLab", "KPNO/NOIRLab/NSF/AURA"), pic(4, "ESO", "ESO")]
+    only_space = build_metadata(cfg, space, [], seconds_per_image=45).description
+    assert "Hubble and Webb space telescope images" in only_space and "Real space telescope imagery" in only_space
+    for sleep in (False, True):
+        mixed = build_metadata(cfg, space + ground, [], seconds_per_image=45, sleep=sleep).description
+        assert "Hubble, Webb and ground-based telescope images" in mixed
+        assert "space telescope images" not in mixed and "Real space telescope" not in mixed
+        assert "(NASA, ESA, NOIRLab, ESO)" in mixed and "- KPNO/NOIRLab/NSF/AURA" in mixed
+    alone = build_metadata(cfg, ground, [], seconds_per_image=45).description
+    assert "2 real ground-based telescope images" in alone
+
+
+def test_long_credits_are_not_cut_in_the_middle():
+    from romanfeed.config import load_config
+    from romanfeed.publish.metadata import build_metadata
+    from romanfeed.sources.base import ImageAsset
+
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+    pics = [ImageAsset(asset_id=f"x:{i}", title=f"NGC {i}", url="", source="NOIRLab", credit=f"Observer {i} " + "x" * 90) for i in range(80)]
+    d = build_metadata(cfg, pics, [], seconds_per_image=45).description
+    assert len(d) <= 5000 and "each credited on screen with its picture" in d and "#sleepmusic" in d

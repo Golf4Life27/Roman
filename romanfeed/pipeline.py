@@ -162,7 +162,7 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
         if plan:
             # Winner format: deep space only, one subject (romanfeed/winner.py).
             subject = "space"
-            used = ledger.used_asset_ids(cfg.channel.slug)
+            used = ledger.used_asset_ids(cfg.channel.slug) | ledger.refused_asset_ids(cfg.channel.slug)
             themed = winner_mod.narrow(candidates, plan.theme, used, n_images)
             if themed is None and (alt := winner_mod.other_theme(plan)) is not None:
                 alt_themed = winner_mod.narrow(candidates, alt.theme, used, n_images)

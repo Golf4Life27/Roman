@@ -135,7 +135,37 @@ sources:
       base_url: https://esawebb.org
       id_prefix: esawebb
       label: ESA/Webb
-      categories: [nebulae, galaxies, starclusters, stars, cosmology]
+      # Dec 29 2026: esawebb.org has no starclusters or cosmology category
+      # (both 404 every day); its sky categories are these four.
+      categories: [nebulae, galaxies, stars, quasarsblackholes]
+  # Dec 29 2026: Hubble, Webb and NASA were used up. Every long video since
+  # Dec 18 repeated pictures, with every listing page read: of the 110 nebulae
+  # never shown, 4 passed the checks, and 5 of the galaxies. NOIRLab (Gemini,
+  # Kitt Peak, Cerro Tololo) and ESO (the Very Large Telescope) run the same
+  # archive software and are CC BY 4.0 too. They are telescopes on the ground,
+  # so the description says so (metadata.py). Only single observations: their
+  # archives also hold artwork, charts, collages and photos of buildings.
+  - type: esa_archive
+    enabled: true
+    min_width: 1600
+    options:
+      base_url: https://noirlab.edu/public
+      id_prefix: noirlab
+      label: NOIRLab
+      categories: [nebulae, galaxies, starclusters]
+      only_types: [Observation]
+      cc_by_only: true
+  - type: esa_archive
+    enabled: true
+    min_width: 1600
+    options:
+      base_url: https://www.eso.org/public
+      id_prefix: eso
+      label: ESO
+      categories: [nebulae, galaxies, starclusters]
+      sorts: [release_date, -release_date]   # it serves 100 per listing, whatever the page
+      only_types: [Observation]
+      cc_by_only: true
 
   # Earth from orbit (see `earth:` below): photos taken by astronauts on the
   # International Space Station. Public domain (NASA). Tagged at the source, so

@@ -253,3 +253,96 @@ def test_a_site_that_ignores_the_page_number_is_read_once(monkeypatch):
                                       f"{base}/json/page/3/": first})
     assert [r["ID"] for r in src._category("nebulae")] == ["a", "b"]
     assert len(calls) == 2
+
+
+def test_other_sort_orders_reach_more_of_a_site_that_serves_one_page(monkeypatch):
+    base = "https://esahubble.org/images/archive/category/nebulae/json/"
+    src, calls = _paged(monkeypatch, {base: [_record("a"), _record("b")], f"{base}page/2/": [_record("a")],
+                                      f"{base}?sort=release_date": [_record("b"), _record("c")]})
+    src.sorts = ["-release_date", "release_date"]   # the first one fails: the rest still count
+    assert [r["ID"] for r in src._category("nebulae")] == ["a", "b", "c"]
+
+
+def test_a_slow_page_is_tried_again_before_the_listing_stops(monkeypatch):
+    import romanfeed.sources.esa_archive as mod
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    base = "https://esahubble.org/images/archive/category/galaxies"
+    src = EsaArchive(_settings())
+    tries = {"n": 0}
+
+    def get(self, url):
+        if url == f"{base}/json/":
+            return [_record("a")]
+        if url == f"{base}/json/page/2/":
+            tries["n"] += 1
+            if tries["n"] < 3:
+                raise requests.Timeout("slow")
+            return [_record("b")]
+        raise requests.HTTPError("404")
+
+    monkeypatch.setattr(EsaArchive, "_get", get)
+    assert [r["ID"] for r in src._category("galaxies")] == ["a", "b"]
+    assert tries["n"] == 3
+
+
+def test_a_page_that_keeps_failing_stops_the_listing_with_a_warning(monkeypatch, caplog):
+    import logging
+    import romanfeed.sources.esa_archive as mod
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    base = "https://esahubble.org/images/archive/category/galaxies"
+    src = EsaArchive(_settings())
+    calls = []
+
+    def get(self, url):
+        calls.append(url)
+        if url == f"{base}/json/":
+            return [_record("a")]
+        raise requests.ConnectionError("dropped")
+
+    monkeypatch.setattr(EsaArchive, "_get", get)
+    with caplog.at_level(logging.WARNING):
+        assert [r["ID"] for r in src._category("galaxies")] == ["a"]
+    assert calls.count(f"{base}/json/page/2/") == mod.PAGE_TRIES
+    assert "stopped at page 2" in caplog.text
+
+
+def test_the_webb_categories_are_ones_the_site_has():
+    from romanfeed.config import load_config
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+    webb = [s for s in cfg.sources if s.options.get("base_url") == "https://esawebb.org"]
+    assert webb and set(webb[0].options["categories"]) <= {
+        "nebulae", "galaxies", "stars", "quasarsblackholes", "exoplanets"}
+
+
+def test_an_observatory_archive_keeps_only_free_observations(monkeypatch):
+    from romanfeed.config import load_config
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+    src = next(EsaArchive(s) for s in cfg.sources if s.options.get("label") == "NOIRLab")
+    src.categories = ["nebulae"]
+
+    def rec(i, title="b'IC 417'", kind="Observation", rights="b'Creative Commons Attribution 4.0 International License'", dims=(3000, 2000)):
+        return {"ID": i, "Title": title, "Type": kind, "Rights": rights, "Credit": "b'NOIRLab/NSF/AURA'", "Subject.Name": ["IC 417"],
+                "Resources": [{"ResourceType": "Large", "MediaType": "Image", "URL": f"https://x/large/{i}.jpg", "Dimensions": list(dims)},
+                              ], "formats_url": {"publicationjpg": f"https://x/publicationjpg/{i}.jpg"}}
+
+    monkeypatch.setattr(EsaArchive, "_category", lambda self, c: [
+        rec("ok"), rec("art", kind="Artwork"), rec("spectrum", title="b'The red IGRINS-2 spectrum (no labels)'"),
+        rec("marked", title="b'IC 417 (annotated)'"), rec("plain", title="b'IC 417 (unannotated)'"),
+        rec("other", rights="b'All rights reserved'"), rec("huge", dims=(55536, 30291)),
+        rec("CG4_DSS_16b_BRI"), rec("wide", title="b'NGC 772 Wide-Field View'"),
+        rec("imager", title="b'Wide Field Imager view of a spiral'")])
+    got = {a.asset_id: a for a in src.fetch()}
+    assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge", "noirlab:imager"}
+    assert got["noirlab:huge"].url.endswith("publicationjpg/huge.jpg") and got["noirlab:huge"].width == 4000
+    assert "nebulae" in got["noirlab:ok"].keywords and got["noirlab:ok"].source == "NOIRLab"
+
+
+def test_one_slow_category_does_not_hold_up_the_render(monkeypatch, caplog):
+    import romanfeed.sources.esa_archive as mod
+    clock = iter(range(0, 100000, 700))
+    monkeypatch.setattr(mod.time, "monotonic", lambda: next(clock))
+    src = EsaArchive(_settings())
+    n = iter(range(1000))
+    monkeypatch.setattr(EsaArchive, "_get", lambda self, url: [_record(f"r{next(n)}")])
+    assert len(src._category("galaxies")) == 2
+    assert "over 20 minutes" in caplog.text
