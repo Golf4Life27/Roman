@@ -1,0 +1,14 @@
+# The Stick Figure Dad Show: a hand-drawn kids' cartoon, uploaded finished.
+# Nothing here renders. romanfeed/show uploads the episodes listed in
+# config/shows/stick-figure-dad.yaml (docs/DAD_SHOW.md); this file only gives
+# the Connect channel job the name and id it must see before it stores access.
+channel:
+  slug: stick-figure-dad
+  name: The Stick Figure Dad Show
+  handle: "@StickFigureDadShow"
+  channel_id: UCdf7tzEpczpr9OoMrG8OHTg
+  subject: space   # keeps it out of the photo-supply and sibling reports, which skip "space"
+
+publish:
+  mode: dry-run    # the daily picture pipeline never runs for this channel
+  privacy: private
