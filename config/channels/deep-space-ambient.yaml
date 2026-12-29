@@ -155,7 +155,6 @@ sources:
       categories: [nebulae, galaxies, starclusters]
       only_types: [Observation]
       cc_by_only: true
-      max_pixels: 120000000
   - type: esa_archive
     enabled: true
     min_width: 1600
@@ -166,7 +165,6 @@ sources:
       categories: [nebulae, galaxies, starclusters]   # it serves the newest 100 of each
       only_types: [Observation]
       cc_by_only: true
-      max_pixels: 120000000
 
   # Earth from orbit (see `earth:` below): photos taken by astronauts on the
   # International Space Station. Public domain (NASA). Tagged at the source, so

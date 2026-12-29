@@ -119,15 +119,15 @@ def _dimension(value) -> int:
 
 def _best_resource(record: dict, max_pixels: int = 0) -> tuple[str, int, int]:
     """Pick the largest usable JPEG and its dimensions, from metadata alone.
-    With `max_pixels`, a sky survey mosaic larger than that (NOIRLab's go to
-    1.7 billion pixels, 800 MB) gives its next size down instead."""
+    A picture over `max_pixels` (sky survey mosaics reach 1.7 billion pixels
+    and 800 MB, and Pillow refuses them) gives its 4,000-pixel version."""
     by_type = {}
     for res in record.get("Resources") or []:
         if res.get("MediaType") != "Image" or not res.get("URL"):
             continue
         by_type.setdefault(res.get("ResourceType"), res)
 
-    for wanted in (_RESOURCE_PREFERENCE if not max_pixels else ("Large", "Medium", "Original", "Screen", "Small")):
+    for wanted in _RESOURCE_PREFERENCE:
         res = by_type.get(wanted)
         if not res:
             continue
@@ -142,7 +142,11 @@ def _best_resource(record: dict, max_pixels: int = 0) -> tuple[str, int, int]:
         w = _dimension(dims[0]) if len(dims) > 0 else 0
         h = _dimension(dims[1]) if len(dims) > 1 else 0
         if max_pixels and w * h > max_pixels:
-            continue
+            small = str((record.get("formats_url") or {}).get("publicationjpg") or "")
+            if not small:
+                continue
+            k = 4000 / max(w, h)
+            return small, round(w * k), round(h * k)
         return url, w, h
 
     # No Resources array: fall back to the format map.
@@ -198,7 +202,7 @@ class EsaArchive(ImageSource):
         # Creative Commons Attribution.
         self.only_types = set(opts.get("only_types") or ())
         self.cc_by_only = bool(opts.get("cc_by_only", False))
-        self.max_pixels = int(opts.get("max_pixels", 0))
+        self.max_pixels = int(opts.get("max_pixels", 120_000_000))
         # One session per worker thread: categories are read side by side,
         # and a requests.Session is not safe to share across threads.
         self._local = threading.local()

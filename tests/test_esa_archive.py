@@ -315,7 +315,7 @@ def test_an_observatory_archive_keeps_only_free_observations(monkeypatch):
     def rec(i, title="b'IC 417'", kind="Observation", rights="b'Creative Commons Attribution 4.0 International License'", dims=(3000, 2000)):
         return {"ID": i, "Title": title, "Type": kind, "Rights": rights, "Credit": "b'NOIRLab/NSF/AURA'", "Subject.Name": ["IC 417"],
                 "Resources": [{"ResourceType": "Large", "MediaType": "Image", "URL": f"https://x/large/{i}.jpg", "Dimensions": list(dims)},
-                              {"ResourceType": "Medium", "MediaType": "Image", "URL": f"https://x/wallpaper5/{i}.jpg", "Dimensions": [2048.0, 1536.0]}]}
+                              ], "formats_url": {"publicationjpg": f"https://x/publicationjpg/{i}.jpg"}}
 
     monkeypatch.setattr(EsaArchive, "_category", lambda self, c: [
         rec("ok"), rec("art", kind="Artwork"), rec("spectrum", title="b'The red IGRINS-2 spectrum (no labels)'"),
@@ -323,7 +323,7 @@ def test_an_observatory_archive_keeps_only_free_observations(monkeypatch):
         rec("other", rights="b'All rights reserved'"), rec("huge", dims=(55536, 30291))])
     got = {a.asset_id: a for a in src.fetch()}
     assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge"}
-    assert got["noirlab:huge"].url.endswith("wallpaper5/huge.jpg") and got["noirlab:huge"].width == 2048
+    assert got["noirlab:huge"].url.endswith("publicationjpg/huge.jpg") and got["noirlab:huge"].width == 4000
     assert "nebulae" in got["noirlab:ok"].keywords and got["noirlab:ok"].source == "NOIRLab"
 
 
