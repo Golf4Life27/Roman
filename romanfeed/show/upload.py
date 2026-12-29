@@ -238,6 +238,55 @@ def run(show: Show, yt, fetch, now: datetime, *, limit: int = 1, record: Path | 
     return lines
 
 
+def read_back(yt, show: Show, words_for, now: datetime, record: Path | None = None) -> list[str]:
+    """What YouTube itself shows for each approved episode near its time. Reads only.
+
+    words_for(ep) -> the approved title and description, to compare; the line
+    says same or differs and never prints them, since the log is public."""
+    playlist = verify_channel(yt, show)
+    ids = set(read_record(record).values())
+    for part, call in (("contentDetails", lambda page: yt.playlistItems().list(part="contentDetails", playlistId=playlist, maxResults=50, pageToken=page)),
+                       ("id", lambda page: yt.search().list(part="snippet", forMine=True, type="video", maxResults=50, pageToken=page))):
+        ids |= _ids(call, part)
+    ids, vids = sorted(ids), []
+    for i in range(0, len(ids), 50):
+        vids += yt.videos().list(part="snippet,status,contentDetails", id=",".join(ids[i:i + 50])).execute().get("items", [])
+    lines = []
+    for ep in approved(show):
+        if not -timedelta(days=2) < ep.when - now <= timedelta(days=show.days_ahead):
+            continue
+        copies = [v for v in vids if ep.marker in v["snippet"].get("tags", [])]
+        if not copies:
+            lines.append(f"{ep.id}: not on the channel")
+        for v in copies:
+            sn, st, words = v["snippet"], v.get("status", {}), words_for(ep)
+            same = lambda key: "same" if sn.get(key, "").strip() == words[key].strip() else "differs"
+            lines.append(f"{ep.id}: https://youtu.be/{v['id']} on {sn.get('channelTitle', '?')} ({sn.get('channelId', '?')}); "
+                         f"{st.get('privacyStatus')}, public at {st.get('publishAt', 'no set time')}, planned {ep.publish_at}; "
+                         f"made for kids: {st.get('madeForKids')}; {st.get('uploadStatus')}; title {same('title')}, "
+                         f"description {same('description')}; own cover: {v.get('contentDetails', {}).get('hasCustomThumbnail')}; "
+                         f"copies: {len(copies)}")
+    return lines or ["no episode near its time"]
+
+
+def _ids(call, part: str) -> set[str]:
+    """Video ids from a paged list. A channel with no uploads list yet answers 404: none."""
+    from googleapiclient.errors import HttpError
+
+    out, page = set(), None
+    while True:
+        try:
+            resp = call(page).execute()
+        except HttpError as exc:
+            if exc.resp.status == 404 and page is None and part == "contentDetails":
+                return out
+            raise
+        out |= {i[part]["videoId"] for i in resp.get("items", [])}
+        page = resp.get("nextPageToken")
+        if not page:
+            return out
+
+
 def _remember(record: Path | None, done: dict[str, str], ep: Episode, vid: str) -> None:
     if record:
         done[ep.marker] = vid

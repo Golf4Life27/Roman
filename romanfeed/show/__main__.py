@@ -1,4 +1,4 @@
-"""python -m romanfeed.show key|seal|check|upload  (docs/DAD_SHOW.md)"""
+"""python -m romanfeed.show key|seal|check|upload|readback  (docs/DAD_SHOW.md)"""
 from __future__ import annotations
 
 import argparse
@@ -29,7 +29,7 @@ def _probe(film: Path) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(prog="romanfeed.show")
-    ap.add_argument("step", choices=["key", "seal", "check", "upload"])
+    ap.add_argument("step", choices=["key", "seal", "check", "upload", "readback"])
     ap.add_argument("--show", default=SHOW)
     ap.add_argument("--main-token", default="secrets/youtube.token.json")
     ap.add_argument("--token", default="secrets/stick-figure-dad.token.json")
@@ -74,6 +74,11 @@ def main() -> int:
                 n += 1
         print(f"{n} sealed episode(s) open cleanly; due now: {[e.id for e in upload.due(show, now)] or 'none'}; "
               f"made for kids: {show.made_for_kids}; public: {show.public}")
+        return 0
+    if a.step == "readback":
+        # Looks only: what YouTube shows for the episodes near their time.
+        for line in upload.read_back(upload.client(Path(a.token)), show, lambda ep: fetch(ep)[2], now, Path(a.record) if a.record else None):
+            print(f"YouTube shows {line}", flush=True)
         return 0
     upload.run(show, upload.client(Path(a.token)), fetch, now, record=Path(a.record) if a.record else None,
                say=lambda line: print(line, flush=True))

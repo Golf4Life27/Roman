@@ -17,6 +17,10 @@ do, and never renders one.
 3. The daily job uploads it up to 5 days early, private, with the public time
    set, so YouTube releases it on schedule.
 
+4. After each run on main it reads the episode back from YouTube and prints
+   what is there ("Read back" notice): privacy, public time, made for kids,
+   whether the words match, own cover, number of copies. It changes nothing.
+
 ## Safety
 
 - The access token must belong to the exact channel id and name, checked
