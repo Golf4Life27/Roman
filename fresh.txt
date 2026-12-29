@@ -1,0 +1,177 @@
+nasa_images: 168 candidate assets from 2 queries
+roman: 15/168 assets look like real science imagery
+ESA/Webb: nebulae -> 121 of 132 records
+ESA/Webb: galaxies -> 246 of 275 records
+ESA/Webb: stars -> 68 of 105 records
+ESA/Webb: quasarsblackholes -> 2 of 4 records
+ESA/Webb: 437 candidate assets from 4 categories (56 below min_width 1600)
+nasa_images: 2216 candidate assets from 48 queries
+ESO: nebulae -> 72 of 100 records
+ESO: galaxies -> 63 of 100 records
+ESO: starclusters -> 59 of 100 records
+ESO: 194 candidate assets from 3 categories (78 below min_width 1600)
+NOIRLab: nebulae -> 248 of 436 records
+NOIRLab: galaxies -> 335 of 750 records
+NOIRLab: starclusters -> 75 of 155 records
+NOIRLab: 658 candidate assets from 3 categories (320 below min_width 1600)
+ESA/Hubble: nebulae -> 367 of 704 records
+ESA/Hubble: galaxies -> 1272 of 1888 records
+ESA/Hubble: starclusters -> 198 of 314 records
+ESA/Hubble: stars -> 268 of 621 records
+ESA/Hubble: cosmology -> 153 of 434 records
+ESA/Hubble: blackholes -> 65 of 198 records
+ESA/Hubble: 2323 candidate assets from 6 categories (1662 below min_width 1600)
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (113241432 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1901a: Image size (664926340 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502a: cannot identify image file 'data/cache/images/esa_heic1502a_3580c35c6c35.psb.part'
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (115464195 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100800970 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (132568546 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1112f: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (105714048 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+NASA Roman Space Telescope 15
+NASA Image Library 2216
+ESA/Hubble 2323
+ESA/Webb 437
+NOIRLab 658
+ESO 194
+== 2026-12-30 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 67, 'ESO': 13}
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (97862625 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (162514348 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (98437500 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic0712g: Image size (183079680 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1402a: Image size (248241363 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (114280560 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (113331312 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2026-12-31 nebula: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 62, 'ESO': 18}
+skipping esa:heic1502b: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esawebb:weic2603a: Image size (251541513 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0815i: Image size (230188495 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2027-01-01 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 62, 'ESO': 18}
+LOW SUPPLY: 210 fresh images left for deep-space-ambient, about 2.6 more videos at 80 each (487 suitable of 754 fetched). Widen the source queries.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (111450249 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1402a: Image size (248241363 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (111756610 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1402b: Image size (233681400 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (103489600 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (92160000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2027-01-02 nebula: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 63, 'ESO': 17}
+LOW SUPPLY: 224 fresh images left for deep-space-ambient, about 2.8 more videos at 80 each (952 suitable of 1512 fetched). Widen the source queries.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100000000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100669640 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1901a: Image size (664926340 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502b: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0815i: Image size (230188495 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (93313480 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1112f: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502a: cannot identify image file 'data/cache/images/esa_heic1502a_3580c35c6c35.psb.part'
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (101322835 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1112e: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (110219760 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1719d: Image size (202421550 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esawebb:weic2603a: Image size (251541513 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2027-01-03 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 64, 'ESO': 16}
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1402b: Image size (233681400 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112f: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2027-01-04 nebula->mixed: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'ESO': 20, 'NOIRLab': 32, 'ESA/Hubble': 28}
+skipping esa:heic1112e: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0712g: Image size (183079680 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (104632000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1402a: Image size (248241363 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502a: cannot identify image file 'data/cache/images/esa_heic1502a_3580c35c6c35.psb.part'
+skipping esawebb:weic2603a: Image size (251541513 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2027-01-05 galaxy->mixed: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'ESA/Hubble': 29, 'ESO': 13, 'NOIRLab': 37, 'ESA/Webb': 1}
+LOW SUPPLY: 188 fresh images left for deep-space-ambient, about 2.4 more videos at 80 each (2052 suitable of 5843 fetched). Widen the source queries.
+skipping esawebb:weic2603a: Image size (251541513 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1206a: Image size (330431657 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112e: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1901a: Image size (664926340 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1719d: Image size (202421550 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0712g: Image size (183079680 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502a: cannot identify image file 'data/cache/images/esa_heic1502a_3580c35c6c35.psb.part'
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (93046800 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+skipping esa:heic1402b: Image size (233681400 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112f: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1402a: Image size (248241363 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0815i: Image size (230188495 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+80 of 80 pictures were never shown before
+== 2027-01-06 nebula->mixed: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'ESA/Hubble': 31, 'ESO': 17, 'NOIRLab': 32}
+LOW SUPPLY: 32 fresh images left for deep-space-ambient, about 0.4 more videos at 80 each (2052 suitable of 5843 fetched). Widen the source queries.
+skipping esa:heic1402b: Image size (233681400 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esawebb:weic2603a: Image size (251541513 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esawebb:weic2305a: Image size (236817768 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112e: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1206a: Image size (330431657 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0712g: Image size (183079680 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502b: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0815i: Image size (230188495 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1719d: Image size (202421550 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112f: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1901a: Image size (664926340 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1402a: Image size (248241363 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502a: cannot identify image file 'data/cache/images/esa_heic1502a_3580c35c6c35.psb.part'
+only 11/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (141164573 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (97310148 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+11 of 80 pictures were never shown before
+== 2027-01-07 galaxy->mixed: 80 pictures, 11 never shown, 0 shown in the 7 days before; from {'ESO': 2, 'NOIRLab': 5, 'ESA/Hubble': 70, 'NASA Image Library': 3}
+LOW SUPPLY: 14 fresh images left for deep-space-ambient, about 0.2 more videos at 80 each (2052 suitable of 5843 fetched). Widen the source queries.
+skipping esa:heic1402b: Image size (233681400 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112f: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esawebb:weic2305a: Image size (236817768 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1901a: Image size (664926340 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1112e: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0712g: Image size (183079680 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1402a: Image size (248241363 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esawebb:weic2603a: Image size (251541513 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1502a: cannot identify image file 'data/cache/images/esa_heic1502a_3580c35c6c35.psb.part'
+skipping esa:heic1502b: Image size (293393725 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0815i: Image size (230188495 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1206a: Image size (330431657 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic0707a: Image size (423414686 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+skipping esa:heic1719d: Image size (202421550 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100125649 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (131961128 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (102584387 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+0 of 80 pictures were never shown before
+== 2027-01-08 nebula->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; from {'ESA/Hubble': 58, 'NASA Image Library': 15, 'ESA/Webb': 7}
