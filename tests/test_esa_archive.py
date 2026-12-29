@@ -304,3 +304,35 @@ def test_the_webb_categories_are_ones_the_site_has():
     webb = [s for s in cfg.sources if s.options.get("base_url") == "https://esawebb.org"]
     assert webb and set(webb[0].options["categories"]) <= {
         "nebulae", "galaxies", "stars", "quasarsblackholes", "exoplanets"}
+
+
+def test_an_observatory_archive_keeps_only_free_observations(monkeypatch):
+    from romanfeed.config import load_config
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+    src = next(EsaArchive(s) for s in cfg.sources if s.options.get("label") == "NOIRLab")
+    src.categories = ["nebulae"]
+
+    def rec(i, title="b'IC 417'", kind="Observation", rights="b'Creative Commons Attribution 4.0 International License'", dims=(3000, 2000)):
+        return {"ID": i, "Title": title, "Type": kind, "Rights": rights, "Credit": "b'NOIRLab/NSF/AURA'", "Subject.Name": ["IC 417"],
+                "Resources": [{"ResourceType": "Large", "MediaType": "Image", "URL": f"https://x/large/{i}.jpg", "Dimensions": list(dims)},
+                              {"ResourceType": "Medium", "MediaType": "Image", "URL": f"https://x/wallpaper5/{i}.jpg", "Dimensions": [2048.0, 1536.0]}]}
+
+    monkeypatch.setattr(EsaArchive, "_category", lambda self, c: [
+        rec("ok"), rec("art", kind="Artwork"), rec("spectrum", title="b'The red IGRINS-2 spectrum (no labels)'"),
+        rec("marked", title="b'IC 417 (annotated)'"), rec("plain", title="b'IC 417 (unannotated)'"),
+        rec("other", rights="b'All rights reserved'"), rec("huge", dims=(55536, 30291))])
+    got = {a.asset_id: a for a in src.fetch()}
+    assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge"}
+    assert got["noirlab:huge"].url.endswith("wallpaper5/huge.jpg") and got["noirlab:huge"].width == 2048
+    assert "nebulae" in got["noirlab:ok"].keywords and got["noirlab:ok"].source == "NOIRLab"
+
+
+def test_one_slow_category_does_not_hold_up_the_render(monkeypatch, caplog):
+    import romanfeed.sources.esa_archive as mod
+    clock = iter(range(0, 100000, 700))
+    monkeypatch.setattr(mod.time, "monotonic", lambda: next(clock))
+    src = EsaArchive(_settings())
+    n = iter(range(1000))
+    monkeypatch.setattr(EsaArchive, "_get", lambda self, url: [_record(f"r{next(n)}")])
+    assert len(src._category("galaxies")) == 2
+    assert "over 20 minutes" in caplog.text

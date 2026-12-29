@@ -53,6 +53,9 @@ MAX_PAGES = 80
 # load at once), so every long video recycled old pictures.
 PAGE_TRIES = 3
 RETRY_WAIT = 10.0
+# However slow the archive is, one category never holds up the render longer
+# than this; it goes ahead with the pages read by then.
+CATEGORY_BUDGET = 20 * 60.0
 
 # Sky only. The archives also carry `spacecraft`, `mission`, `illustrations`,
 # `anniversary` and `misc`, which are hardware, artwork and event graphics --
@@ -114,15 +117,17 @@ def _dimension(value) -> int:
         return 0
 
 
-def _best_resource(record: dict) -> tuple[str, int, int]:
-    """Pick the largest usable JPEG and its dimensions, from metadata alone."""
+def _best_resource(record: dict, max_pixels: int = 0) -> tuple[str, int, int]:
+    """Pick the largest usable JPEG and its dimensions, from metadata alone.
+    With `max_pixels`, a sky survey mosaic larger than that (NOIRLab's go to
+    1.7 billion pixels, 800 MB) gives its next size down instead."""
     by_type = {}
     for res in record.get("Resources") or []:
         if res.get("MediaType") != "Image" or not res.get("URL"):
             continue
         by_type.setdefault(res.get("ResourceType"), res)
 
-    for wanted in _RESOURCE_PREFERENCE:
+    for wanted in (_RESOURCE_PREFERENCE if not max_pixels else ("Large", "Medium", "Original", "Screen", "Small")):
         res = by_type.get(wanted)
         if not res:
             continue
@@ -136,6 +141,8 @@ def _best_resource(record: dict) -> tuple[str, int, int]:
         dims = res.get("Dimensions") or []
         w = _dimension(dims[0]) if len(dims) > 0 else 0
         h = _dimension(dims[1]) if len(dims) > 1 else 0
+        if max_pixels and w * h > max_pixels:
+            continue
         return url, w, h
 
     # No Resources array: fall back to the format map.
@@ -144,6 +151,16 @@ def _best_resource(record: dict) -> tuple[str, int, int]:
         if formats.get(key):
             return str(formats[key]), 0, 0
     return "", 0, 0
+
+
+def _image_id(record: dict) -> str:
+    return _text(record.get("ID") or record.get("ResourceID"))
+
+
+# Observations that are not a view of the sky, by title: data plots, marked-up
+# copies of a picture and side-by-side sets.
+_NOT_A_VIEW = re.compile(r"\bspectr(?:um|a)\b|(?<!un)(?<!no )(?<!non-)annotat|\bwith labels\b|\blabell?ed\b|\bfinder\b|"
+                         r"\blocation of\b|\bcompar(?:ison|ed)\b|\bbefore and after\b|\bmontage\b|\bcollage\b", re.I)
 
 
 def _keywords(record: dict) -> list[str]:
@@ -176,6 +193,12 @@ class EsaArchive(ImageSource):
         self.name = str(opts.get("label", "ESA/Hubble"))
         self.categories = list(opts.get("categories") or DEFAULT_CATEGORIES)
         self.timeout = int(opts.get("timeout", 60))
+        # For archives that host more than sky pictures (NOIRLab, ESO): keep
+        # only these record types, and only records whose own rights line says
+        # Creative Commons Attribution.
+        self.only_types = set(opts.get("only_types") or ())
+        self.cc_by_only = bool(opts.get("cc_by_only", False))
+        self.max_pixels = int(opts.get("max_pixels", 0))
         # One session per worker thread: categories are read side by side,
         # and a requests.Session is not safe to share across threads.
         self._local = threading.local()
@@ -222,9 +245,14 @@ class EsaArchive(ImageSource):
         ignores the page number serves page 1 again). A page that still fails
         after PAGE_TRIES ends the listing with a warning, so the shortfall
         shows in the log instead of as recycled pictures weeks later."""
+        started = time.monotonic()
         records = self._page(CATEGORY_JSON.format(base=self.base, category=category))
-        seen = {r.get("ID") for r in records}
+        seen = {_image_id(r) for r in records}
         for page in range(2, MAX_PAGES + 1):
+            if time.monotonic() - started > CATEGORY_BUDGET:
+                log.warning("%s: %r stopped at page %d, over %d minutes; %d images read",
+                            self.name, category, page, CATEGORY_BUDGET // 60, len(records))
+                break
             try:
                 batch = self._page(CATEGORY_PAGE_JSON.format(base=self.base, category=category, page=page))
             except requests.HTTPError as e:
@@ -237,12 +265,18 @@ class EsaArchive(ImageSource):
                 log.warning("%s: %r stopped at page %d after %d tries (%s); %d images read",
                             self.name, category, page, PAGE_TRIES, e, len(records))
                 break
-            new = [r for r in batch if r.get("ID") not in seen]
+            new = [r for r in batch if _image_id(r) not in seen]
             if not new:
                 break
-            seen.update(r.get("ID") for r in new)
+            seen.update(_image_id(r) for r in new)
             records.extend(new)
         return records
+
+    def _wanted(self, record: dict) -> bool:
+        if self.only_types and (_text(record.get("Type")) not in self.only_types
+                                or _NOT_A_VIEW.search(_text(record.get("Title")))):
+            return False
+        return not self.cc_by_only or _text(record.get("Rights")).startswith("Creative Commons Attribution")
 
     def fetch(self) -> list[ImageAsset]:
         out: dict[str, ImageAsset] = {}
@@ -268,13 +302,13 @@ class EsaArchive(ImageSource):
 
             kept = 0
             for record in records:
-                image_id = record.get("ID")
-                if not image_id:
+                image_id = _image_id(record)
+                if not image_id or not self._wanted(record):
                     continue
                 asset_id = f"{self.prefix}:{image_id}"
                 if asset_id in out:
                     continue  # an image can sit in several categories
-                url, width, height = _best_resource(record)
+                url, width, height = _best_resource(record, self.max_pixels)
                 if not url:
                     continue
                 # Dimensions come with the listing, so undersized images cost
@@ -294,7 +328,9 @@ class EsaArchive(ImageSource):
                     width=width,
                     height=height,
                     licence="cc-by",
-                    keywords=_keywords(record),
+                    # The listing it came from says what it shows; NOIRLab and
+                    # ESO records often carry only a catalogue code.
+                    keywords=_keywords(record) + ([category] if self.only_types else []),
                 )
                 kept += 1
             log.info("%s: %s -> %d of %d records", self.name, category, kept, len(records))

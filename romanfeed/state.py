@@ -88,6 +88,14 @@ CREATE TABLE IF NOT EXISTS publish_times (
     channel    TEXT NOT NULL,
     publish_at TEXT NOT NULL
 );
+-- Pictures that failed a check only a downloaded file can answer (size, a flat
+-- black block), so they stop counting as pictures still to be shown.
+CREATE TABLE IF NOT EXISTS assets_refused (
+    asset_id TEXT NOT NULL,
+    channel  TEXT NOT NULL,
+    reason   TEXT NOT NULL,
+    PRIMARY KEY (asset_id, channel)
+);
 """
 
 META_FIELDS = ("asset_id", "title", "url", "source", "credit", "description", "date", "width", "height", "licence", "keywords")
@@ -131,6 +139,24 @@ class Ledger:
             "SELECT asset_id FROM assets_used WHERE channel = ?", (channel,)
         ).fetchall()
         return {r[0] for r in rows}
+
+    def refuse_asset(self, channel: str, asset_id: str, reason: str) -> None:
+        self.conn.execute("INSERT OR REPLACE INTO assets_refused VALUES (?, ?, ?)", (asset_id, channel, reason))
+        self.conn.commit()
+
+    def refused_asset_ids(self, channel: str) -> set[str]:
+        return {r[0] for r in self.conn.execute("SELECT asset_id FROM assets_refused WHERE channel = ?", (channel,))}
+
+    def last_shown(self, channel: str) -> dict[str, str]:
+        """{asset id: when a long video last showed it}, from every video on
+        record. assets_used alone keeps only one date per picture, and a merge
+        of two ledger copies can keep the older one."""
+        out = dict(self.conn.execute("SELECT asset_id, used_at FROM assets_used WHERE channel = ?", (channel,)).fetchall())
+        for a, at in self.conn.execute(
+                "SELECT va.asset_id, MAX(v.rendered_at) FROM video_assets va JOIN videos v ON v.video_slug = va.video_slug "
+                "WHERE v.channel = ? GROUP BY va.asset_id", (channel,)):
+            out[a] = at or ""
+        return out
 
     def mark_assets_used(self, channel: str, asset_ids: list[str], video_slug: str) -> None:
         now = _now()
@@ -193,7 +219,8 @@ class Ledger:
 
     # -- merging -------------------------------------------------------
     MERGE_TABLES = ("assets_used", "videos", "video_assets", "asset_meta", "shorts",
-                    "channel_snapshots", "video_views", "explainers", "sky_events", "publish_times")
+                    "channel_snapshots", "video_views", "explainers", "sky_events", "publish_times",
+                    "assets_refused")
 
     def merge_from(self, other: str | Path) -> dict[str, int]:
         """Union another copy of the ledger into this one.

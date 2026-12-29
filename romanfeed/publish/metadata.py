@@ -13,7 +13,7 @@ from datetime import date
 from romanfeed.audio.library import Track
 from romanfeed.config import ChannelConfig
 from romanfeed.sources.base import ImageAsset
-from romanfeed.telescopes import TELESCOPES, telescope_short, telescopes_for
+from romanfeed.telescopes import GROUND_ARCHIVES, TELESCOPES, is_ground, telescope_short, telescopes_for
 
 DEFAULT_DESCRIPTION = """{hook}
 
@@ -410,6 +410,23 @@ def telescope_names(assets: list[ImageAsset]) -> str:
     return " and ".join(sorted(top)) if top else "NASA and ESA"
 
 
+def _say_ground(text: str, assets: list[ImageAsset]) -> str:
+    """The description's own claims, true for a set that also shows pictures
+    from telescopes on the ground (NOIRLab and ESO, from Dec 30)."""
+    if not any(is_ground(a) for a in assets):
+        return text
+    if any(telescopes_for(a) for a in assets):
+        text = re.sub(r"(\w+)(?: and (\w+))? space telescope images",
+                      lambda m: (f"{m[1]}, {m[2]}" if m[2] else m[1]) + " and ground-based telescope images", text)
+    else:
+        text = text.replace("NASA and ESA space telescope images", "ground-based telescope images")
+    text = text.replace("Real space telescope imagery", "Real telescope imagery")
+    names = [n for n in GROUND_ARCHIVES if any(a.source == n for a in assets)]
+    if names:
+        text = text.replace("other public NASA and ESA archives", f"other public archives (NASA, ESA, {', '.join(names)})")
+    return text
+
+
 def build_metadata(cfg: ChannelConfig, assets: list[ImageAsset], tracks: list[Track], *, seconds_per_image: float,
                    when: date | None = None, chapter_limit: int | None = None, total_seconds: float | None = None,
                    sleep: bool = False, dark_after: float | None = None,
@@ -504,6 +521,8 @@ def build_metadata(cfg: ChannelConfig, assets: list[ImageAsset], tracks: list[Tr
             length=length, telescopes=telescopes, dark_after=_minutes(dark_after).replace("Min", "minutes") if dark_after else "")
     else:
         hook = HOOK.format(length=length, n_images=len(assets), telescopes=telescopes, lead=lead or "deep space")
+    if not (ocean or aviation or earth):
+        hook = _say_ground(hook, assets)
     handle = cfg.channel.handle.strip()
     if ocean:
         subscribe = OCEAN_SUBSCRIBE.format(handle=handle) if handle else ""
@@ -517,9 +536,9 @@ def build_metadata(cfg: ChannelConfig, assets: list[ImageAsset], tracks: list[Tr
     hashtags = OCEAN_HASHTAGS if ocean else AVIATION_HASHTAGS if aviation else HASHTAGS
     def render(n: int) -> str:
         text = template.format(
-            tagline=cfg.channel.tagline, length=length, n_images=len(assets), genre=cfg.audio.genre,
+            tagline=_say_ground(cfg.channel.tagline, assets), length=length, n_images=len(assets), genre=cfg.audio.genre,
             chapters=chapter_block(n), credits=credits, music=music,
-            roman_note=ROMAN_NOTE.format(channel_upper=cfg.channel.name.upper()), date=when.isoformat(),
+            roman_note=_say_ground(ROMAN_NOTE.format(channel_upper=cfg.channel.name.upper()), assets), date=when.isoformat(),
             hook=hook, subscribe=subscribe, hashtags=hashtags, lead=lead,
             channel_upper=cfg.channel.name.upper(), website=cfg.channel.website,
         )
@@ -533,6 +552,15 @@ def build_metadata(cfg: ChannelConfig, assets: list[ImageAsset], tracks: list[Tr
     while len(description) > 5000 and n > 1:
         n = max(1, n - max(1, (len(description) - 5000) // 60))
         description = render(n)
+    if len(description) > 5000:
+        # Eighty different observatory credits can pass 5000 on their own.
+        # Each picture carries its credit on screen; the list says so rather
+        # than being cut in the middle.
+        rows = credits.split("\n")
+        while len(rows) > 1 and len(description) > 5000:
+            rows = rows[:-max(1, (len(description) - 5000) // 120)]
+            credits = "\n".join(rows + ["- and the others, each credited on screen with its picture"])
+            description = render(n)
     extra = ["sleep music", "deep sleep music", "black screen sleep music", "fall asleep fast"] if sleep else (
         ["ocean music for sleep"] if ocean else ["airplane white noise for sleep"] if aviation
         else ["space music for sleep"])

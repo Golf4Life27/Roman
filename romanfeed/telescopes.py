@@ -42,7 +42,23 @@ GROUND = re.compile(r"\b(noao|noirlab|aura/nsf|kpno|kitt peak|ctio|cerro tololo|
                     r"subaru|eso|digiti[sz]ed sky survey|dss2?)\b")
 
 
+# Archives of telescopes on the ground (sources in the channel config).
+GROUND_ARCHIVES = ("NOIRLab", "ESO")
+
+
+def is_ground(asset: ImageAsset) -> bool:
+    """True for a picture taken from the ground: from an observatory's own
+    archive, or one the space archives host with only such a credit."""
+    if asset.source in GROUND_ARCHIVES:
+        return True
+    return not telescopes_for(asset) and bool(GROUND.search(f"{asset.credit} {asset.title}".lower()))
+
+
 def _blob(asset: ImageAsset) -> str:
+    # An observatory's title may name a space telescope it did not use ("The
+    # Hubble Ultra Deep Field seen with MUSE"); only its credit line counts.
+    if asset.source in GROUND_ARCHIVES:
+        return asset.credit.lower()
     # "Roman" alone is too common a word (the Roman empire, a person) to trust
     # outside the dedicated source; the patterns above need the full name.
     # The archive's own name ("ESA/Hubble") is left out: it says where the
