@@ -1,0 +1,61 @@
+ESA/Hubble: nebulae -> 167 of 300 records
+ESA/Hubble: galaxies -> 271 of 300 records
+ESA/Hubble: starclusters -> 199 of 300 records
+ESA/Hubble: stars -> 129 of 200 records
+ESA/Hubble: cosmology -> 201 of 400 records
+ESA/Hubble: blackholes -> 79 of 198 records
+ESA/Hubble: 1046 candidate assets from 6 categories (611 below min_width 1600)
+nasa_images: 168 candidate assets from 2 queries
+roman: 15/168 assets look like real science imagery
+ESA/Webb: nebulae -> 121 of 132 records
+ESA/Webb: galaxies -> 246 of 275 records
+ESA/Webb: stars -> 68 of 105 records
+ESA/Webb: quasarsblackholes -> 2 of 4 records
+ESA/Webb: 437 candidate assets from 4 categories (56 below min_width 1600)
+nasa_images: 2216 candidate assets from 48 queries
+ESO: nebulae -> 97 of 100 records
+ESO: galaxies -> 68 of 100 records
+ESO: starclusters -> 63 of 100 records
+ESO: 228 candidate assets from 3 categories (41 below min_width 1600)
+NOIRLab: nebulae -> 247 of 436 records
+NOIRLab: galaxies -> 333 of 750 records
+NOIRLab: starclusters -> 75 of 155 records
+NOIRLab: 655 candidate assets from 3 categories (323 below min_width 1600)
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100669640 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (110219760 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100000000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+NASA Roman Space Telescope 15
+NASA Image Library 2216
+ESA/Hubble 1046
+ESA/Webb 437
+NOIRLab 655
+ESO 228
+[61s] listings read
+ESO sort  100 new 100
+ESO sort ?sort=release_date 100 new 91
+ESO sort ?sort=-release_date 100 new 82
+ESO sort ?&sort=id 100 new 0
+ESO sort ?sort=title 100 new 0
+ESO sort ?sort=-title 100 new 0
+[284s] == 2026-12-30 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 66, 'ESO': 13, 'ESA/Webb': 1}
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (113331312 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+[394s] == 2026-12-31 nebula: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 46, 'ESO': 32, 'ESA/Hubble': 2}
+80 of 80 pictures were never shown before
+[518s] == 2027-01-01 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'NOIRLab': 66, 'ESO': 14}
+LOW SUPPLY: 209 fresh images left for deep-space-ambient, about 2.6 more videos at 80 each (417 suitable of 650 fetched). Widen the source queries.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (111450249 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (114280560 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (103489600 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (97862625 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+[636s] == 2027-01-02 nebula: 80 pictures, 80 never shown, 0 shown in the 7 days before; from {'ESO': 14, 'NOIRLab': 64, 'ESA/Hubble': 2}
