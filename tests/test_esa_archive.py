@@ -255,6 +255,14 @@ def test_a_site_that_ignores_the_page_number_is_read_once(monkeypatch):
     assert len(calls) == 2
 
 
+def test_other_sort_orders_reach_more_of_a_site_that_serves_one_page(monkeypatch):
+    base = "https://esahubble.org/images/archive/category/nebulae/json/"
+    src, calls = _paged(monkeypatch, {base: [_record("a"), _record("b")], f"{base}page/2/": [_record("a")],
+                                      f"{base}?sort=release_date": [_record("b"), _record("c")]})
+    src.sorts = ["-release_date", "release_date"]   # the first one fails: the rest still count
+    assert [r["ID"] for r in src._category("nebulae")] == ["a", "b", "c"]
+
+
 def test_a_slow_page_is_tried_again_before_the_listing_stops(monkeypatch):
     import romanfeed.sources.esa_archive as mod
     monkeypatch.setattr(mod.time, "sleep", lambda s: None)

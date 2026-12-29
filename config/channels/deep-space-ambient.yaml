@@ -162,7 +162,8 @@ sources:
       base_url: https://www.eso.org/public
       id_prefix: eso
       label: ESO
-      categories: [nebulae, galaxies, starclusters]   # it serves the newest 100 of each
+      categories: [nebulae, galaxies, starclusters]
+      sorts: [release_date, -release_date]   # it serves 100 per listing, whatever the page
       only_types: [Observation]
       cc_by_only: true
 

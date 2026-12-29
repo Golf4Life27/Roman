@@ -205,6 +205,9 @@ class EsaArchive(ImageSource):
         # Creative Commons Attribution.
         self.only_types = set(opts.get("only_types") or ())
         self.cc_by_only = bool(opts.get("cc_by_only", False))
+        # A site that serves one page whatever page is asked for (ESO) still
+        # serves a different hundred for each order it can sort by.
+        self.sorts = list(opts.get("sorts") or ())
         self.max_pixels = int(opts.get("max_pixels", 120_000_000))
         # One session per worker thread: categories are read side by side,
         # and a requests.Session is not safe to share across threads.
@@ -275,6 +278,15 @@ class EsaArchive(ImageSource):
             new = [r for r in batch if _image_id(r) not in seen]
             if not new:
                 break
+            seen.update(_image_id(r) for r in new)
+            records.extend(new)
+        for order in self.sorts:
+            try:
+                batch = self._page(CATEGORY_JSON.format(base=self.base, category=category) + f"?sort={order}")
+            except (requests.RequestException, ValueError) as e:
+                log.warning("%s: %r sorted by %s failed (%s)", self.name, category, order, e)
+                continue
+            new = [r for r in batch if _image_id(r) not in seen]
             seen.update(_image_id(r) for r in new)
             records.extend(new)
         return records
