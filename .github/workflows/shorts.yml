@@ -57,7 +57,9 @@ on:
   # one finishing starts a backup run, which posts only when a slot in the
   # last 24 hours never ran, so on a normal day it posts nothing.
   workflow_run:
-    workflows: ["Live broadcast", "History", "Ocean daily render", "Daily render"]
+    # Not "Daily render": since Dec 29 it starts after these same jobs, and
+    # each would set off a second Shorts run.
+    workflows: ["Live broadcast", "History", "Ocean daily render"]
     types: [completed]
     branches: [main]
   workflow_dispatch:

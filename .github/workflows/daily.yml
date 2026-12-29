@@ -31,9 +31,23 @@ on:
     # compares subscribers per day before and since the switch.
     # Test 47 (tests.md): the videos go public at 8pm Central, set by
     # publish.publish_at in the channel config and kept by YouTube. This time
-    # only has to leave room for GitHub's delay (6 to 7 hours in late
-    # December, up to 19 earlier) plus about 2 hours of rendering.
-    - cron: "17 5 * * *"      # 05:17 UTC daily (11:17pm CST the night before)
+    # only has to come early enough.
+    #
+    # GitHub starts these hours late and skips some: on Dec 29 the only start,
+    # due at 05:17 UTC, had not come by 13:00. So there are several, and every
+    # one first asks `romanfeed due` whether the next evening's videos are
+    # uploaded already. The first start that finds them missing makes them, up
+    # to a day ahead; the rest stop there.
+    - cron: "17 5 * * *"      # 11:17pm CST the night before
+    - cron: "17 9 * * *"
+    - cron: "17 13 * * *"
+    - cron: "17 17 * * *"
+    - cron: "17 21 * * *"     # 3:17pm CST: the last with time to spare
+  # And after each of these jobs, which start through the day by themselves.
+  workflow_run:
+    workflows: ["Live broadcast", "History", "Ocean daily render", "Aviation daily render"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       mode:
@@ -47,9 +61,43 @@ on:
       seconds:
         description: seconds per image (override; blank = config)
         default: ""
+# One render at a time: a start that waited here then sees the finished
+# videos in the ledger. Smoke tests stay out of the queue.
+concurrency:
+  group: ${{ inputs.mode == 'smoke-test' && github.run_id || 'daily-render' }}
+  cancel-in-progress: false
 jobs:
-  render:
+  due:
     if: ${{ github.event_name == 'workflow_dispatch' || vars.ROMANFEED_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      day: ${{ steps.due.outputs.day }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e "."
+      # Read only: saving this copy could hide what another job just recorded.
+      - name: Restore ledger
+        uses: actions/cache/restore@v4
+        with:
+          path: data/state.db
+          key: ledger-due-${{ github.run_id }}
+          restore-keys: ledger-
+      - name: Are the next evening's videos still to be made?
+        id: due
+        env:
+          MODE: ${{ inputs.mode || 'daily' }}
+        run: |
+          if [ "$MODE" = "smoke-test" ]; then day=smoke-test
+          else day=$(python -m romanfeed due config/channels/deep-space-ambient.yaml); fi
+          echo "due: ${day:-nothing}"
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+  render:
+    needs: due
+    if: ${{ needs.due.outputs.day != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 330
     steps:
@@ -72,7 +120,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-dejavu-core
       - run: pip install -e ".[youtube]"
       - name: Restore ledger
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: data/state.db
           key: ledger-${{ github.run_id }}
@@ -100,18 +148,29 @@ jobs:
           python -m romanfeed run config/channels/deep-space-ambient.yaml $args
       # Parallel jobs each save the ledger they restored plus their own rows;
       # merge with the newest saved copy first so nobody erases anybody.
+      # Also after a failure: the 1-hour video may be on YouTube already, and
+      # the next start must know that.
       - name: Ledger merge (move ours aside)
+        if: always()
         run: mv data/state.db data/mine.db
       - name: Ledger merge (restore newest)
+        if: always()
         uses: actions/cache/restore@v4
         with:
           path: data/state.db
           key: ledger-merge-${{ github.run_id }}
           restore-keys: ledger-
       - name: Ledger merge (union)
+        if: always()
         run: |
           if [ -f data/state.db ]; then python -m romanfeed ledger-merge data/mine.db --into data/state.db
           else mv data/mine.db data/state.db; fi
+      - name: Save ledger
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/state.db
+          key: ledger-${{ github.run_id }}
       - name: Disk report
         if: always()
         # Measured, not guessed: run #21 died without a traceback and we could

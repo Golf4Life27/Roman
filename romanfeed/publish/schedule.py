@@ -11,7 +11,8 @@ All slot times are Central ("HH:MM"). Nothing here talks to YouTube.
 """
 from __future__ import annotations
 
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Callable
 from zoneinfo import ZoneInfo
 
 CENTRAL = ZoneInfo("America/Chicago")
@@ -19,6 +20,7 @@ LEAD = timedelta(minutes=20)       # room for the upload and YouTube's processin
 BOOK_LEAD = timedelta(minutes=10)  # the least YouTube gets once the file is up
 AHEAD = timedelta(hours=24)        # Shorts are booked this far ahead
 LATE_OK = timedelta(hours=4)       # a long video this late still goes out at once
+RENDER = timedelta(hours=2)        # what the day's long videos take to make and upload
 
 
 def _time(hhmm: str) -> time:
@@ -48,6 +50,11 @@ def upcoming(slots: list[str], now: datetime, *, lead: timedelta = LEAD, ahead: 
     return sorted(out)
 
 
+def day_time(hhmm: str, day: date) -> datetime:
+    """`hhmm` Central on `day`, in UTC."""
+    return datetime.combine(day, _time(hhmm), CENTRAL).astimezone(timezone.utc)
+
+
 def daily_time(hhmm: str, now: datetime) -> datetime | None:
     """When a once-a-day video goes public: today's `hhmm` Central if that is
     still ahead, None (at once) up to LATE_OK after it, else tomorrow's."""
@@ -55,11 +62,24 @@ def daily_time(hhmm: str, now: datetime) -> datetime | None:
         return None
     today = now.astimezone(CENTRAL).date()
     for d in (-1, 0, 1):
-        at = datetime.combine(today + timedelta(days=d), _time(hhmm), CENTRAL).astimezone(timezone.utc)
+        at = day_time(hhmm, today + timedelta(days=d))
         if at >= now + LEAD:
             return at
         if now <= at + LATE_OK:
             return None
+    return None
+
+
+def due_day(hhmm: str, now: datetime, done: Callable[[date], bool]) -> date | None:
+    """The Central day whose long videos a run starting now should make: the
+    soonest day not `done` whose `hhmm` is at most a day ahead and can still be
+    met (or missed by LATE_OK at most) after rendering. None: nothing is due."""
+    today = now.astimezone(CENTRAL).date()
+    for d in (-1, 0, 1):
+        day = today + timedelta(days=d)
+        at = day_time(hhmm, day)
+        if now + RENDER <= at + LATE_OK and at <= now + AHEAD and not done(day):
+            return day
     return None
 
 

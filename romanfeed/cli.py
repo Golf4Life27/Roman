@@ -46,6 +46,16 @@ def _cmd_run(args) -> int:
     return 0
 
 
+def _cmd_due(args) -> int:
+    """Print the day whose long videos are still to be made, nothing when none are."""
+    from romanfeed.pipeline import due_day
+
+    cfg = load_config(args.config)
+    with Ledger(Path(args.data_dir) / "state.db") as ledger:
+        print(due_day(cfg, ledger) or "")
+    return 0
+
+
 def _cmd_fetch(args) -> int:
     from romanfeed.sources import build_source
 
@@ -697,6 +707,10 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--keep-work", action="store_true", help="keep intermediate clips/frames")
     r.add_argument("--private-test", action="store_true", help="upload a PRIVATE [TEST] video to verify the chain; placeholder audio allowed")
     r.set_defaults(fn=_cmd_run)
+
+    du = sub.add_parser("due", help="the day whose long videos are still to be made (blank: none)")
+    du.add_argument("config")
+    du.set_defaults(fn=_cmd_due)
 
     f = sub.add_parser("fetch", help="list candidate images from each source")
     f.add_argument("config")

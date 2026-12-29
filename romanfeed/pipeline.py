@@ -111,6 +111,15 @@ def todays_subject(cfg: ChannelConfig, candidates, ledger, count: int, *, day: d
     return "earth"
 
 
+def due_day(cfg: ChannelConfig, ledger, now: datetime | None = None) -> date | None:
+    """The Central day whose long videos are still to be made, None when they
+    are uploaded already. The video's name carries that day, so any number of
+    runs may ask (daily.yml starts several in case GitHub skips one)."""
+    up = {v.video_slug for v in ledger.videos(cfg.channel.slug) if v.youtube_id}
+    return schedule.due_day(cfg.publish.publish_at, now or datetime.now(timezone.utc),
+                            lambda d: f"{cfg.channel.slug}-{d.isoformat()}" in up)
+
+
 def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
     opts = opts or RunOptions()
     n_images = opts.images or cfg.video.images_per_video
@@ -118,8 +127,15 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
     mode = "dry-run" if (opts.dry_run if opts.dry_run is not None else cfg.publish.mode == "dry-run") else "upload"
     if opts.private_test:
         mode = "upload"
-    today = date.today().isoformat()
-    slug = f"{cfg.channel.slug}-{today}"
+    # With a set publish time the day is the one the videos go public on.
+    due = None
+    if cfg.publish.publish_at and mode == "upload" and not opts.private_test:
+        with Ledger(opts.data_dir / "state.db") as ledger:
+            due = due_day(cfg, ledger)
+    day = due or date.today()
+    today = day.isoformat()
+    # A [TEST] upload must not pass for the day's video in the ledger.
+    slug = f"{cfg.channel.slug}-{today}" + ("-test" if opts.private_test else "")
     out_dir = opts.output_dir / cfg.channel.slug
     out_dir.mkdir(parents=True, exist_ok=True)
     work = opts.data_dir / "work" / slug
@@ -141,7 +157,7 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
         min_width = min((s.min_width for s in cfg.enabled_sources), default=1600)
         from romanfeed import winner as winner_mod
 
-        plan = winner_mod.plan_for(cfg, date.today()) if cfg.channel.subject == "space" else None
+        plan = winner_mod.plan_for(cfg, day) if cfg.channel.subject == "space" else None
         pool = candidates
         if plan:
             # Winner format: deep space only, one subject (romanfeed/winner.py).
@@ -163,7 +179,7 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
                 log.info("winner format today: %s only (%d candidates)%s", plan.theme, len(themed),
                          f", titled {plan.lead!r}" if plan.lead else "")
         else:
-            subject = todays_subject(cfg, candidates, ledger, n_images)
+            subject = todays_subject(cfg, candidates, ledger, n_images, day=day)
         assets = select_assets(
             pool, channel=cfg.channel.slug, ledger=ledger, count=n_images,
             min_width=min_width, cache_dir=str(cache), seed=opts.seed or today,
@@ -211,11 +227,28 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
         thumb = build_thumbnail(assets, spi * len(assets), out_dir / f"{slug}.thumb.jpg",
                                 subject=cfg.video.thumbnail_line or None, plate_rgb=plate)
         # The day's videos go public at a set time, not when the render ends.
-        public_at = None if opts.private_test else schedule.daily_time(cfg.publish.publish_at, datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        if due:
+            at = schedule.day_time(cfg.publish.publish_at, due)
+            public_at = at if at >= now + schedule.LEAD else None   # past its time: at once
+        else:
+            public_at = None if opts.private_test else schedule.daily_time(cfg.publish.publish_at, now)
         if public_at:
             meta.publish_at = schedule.rfc3339(public_at)
         youtube_id = publish(video_path, meta, mode=mode, thumbnail=thumb)
         log_disk_free(out_dir, "after primary upload")
+
+        # 6. record, before the long cuts: if one of them fails, the next run
+        # must know this video is already on YouTube.
+        ledger.mark_assets_used(cfg.channel.slug, [a.asset_id for a in assets], slug)
+        ledger.record_video_assets(slug, assets)
+        ledger.record_video(VideoRecord(
+            video_slug=slug, channel=cfg.channel.slug, path=str(video_path), duration_s=duration,
+            rendered_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            youtube_id=youtube_id, published_at=None, title=meta.title,
+        ))
+        if youtube_id:
+            ledger.mark_published(slug, youtube_id, meta.title)
 
         # 4b. extra-length cuts of the same asset set (skipped on smoke tests)
         extra_cuts: list[tuple[float, Path, str | None]] = []
@@ -271,17 +304,6 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
             ))
             if cut_id:
                 ledger.mark_published(cut_slug, cut_id, cut_meta.title)
-
-        # 6. record
-        ledger.mark_assets_used(cfg.channel.slug, [a.asset_id for a in assets], slug)
-        ledger.record_video_assets(slug, assets)
-        ledger.record_video(VideoRecord(
-            video_slug=slug, channel=cfg.channel.slug, path=str(video_path), duration_s=duration,
-            rendered_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            youtube_id=youtube_id, published_at=None, title=meta.title,
-        ))
-        if youtube_id:
-            ledger.mark_published(slug, youtube_id, meta.title)
 
     if not opts.keep_work:
         shutil.rmtree(work, ignore_errors=True)

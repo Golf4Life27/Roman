@@ -209,3 +209,18 @@ def test_four_slots_feed_the_social_queue(cfg):
     s = cfg.shorts
     assert len(s.social_publish_slots) == len(cfg.crosspost.slots) == 4
     assert not set(s.social_publish_slots) & set(s.fly_into_publish_slots)
+
+
+def test_the_long_videos_are_due_until_the_day_has_them():
+    from datetime import date
+
+    def due(now, *done):
+        return schedule.due_day("20:00", now, lambda d: d in done)
+
+    d28, d29, d30 = (date(2026, 12, x) for x in (28, 29, 30))
+    assert due(ct(29, 7), d28) == d29                    # a late start makes tonight's
+    assert due(ct(29, 7), d28, d29) is None              # made already: tomorrow's is over a day ahead
+    assert due(ct(29, 20, 30), d28, d29) == d30          # from 8pm on the next evening's
+    assert due(ct(29, 21), d28) == d29                   # missed by little: still tonight
+    assert due(ct(29, 23, 17), d28) == d30               # too late to finish by midnight
+    assert due(ct(29, 23, 17), d28, d29, d30) is None
