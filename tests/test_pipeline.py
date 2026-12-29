@@ -142,3 +142,55 @@ def test_the_long_videos_are_booked_for_the_evening(stub_run, tmp_path, monkeypa
     pipeline.run(_cfg([8]), pipeline.RunOptions(data_dir=tmp_path / "data", output_dir=tmp_path / "out", seed="s"))
     gap = timedelta(minutes=30)
     assert sent == [pipeline.schedule.rfc3339(at), pipeline.schedule.rfc3339(at + gap)]
+
+
+def _upload_cfg(extra):
+    cfg = _cfg(extra)
+    cfg.publish.mode, cfg.publish.publish_at = "upload", "20:00"
+    return cfg
+
+
+def test_a_run_for_tomorrow_is_named_and_booked_for_tomorrow(stub_run, tmp_path, monkeypatch):
+    """At 10pm, with today's pair made, daily_time would say "at once"."""
+    from datetime import date, datetime, timezone
+
+    from romanfeed.state import Ledger
+
+    class Now(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 30, 4, 0, tzinfo=timezone.utc)
+
+    monkeypatch.setattr(pipeline, "datetime", Now)
+    monkeypatch.setattr(pipeline.schedule, "due_day", lambda hhmm, now, done: None if done(date(2026, 12, 30)) else date(2026, 12, 30))
+    sent = []
+    monkeypatch.setattr(pipeline, "publish",
+                        lambda path, meta, mode, thumbnail=None: sent.append((path.name, meta.publish_at)) or f"id{len(sent)}")
+    cfg = _upload_cfg([8])
+    pipeline.run(cfg, pipeline.RunOptions(data_dir=tmp_path / "data", output_dir=tmp_path / "out"))
+    assert sent == [("testchan-2026-12-30.mp4", "2026-12-31T02:00:00Z"), ("testchan-2026-12-30-8h.mp4", "2026-12-31T02:30:00Z")]
+    with Ledger(tmp_path / "data" / "state.db") as led:
+        assert pipeline.due_day(cfg, led) is None
+
+
+def test_a_failed_long_cut_still_leaves_the_first_video_on_record(stub_run, tmp_path, monkeypatch):
+    from romanfeed.state import Ledger
+
+    monkeypatch.setattr(pipeline, "publish", lambda path, meta, mode, thumbnail=None: "one")
+    monkeypatch.setattr(pipeline, "mux_audio", lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("disk full")))
+    cfg = _upload_cfg([8])
+    with pytest.raises(RuntimeError):
+        pipeline.run(cfg, pipeline.RunOptions(data_dir=tmp_path / "data", output_dir=tmp_path / "out"))
+    with Ledger(tmp_path / "data" / "state.db") as led:
+        assert [v.youtube_id for v in led.videos("testchan")] == ["one"]
+
+
+def test_a_test_upload_does_not_count_as_the_days_video(stub_run, tmp_path, monkeypatch):
+    from romanfeed.state import Ledger
+
+    monkeypatch.setattr(pipeline, "publish", lambda path, meta, mode, thumbnail=None: "t")
+    cfg = _upload_cfg([])
+    pipeline.run(cfg, pipeline.RunOptions(data_dir=tmp_path / "data", output_dir=tmp_path / "out", private_test=True))
+    with Ledger(tmp_path / "data" / "state.db") as led:
+        assert pipeline.due_day(cfg, led) is not None
+        assert led.videos("testchan")[0].video_slug.endswith("-test")
