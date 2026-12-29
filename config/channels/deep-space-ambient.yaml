@@ -135,7 +135,9 @@ sources:
       base_url: https://esawebb.org
       id_prefix: esawebb
       label: ESA/Webb
-      categories: [nebulae, galaxies, starclusters, stars, cosmology]
+      # Dec 29 2026: esawebb.org has no starclusters or cosmology category
+      # (both 404 every day); its sky categories are these four.
+      categories: [nebulae, galaxies, stars, quasarsblackholes]
 
   # Earth from orbit (see `earth:` below): photos taken by astronauts on the
   # International Space Station. Public domain (NASA). Tagged at the source, so

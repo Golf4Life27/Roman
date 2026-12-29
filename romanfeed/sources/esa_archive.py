@@ -27,6 +27,7 @@ import ast
 import logging
 import re
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
@@ -45,6 +46,13 @@ CATEGORY_JSON = "{base}/images/archive/category/{category}/json/"
 # quietly serves page 1 again (both measured in CI, Oct 2026).
 CATEGORY_PAGE_JSON = "{base}/images/archive/category/{category}/json/page/{page}/"
 MAX_PAGES = 80
+# A page that times out or gets a server error is tried again before the
+# listing stops. Without this, one slow page quietly ended the category: from
+# Dec 22 2026 the daily run read 200 of ESA/Hubble's 1,888 galaxy images and
+# 200 of its 434 cosmology images (pages take 14-38 seconds, six categories
+# load at once), so every long video recycled old pictures.
+PAGE_TRIES = 3
+RETRY_WAIT = 10.0
 
 # Sky only. The archives also carry `spacecraft`, `mission`, `illustrations`,
 # `anniversary` and `misc`, which are hardware, artwork and event graphics --
@@ -189,16 +197,45 @@ class EsaArchive(ImageSource):
         data = resp.json()
         return data if isinstance(data, list) else []
 
+    def _page(self, url: str) -> list[dict]:
+        """One listing page, tried again after a timeout, a dropped connection
+        or a server error. A 404 (past the last page) is raised at once."""
+        last: Exception | None = None
+        for attempt in range(PAGE_TRIES):
+            try:
+                return self._get(url)
+            except (requests.Timeout, requests.ConnectionError) as e:
+                last = e
+            except requests.HTTPError as e:
+                status = getattr(e.response, "status_code", None)
+                if status is None or status < 500:
+                    raise
+                last = e
+            if attempt + 1 < PAGE_TRIES:
+                time.sleep(RETRY_WAIT * (attempt + 1))
+        assert last is not None
+        raise last
+
     def _category(self, category: str) -> list[dict]:
-        """Every page of one category. Stops at the first page that errors,
-        is empty, or brings no new image (a site that ignores the page number
-        serves page 1 again), so a missing page costs nothing."""
-        records = self._get(CATEGORY_JSON.format(base=self.base, category=category))
+        """Every page of one category. Stops at the first missing page (past
+        the end), an empty page, or one that brings no new image (a site that
+        ignores the page number serves page 1 again). A page that still fails
+        after PAGE_TRIES ends the listing with a warning, so the shortfall
+        shows in the log instead of as recycled pictures weeks later."""
+        records = self._page(CATEGORY_JSON.format(base=self.base, category=category))
         seen = {r.get("ID") for r in records}
         for page in range(2, MAX_PAGES + 1):
             try:
-                batch = self._get(CATEGORY_PAGE_JSON.format(base=self.base, category=category, page=page))
-            except (requests.RequestException, ValueError):
+                batch = self._page(CATEGORY_PAGE_JSON.format(base=self.base, category=category, page=page))
+            except requests.HTTPError as e:
+                status = getattr(e.response, "status_code", None)
+                if status is not None and status >= 500:
+                    log.warning("%s: %r stopped at page %d after %d tries (%s); %d images read",
+                                self.name, category, page, PAGE_TRIES, e, len(records))
+                break
+            except (requests.RequestException, ValueError) as e:
+                log.warning("%s: %r stopped at page %d after %d tries (%s); %d images read",
+                            self.name, category, page, PAGE_TRIES, e, len(records))
                 break
             new = [r for r in batch if r.get("ID") not in seen]
             if not new:

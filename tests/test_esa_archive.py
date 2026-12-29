@@ -253,3 +253,54 @@ def test_a_site_that_ignores_the_page_number_is_read_once(monkeypatch):
                                       f"{base}/json/page/3/": first})
     assert [r["ID"] for r in src._category("nebulae")] == ["a", "b"]
     assert len(calls) == 2
+
+
+def test_a_slow_page_is_tried_again_before_the_listing_stops(monkeypatch):
+    import romanfeed.sources.esa_archive as mod
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    base = "https://esahubble.org/images/archive/category/galaxies"
+    src = EsaArchive(_settings())
+    tries = {"n": 0}
+
+    def get(self, url):
+        if url == f"{base}/json/":
+            return [_record("a")]
+        if url == f"{base}/json/page/2/":
+            tries["n"] += 1
+            if tries["n"] < 3:
+                raise requests.Timeout("slow")
+            return [_record("b")]
+        raise requests.HTTPError("404")
+
+    monkeypatch.setattr(EsaArchive, "_get", get)
+    assert [r["ID"] for r in src._category("galaxies")] == ["a", "b"]
+    assert tries["n"] == 3
+
+
+def test_a_page_that_keeps_failing_stops_the_listing_with_a_warning(monkeypatch, caplog):
+    import logging
+    import romanfeed.sources.esa_archive as mod
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    base = "https://esahubble.org/images/archive/category/galaxies"
+    src = EsaArchive(_settings())
+    calls = []
+
+    def get(self, url):
+        calls.append(url)
+        if url == f"{base}/json/":
+            return [_record("a")]
+        raise requests.ConnectionError("dropped")
+
+    monkeypatch.setattr(EsaArchive, "_get", get)
+    with caplog.at_level(logging.WARNING):
+        assert [r["ID"] for r in src._category("galaxies")] == ["a"]
+    assert calls.count(f"{base}/json/page/2/") == mod.PAGE_TRIES
+    assert "stopped at page 2" in caplog.text
+
+
+def test_the_webb_categories_are_ones_the_site_has():
+    from romanfeed.config import load_config
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+    webb = [s for s in cfg.sources if s.options.get("base_url") == "https://esawebb.org"]
+    assert webb and set(webb[0].options["categories"]) <= {
+        "nebulae", "galaxies", "stars", "quasarsblackholes", "exoplanets"}
