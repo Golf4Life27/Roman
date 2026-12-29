@@ -49,6 +49,7 @@ def _cmd_run(args) -> int:
 def _cmd_due(args) -> int:
     """Print the day whose long videos are still to be made, nothing when none are."""
     from romanfeed.pipeline import due_day
+    from romanfeed.state import Ledger
 
     cfg = load_config(args.config)
     with Ledger(Path(args.data_dir) / "state.db") as ledger:

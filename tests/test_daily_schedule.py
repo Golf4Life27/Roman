@@ -33,3 +33,15 @@ def test_only_one_start_makes_the_videos():
     assert all(s.get("uses") != "actions/cache@v4" for j in (due, render) for s in j["steps"])
     save = next(s for s in render["steps"] if s.get("name") == "Save ledger")
     assert save["if"] == "always()" and save["with"]["key"].startswith("ledger-")
+
+
+def test_the_due_command_prints_the_day_or_nothing(tmp_path, monkeypatch, capsys):
+    from datetime import date
+
+    from romanfeed import cli, pipeline
+
+    cmd = ["--data-dir", str(tmp_path), "due", str(ROOT / "config/channels/deep-space-ambient.yaml")]
+    monkeypatch.setattr(pipeline, "due_day", lambda cfg, ledger: date(2026, 12, 29))
+    assert cli.main(cmd) == 0 and capsys.readouterr().out == "2026-12-29\n"
+    monkeypatch.setattr(pipeline, "due_day", lambda cfg, ledger: None)
+    assert cli.main(cmd) == 0 and capsys.readouterr().out.strip() == ""
