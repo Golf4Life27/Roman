@@ -1,0 +1,2 @@
+nasa_images: 168 candidate assets from 2 queries
+roman: 15/168 assets look like real science imagery
