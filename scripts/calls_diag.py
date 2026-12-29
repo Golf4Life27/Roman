@@ -1,42 +1,36 @@
-"""Read-only (Dec 29 daily run): channel numbers and what is booked Dec 29-30. Uploads nothing."""
+"""Read-only (Dec 29): how deep the ESA archive categories really are. Uploads nothing."""
 import re
-from datetime import date, datetime, timedelta, timezone
+import time
+import requests
 
-from romanfeed.publish.stats import FORMAT_LABELS, _query, analytics_client
-from romanfeed.publish.youtube import client
-
-CT = timezone(timedelta(hours=-6))
-yt, yta = client(), analytics_client()
-today = date.today()
-st = yt.channels().list(part="statistics", mine=True).execute()["items"][0]["statistics"]
-print(f"subscribers {st.get('subscriberCount')} at {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC")
-end = today - timedelta(days=2)
-yr = _query(yta, today - timedelta(days=365), end, "estimatedMinutesWatched")
-print(f"watch hours 12 months to {end}: {float(yr[0]['estimatedMinutesWatched']) / 60:,.1f}")
-for r in _query(yta, today - timedelta(days=365), end, "estimatedMinutesWatched", dimensions="creatorContentType"):
-    print("  ", FORMAT_LABELS.get(r["creatorContentType"], r["creatorContentType"]), f"{float(r['estimatedMinutesWatched']) / 60:,.1f}")
-for r in _query(yta, date(2026, 12, 22), today, "views,subscribersGained,subscribersLost", dimensions="day", sort="day"):
-    print(r["day"], "views", r["views"], "+%s -%s" % (r["subscribersGained"], r["subscribersLost"]))
-pl = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
-items, tok = [], None
-for _ in range(2):
-    resp = yt.playlistItems().list(part="contentDetails", playlistId=pl, maxResults=50, pageToken=tok).execute()
-    items += resp.get("items", [])
-    tok = resp.get("nextPageToken")
-    if not tok:
-        break
-ids = [it["contentDetails"]["videoId"] for it in items]
-rows = []
-for i in range(0, len(ids), 50):
-    for v in yt.videos().list(part="snippet,contentDetails,status,statistics", id=",".join(ids[i:i + 50])).execute().get("items", []):
-        pub = datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00")).astimezone(CT)
-        pa = v["status"].get("publishAt")
-        pa = datetime.fromisoformat(pa.replace("Z", "+00:00")).astimezone(CT) if pa else None
-        m = re.match(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", v["contentDetails"]["duration"])
-        secs = sum(int(x or 0) * k for x, k in zip(m.groups(), (86400, 3600, 60, 1)))
-        rows.append((pa or pub, pub, pa, secs, v["status"]["privacyStatus"], v["statistics"].get("viewCount", "0"), v["id"], v["snippet"]["title"][:60]))
-for t, pub, pa, secs, priv, views, vid, title in sorted(rows):
-    if t.date() >= date(2026, 12, 29):
-        kind = "Short" if 0 < secs <= 180 else "long " if secs else "live?"
-        print(f"{kind} {vid} {priv:8} uploaded {pub:%m-%d %H:%M} CT  publishAt {pa:%m-%d %H:%M} CT  views {views} | {title}" if pa else
-              f"{kind} {vid} {priv:8} uploaded {pub:%m-%d %H:%M} CT  (no publishAt) views {views} | {title}")
+s = requests.Session()
+s.headers["User-Agent"] = "romanfeed-diag"
+for base, cats in (("https://esahubble.org", ["galaxies", "cosmology", "nebulae"]), ("https://esawebb.org", ["galaxies", "nebulae"])):
+    for c in cats:
+        seen, page = set(), 1
+        while page <= 40:
+            url = f"{base}/images/archive/category/{c}/json/" + (f"page/{page}/" if page > 1 else "")
+            t = time.time()
+            for attempt in range(3):
+                try:
+                    r = s.get(url, timeout=60)
+                    code = r.status_code
+                    data = r.json() if code == 200 else None
+                    break
+                except Exception as e:  # noqa: BLE001
+                    code, data = f"error {type(e).__name__}", None
+            dt = time.time() - t
+            if not isinstance(data, list) or not data:
+                print(f"{base} {c} page {page}: stop ({code}, {dt:.0f}s, attempts {attempt + 1})")
+                break
+            new = {d.get('ID') for d in data} - seen
+            if not new:
+                print(f"{base} {c} page {page}: repeat page, stop")
+                break
+            seen |= new
+            if page <= 4 or page % 10 == 0:
+                print(f"{base} {c} page {page}: {len(data)} records, {dt:.0f}s, attempts {attempt + 1}")
+            page += 1
+        print(f"== {base} {c}: {len(seen)} images over {page - 1} pages")
+r = s.get("https://esawebb.org/images/archive/category/", timeout=60)
+print("webb category index", r.status_code, sorted(set(re.findall(r"/images/archive/category/([a-z0-9_-]+)/", r.text))))
