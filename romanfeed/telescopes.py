@@ -51,13 +51,25 @@ def is_ground(asset: ImageAsset) -> bool:
     archive, or one the space archives host with only such a credit."""
     if asset.source in GROUND_ARCHIVES:
         return True
-    return not telescopes_for(asset) and bool(GROUND.search(f"{asset.credit} {asset.title}".lower()))
+    return not telescopes_for(asset) and (_ground_titled(asset)
+                                          or bool(GROUND.search(f"{asset.credit} {asset.title}".lower())))
+
+
+# A space archive's own title that says the picture was taken from the
+# ground ("Ground-based image of Seyfert galaxy NGC 4395", esahubble.org).
+GROUND_TITLE = re.compile(r"\bground[- ]based\b")
+
+
+def _ground_titled(asset: ImageAsset) -> bool:
+    return bool(GROUND_TITLE.search(asset.title.lower()))
 
 
 def _blob(asset: ImageAsset) -> str:
     # An observatory's title may name a space telescope it did not use ("The
     # Hubble Ultra Deep Field seen with MUSE"); only its credit line counts.
-    if asset.source in GROUND_ARCHIVES:
+    # The same goes for a space archive's picture whose title says it was
+    # taken from the ground: its keywords and archive name it after Hubble.
+    if asset.source in GROUND_ARCHIVES or _ground_titled(asset):
         return asset.credit.lower()
     # "Roman" alone is too common a word (the Roman empire, a person) to trust
     # outside the dedicated source; the patterns above need the full name.
@@ -76,7 +88,7 @@ def telescopes_for(asset: ImageAsset) -> list[str]:
     # Bar credited to Hubble on esawebb.org read "Webb & Hubble", Dec 7) and
     # ground-based ones (NOAO pictures on esahubble.org read "Hubble").
     src = asset.source.lower()
-    if not found and not GROUND.search(" ".join([asset.credit, asset.title]).lower()):
+    if not found and not _ground_titled(asset) and not GROUND.search(" ".join([asset.credit, asset.title]).lower()):
         if "esa/webb" in src:
             found.insert(0, "webb")
         elif "esa/hubble" in src:
