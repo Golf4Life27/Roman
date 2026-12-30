@@ -236,3 +236,33 @@ def test_black_and_white_plates_from_the_ground_archives_are_left_out(tmp_path, 
     got = select_assets(assets, channel="c", ledger=ledger, count=3, min_width=100, cache_dir=str(tmp_path), seed="x")
     assert {a.asset_id for a in got} == {"colour", "hubble"}
     assert ledger.refused_asset_ids("c") == {"grey"}
+
+
+def test_square_and_upright_pictures_are_judged_by_their_height(tmp_path, monkeypatch):
+    from romanfeed.render.captions import fit_canvas
+    from romanfeed.sources.base import sharp_enough
+
+    assert sharp_enough(1600, 900, 1600) and sharp_enough(1000, 1000, 1600) and sharp_enough(800, 1200, 1600)
+    assert not sharp_enough(1500, 1200, 1600)   # fills the frame, so its width counts
+    assert not sharp_enough(850, 850, 1600) and not sharp_enough(0, 0, 1600)
+    # The rule and the renderer agree on which ones are shown whole: a filled frame has no dark edge.
+    for w, h, whole in ((1150, 1000, True), (1160, 1000, False)):
+        frame = fit_canvas(Image.new("RGB", (w, h), (200, 200, 200)), 1920, 1080)
+        assert (frame.getpixel((5, 540))[0] < 150) is whole and sharp_enough(w, h, 1600) is whole
+
+    square = tmp_path / "square.jpg"
+    Image.effect_noise((1000, 1000), 60).convert("RGB").save(square)
+    monkeypatch.setattr(ImageAsset, "download", lambda self, d: setattr(self, "local_path", str(square)))
+    ledger = Ledger(tmp_path / "s.db")
+    kw = dict(channel="c", ledger=ledger, count=1, min_width=1600, cache_dir=str(tmp_path), seed="x")
+    assert select_assets([_asset(1)], **kw) == []   # a journey flies into it: width still counts
+    assert "nasa:1" in ledger.refused_asset_ids("c")
+    assert len(select_assets([_asset(2)], fills_frame=False, **kw)) == 1
+
+
+def test_pictures_refused_by_width_alone_get_a_second_look(tmp_path):
+    ledger = Ledger(tmp_path / "s.db")
+    ledger.refuse_asset("c", "a", "1200 pixels wide")
+    ledger.refuse_asset("c", "b", "too small, 700x700")
+    ledger.refuse_asset("c", "d", "12% flat black")
+    assert ledger.refused_asset_ids("c") == {"b", "d"}

@@ -185,7 +185,7 @@ def run(cfg: ChannelConfig, opts: RunOptions | None = None) -> RunResult:
             min_width=min_width, cache_dir=str(cache), seed=opts.seed or today,
             # Night-side Earth photos have real black sky, not a mosaic hole.
             max_flat_black=cfg.video.max_flat_black if subject == "space" else 0,
-            subject=subject,
+            subject=subject, fills_frame=False,   # square and upright ones are shown whole
         )
         if not assets:
             raise RuntimeError("no usable images after curation")

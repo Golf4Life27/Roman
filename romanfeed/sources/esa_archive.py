@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
-from romanfeed.sources.base import USER_AGENT, ImageAsset, ImageSource
+from romanfeed.sources.base import USER_AGENT, ImageAsset, ImageSource, sharp_enough
 
 log = logging.getLogger(__name__)
 
@@ -334,7 +334,7 @@ class EsaArchive(ImageSource):
                 # Dimensions come with the listing, so undersized images cost
                 # nothing to reject -- unlike the NASA path, which must
                 # download first to find out.
-                if width and width < self.settings.min_width:
+                if width and not sharp_enough(width, height, self.settings.min_width):
                     too_small += 1
                     continue
                 out[asset_id] = ImageAsset(
