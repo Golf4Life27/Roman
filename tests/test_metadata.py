@@ -274,6 +274,7 @@ def test_an_observatory_picture_is_never_credited_to_a_space_telescope_it_only_m
     assert named("Messier 17", "ESO/INAF-VST/OmegaCAM. Acknowledgement: OmegaCen/Astro-WISE/Kapteyn Institute") == []
     assert named("The Horsehead Nebula", "T.A.Rector (NOIRLab/NSF/AURA) and Hubble Heritage Team", "NOIRLab") == []
     assert named("The Hubble Ultra Deep Field seen with MUSE", "ESO/MUSE HUDF collaboration") == []
+    assert named("ALMA deep view of part of the Hubble Ultra Deep Field", "B. Saxton; ALMA (ESO/NAOJ/NRAO); NASA/ESA Hubble") == []
     assert named("Hubble image of NGC 6362", "ESA/Hubble & NASA") == ["hubble"]
     assert named("JWST Image of Galaxies", "NASA, ESA, CSA, and J. Lee (NOIRLab)", "NOIRLab") == ["webb"]
 
