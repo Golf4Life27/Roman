@@ -31,7 +31,7 @@ from PIL import Image, ImageChops
 
 from romanfeed.sources.base import ImageAsset
 from romanfeed.state import Ledger
-from romanfeed.telescopes import GROUND_ARCHIVES
+from romanfeed.telescopes import GROUND_ARCHIVES, GROUND_TITLE
 
 log = logging.getLogger(__name__)
 
@@ -360,6 +360,10 @@ def looks_unsuitable(asset: ImageAsset, subject: str = "space") -> bool:
     if _PHOTO_ID_RE.match(title) or any(h in title.lower() for h in _TITLE_BLOCK):
         return True
     if _is_filename_title(title) or _normalized_title(title) in _GENERIC_TITLES:
+        return True
+    # "Hubble sees stars as numerous as grains of sand (ground-based image)":
+    # the title on screen would credit a telescope that did not take it.
+    if GROUND_TITLE.search(title.lower()) and re.search(r"\b(?:hubble|webb|jwst)\b", title, re.I):
         return True
     head = f"{title} {' '.join(asset.keywords)}".lower()
     blob = f"{head} {asset.description}".lower()
