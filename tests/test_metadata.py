@@ -230,3 +230,14 @@ def test_long_credits_are_not_cut_in_the_middle():
     pics = [ImageAsset(asset_id=f"x:{i}", title=f"NGC {i}", url="", source="NOIRLab", credit=f"Observer {i} " + "x" * 90) for i in range(80)]
     d = build_metadata(cfg, pics, [], seconds_per_image=45).description
     assert len(d) <= 5000 and "each credited on screen with its picture" in d and "#sleepmusic" in d
+
+
+def test_a_ground_based_picture_on_the_hubble_archive_is_not_called_hubble():
+    from romanfeed.telescopes import is_ground, telescope_short
+
+    pic = ImageAsset(asset_id="esahubble:opo0820b", title="Ground-based image of Seyfert galaxy NGC 4395", url="",
+                     source="ESA/Hubble", credit="NASA, ESA and Digitized Sky Survey 2", keywords=["Hubble"])
+    assert telescope_short(pic) is None and is_ground(pic)
+    hubble = ImageAsset(asset_id="esahubble:x", title="Seyfert galaxy NGC 4395", url="", source="ESA/Hubble",
+                        credit="NASA, ESA", keywords=["Hubble"])
+    assert telescope_short(hubble) == "Hubble" and not is_ground(hubble)

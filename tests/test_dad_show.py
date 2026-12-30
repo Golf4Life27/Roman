@@ -198,6 +198,7 @@ def test_an_unreadable_channel_stops_the_run(fetch, kw):
 
 
 def test_read_back_reports_what_youtube_shows_and_changes_nothing():
+    pytest.importorskip("googleapiclient")   # an optional install, like the uploads above
     v = {"id": "v1", "snippet": {"tags": ["sfdshow-ep01"], "title": "T", "description": "other", "channelId": DAD, "channelTitle": "Dad"},
          "status": {"privacyStatus": "private", "publishAt": "2027-01-05T21:00:00Z", "madeForKids": True, "uploadStatus": "processed"},
          "contentDetails": {"hasCustomThumbnail": True}}
