@@ -17,7 +17,7 @@ print(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC live subs {ch['subscr
 days = _query(yta, D(2026, 12, 1), today, "views,subscribersGained,subscribersLost", dimensions="day", sort="day")
 for r in days[-12:]:
     print(" ", r["day"], "views", r["views"], "+", r["subscribersGained"], "-", r["subscribersLost"])
-LAST = D(2026, 12, 26)
+LAST = D(2026, 12, 27)
 
 # all uploads
 pl = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
@@ -83,8 +83,12 @@ def k2(k):
     return "fly-into" if t.startswith("Flying into") else "sky event" if "This Week in the Sky" in t else "regular (not matched)"
 
 
-print("last-night views", [(k, V[k]["views"], V[k]["title"][:40]) for k in ("sMKNVgfkOys", "_gJx1LfIjls", "LZj9SaedLl0", "LioX9XTFM50", "howefcCzCGw")])
-for a, b in ((D(2026, 12, 12), D(2026, 12, 24)), (D(2026, 11, 24), D(2026, 12, 24))):
+print("== public or booked since Dec 28 noon CT ==")
+for k, v in sorted(V.items(), key=lambda t: t[1]["pub_at"] or t[1]["t"].astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")):
+    at = datetime.fromisoformat(v["pub_at"].replace("Z", "+00:00")).astimezone(CT) if v["pub_at"] else v["t"]
+    if at >= datetime(2026, 12, 28, 12, tzinfo=CT) or v["priv"] == "private" and v["t"] >= datetime(2026, 12, 25, tzinfo=CT):
+        print(f"{at:%b %d %I:%M:%S%p}", "BOOKED" if v["pub_at"] else "since", v["priv"], k, v["secs"], "s", v["views"], "views", v["title"])
+for a, b in ((D(2026, 12, 13), D(2026, 12, 25)), (D(2026, 12, 12), D(2026, 12, 25)), (D(2026, 11, 25), D(2026, 12, 25))):
     w = [k for k, v in V.items() if v["secs"] <= 180 and v["secs"] > 0 and not v["live"] and v["priv"] == "public" and a <= v["t"].date() <= b]
     got = {}
     for i in range(0, len(w), 100):
@@ -103,8 +107,5 @@ for a, b in ((D(2026, 12, 12), D(2026, 12, 24)), (D(2026, 11, 24), D(2026, 12, 2
             print(f"    {z}: {y[0]} Shorts, {y[1]} views ({y[1] / y[0]:.0f} each), +{y[2]} -{y[3]}, {1000 * y[2] / max(1, y[1]):.2f} per 1,000")
 print("only in the ledger:", [(V[k]["t"].strftime("%m-%d %H:%M"), k, V[k]["priv"], V[k]["secs"], V[k]["title"][:40]) for k in V if k not in PLAYLIST])
 print("not matched by the style list:", [(V[k]["t"].strftime("%m-%d %H:%M"), V[k]["title"][:50]) for k in sorted(set(MISS), key=lambda k: V[k]["t"])])
-w = [k for k, v in V.items() if v["title"].startswith("Flying into") and v["secs"] <= 180 and v["priv"] == "public" and D(2026, 12, 21) <= v["t"].date() <= D(2026, 12, 27)]
-print("== TEST 43, tags straight from YouTube ==")
-for lab, x in (("reason", [k for k in w if "fly-reason" in V[k]["tags"]]), ("usual", [k for k in w if "fly-reason" not in V[k]["tags"]])):
-    r = _query(yta, D(2026, 12, 20), LAST, "views,subscribersGained", dimensions="video", filters="video==" + ",".join(x))
-    print(lab, len(x), "Shorts, live views", sum(V[k]["views"] for k in x), "analytics", sum(int(q["views"]) for q in r), "subs", sum(int(q["subscribersGained"]) for q in r), [V[k]["title"][12:] for k in x])
+with Ledger("data/state.db") as led:
+    print("ledger videos", [tuple(r) for r in led.conn.execute("SELECT * FROM videos WHERE channel='deep-space-ambient' ORDER BY rowid DESC LIMIT 6")])
