@@ -251,6 +251,19 @@ def test_a_ground_based_picture_on_the_hubble_archive_is_not_called_hubble():
     assert telescope_short(hubble) == "Hubble" and not is_ground(hubble)
 
 
+def test_a_small_picture_does_not_lead_while_a_full_width_one_is_there():
+    from romanfeed.telescopes import prefer_known_lead
+
+    def pic(i, width, source="ESA/Hubble"):
+        return ImageAsset(asset_id=f"x:{i}", title=f"NGC {i}", url="", source=source, width=width)
+
+    small, ground, wide = pic(1, 1000), pic(2, 3000, "NOIRLab"), pic(3, 3000)
+    assert prefer_known_lead([small, ground, wide])[0] is wide
+    assert prefer_known_lead([small, ground])[0] is ground
+    assert prefer_known_lead([ground, small]) == [ground, small]
+    assert prefer_known_lead([small])[0] is small
+
+
 def test_an_observatory_picture_is_never_credited_to_a_space_telescope_it_only_mentions():
     from romanfeed.telescopes import telescopes_for
 
