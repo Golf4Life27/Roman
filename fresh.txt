@@ -1,0 +1,202 @@
+ESA/Hubble: nebulae -> 452 of 704 records
+ESA/Hubble: galaxies -> 1434 of 1888 records
+ESA/Hubble: starclusters -> 220 of 314 records
+ESA/Hubble: stars -> 310 of 621 records
+ESA/Hubble: cosmology -> 171 of 434 records
+ESA/Hubble: blackholes -> 76 of 198 records
+ESA/Hubble: 2663 candidate assets from 6 categories (1299 below min_width 1600)
+https://noirlab.edu/public stars 200 100 [('Observation', 37), ('Collage', 26), ('Artwork', 19), ('Photographic', 10)] ['Dark Energy Camera Images Cometary Globu', 'The Cosmic Treasure Chest', 'Ocean of Stars', 'Rubin Looks Deep Into a Famous Cosmic Fi', 'High resolution solar spectrum', 'Reflection Nebula Bernes 149 in Dark Clo']
+https://noirlab.edu/public blackholes 200 69 [('Artwork', 25), ('Collage', 22), ('Observation', 10), ('Chart', 6)] ['Artist’s impression of quasar J0313-1806', 'Artist Illustration of Early-Universe Qu', 'Artist’s Impression of Fastest-feeding B', 'Illustration of Double Quasars in Mergin', 'Comparison of EHT and EHT Reconstructed ', "Artist's illustration of pristine galaxy"]
+https://noirlab.edu/public cosmology 200 48 [('Collage', 24), ('Artwork', 9), ('Observation', 7), ('Chart', 6)] ['Southern Celestial Wayfinder', 'Record-breaking Gamma-Ray Burst Caught W', 'The Gamma-ray burst afterglow of GRB1811', 'DESI opens its 5000 eyes', 'Gemini Focuses on a Mid-sized Galactic B', 'Astronomers Reassured by Record-breaking']
+https://noirlab.edu/public exoplanets 200 72 [('Artwork', 31), ('Collage', 26), ('Observation', 7), ('Chart', 4)] ['Artist Impression of a Star Devouring On', 'Infographic of Star Engulfing a Planet', 'Artist Impression of the exoplanet WASP-', 'Infografía de una Estrella devorando un ', 'GPI Circumstellar Disks. A Sampling', 'Illustration of an ultracool dwarf with ']
+https://noirlab.edu/public solarsystem 200 100 [('Photographic', 60), ('Planetary', 15), ('Observation', 9), ('Artwork', 7)] ["Jupiter's Red Spots", 'Comet Tsuchinshan–ATLAS over the McMath-', 'Geminids Over Kitt Peak National Observa', 'Gemini North Infrared View of Jupiter', 'Comet NEOWISE Over Gemini North', 'Double Trouble Total Lunar Eclipse']
+https://noirlab.edu/public starclusters 200 100 [('Observation', 80), ('Collage', 12), ('Photographic', 6), ('Chart', 1)] ['Rosette Nebula Captured with DECam', 'Corona Australis Molecular Cloud', 'M45 Pleiades', 'The Starry Dandelion and the Cosmic Geck', 'Warning: Planets Crossing!', 'Ua ʻŌhiʻa Lani: An Image to Celebrate Ge']
+https://noirlab.edu/public galaxyclusters 200 77 [('Observation', 50), ('Collage', 18), ('Simulation', 5), ('Artwork', 2)] ['The Cosmic Treasure Chest', 'Ocean of Stars', 'Rubin Looks Deep Into a Famous Cosmic Fi', 'DECam’s Deep View of Abell 3667', 'Bullet Cluster with DECam', 'NGC 3923']
+https://www.eso.org/public stars 200 100 [('Observation', 62), ('Collage', 16), ('Artwork', 13), ('Photographic', 9)] ['Betelgeuse’s surface before and during i', 'SPHERE image of the disc around AB Aurig', 'ALMA image of the protoplanetary disc ar', 'Close-up of the drama of star formation', 'New insights into debris discs', 'One million stars — towards the dark hea']
+https://www.eso.org/public blackholes 200 100 [('Observation', 44), ('Artwork', 32), ('Collage', 20), ('Simulation', 4)] ['First image of our black hole', 'First Image of a Black Hole', 'Artist’s impression of the record-breaki', 'An artist’s rendering of the most distan', 'A view of the Milky Way supermassive bla', 'Artist’s impression: the galaxy SDSS1335']
+https://www.eso.org/public cosmology 200 100 [('Observation', 63), ('Collage', 13), ('Artwork', 12), ('Simulation', 6)] ['A pool of distant galaxies', 'The Capodimonte Deep Field', 'A microlensing mystery', 'A blast from the past', 'VISTA stares deep into the cosmos', 'Wide-field view of the COSMOS field']
+https://www.eso.org/public exoplanets 200 100 [('Observation', 46), ('Artwork', 40), ('Collage', 12), ('Chart', 2)] ['2M1207b - first image of an exoplanet', 'Composite VLT image of two planets aroun', 'The PDS 70 system as seen with ALMA', 'Beta Pictoris as seen in infrared light', 'Stunning Exoplanet Time-lapse', 'Exoplanet caught on the move']
+https://www.eso.org/public solarsystem 200 100 [('Photographic', 53), ('Collage', 17), ('Observation', 14), ('Planetary', 9)] ['Total solar eclipse, La Silla Observator', 'Total solar eclipse, La Silla Observator', 'Cosmic fireball falling over ALMA', 'Three planets dance over La Silla', 'Celestial conjunction at Paranal', 'New image of comet ISON']
+https://www.eso.org/public starclusters 200 100 [('Observation', 91), ('Artwork', 4), ('Collage', 3), ('Photographic', 1)] ['VST image of the giant globular cluster ', 'NGC 2264 and the Christmas Tree cluster*', 'The star cluster NGC 3293', 'The globular star cluster 47 Tucanae', 'Stellar nursery NGC 3603*', 'Star cluster NGC 6193 and nebula NGC 618']
+https://www.eso.org/public galaxyclusters 200 100 [('Observation', 83), ('Collage', 9), ('Artwork', 6), ('Chart', 2)] ['Galaxy Cluster RCS2 J2327', 'HAWK-I and Hubble Explore a Cluster with', 'Hubble image of the galaxy cluster Abell', 'VST image of the Fornax galaxy cluster', 'ALMA and MUSE Detect Galactic Fountain', 'View towards the Great Attractor']
+https://noirlab.edu/public /images/ ['360pano', 'arizona', 'blackholes', 'buildings', 'chile', 'cosmology', 'csdc', 'ctio', 'exoplanets', 'fulldome', 'galaxies', 'galaxyclusters', 'gemini', 'hawaii', 'illustrations', 'kpno', 'multiwavelength', 'nebulae', 'nsf-infrastructures', 'peopleandevents', 'rubin', 'solarsystem', 'starclusters', 'stars', 'us-eltp', 'useltp']
+https://noirlab.edu/public /images/archive/ ['360pano', 'arizona', 'blackholes', 'buildings', 'chile', 'cosmology', 'csdc', 'ctio', 'exoplanets', 'fulldome', 'galaxies', 'galaxyclusters', 'gemini', 'hawaii', 'illustrations', 'kpno', 'multiwavelength', 'nebulae', 'nsf-infrastructures', 'peopleandevents', 'rubin', 'solarsystem', 'starclusters', 'stars', 'us-eltp']
+https://www.eso.org/public /images/ ['360pano', 'alma', 'apex', 'blackholes', 'chile', 'cosmology', 'elt', 'eso-supernova', 'exoplanets', 'fulldome', 'galaxies', 'galaxyclusters', 'illustrations', 'lasilla', 'nebulae', 'paranal', 'peopleandevents', 'premises', 'solarsystem', 'starclusters', 'stars', 'surveytelescopes']
+https://www.eso.org/public /images/archive/ []
+refused rows Counter({'black': 74, 'wide': 43, 'white': 20})
+FRESH ESA/Hubble 489 of them under 1600 wide 155
+  ground words but named after a space telescope:
+    esa:heic1206a ['hubble'] | Hubble's panoramic view of a star-forming region | NASA, ESA, ESO, D. Lennon and E. Sabbi (ESA/STScI), J. Anderson, S. E. de Mink, R. van der Marel, T. Sohn, and N. Walborn (STScI), N. Bastia
+    esa:potw2250a ['hubble'] | Cosmic Smokescreen | ESA/Hubble & NASA, ESO, O. De Marco — Acknowledgement: M. H. Özsaraç
+    esa:potw2243a ['hubble'] | Cosmic Keyhole | ESA/Hubble & NASA, ESO, K. Noll
+    esa:heic0917ab ['hubble'] | Hubble's sharpest image of the Orion Nebula with proplyd highlights | NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA), the Hubble Space Telescope Orion Treasury Project Team and L. Ricci (ESO)
+    esa:heic1818b ['hubble'] | Ground-based view of the sky around IC 63 | ESA/Hubble, NASA, Digitized Sky Survey 2Acknowledgement: Davide de Martin
+    esa:heic1118b ['hubble'] | Hubble/Subaru composite of star-forming region S 106 | NASA, ESA, the Hubble Heritage Team (STScI/AURA) and NAOJ
+    esa:heic1323c ['hubble'] | Wide-field image of RS Puppis (ground-based image) | ESA/Hubble, NASA & Digitized Sky Survey 2Acknowledgement: Davide De Martin
+    esa:heic2020d ['hubble'] | Wide-Field View of the Stingray Nebula | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: Davide De Martin
+    esa:heic2007b ['hubble'] | Wide-field view of NGC 2014 and NGC 2020 in the Large Magellanic Cloud (Ground-b | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: Davide De Martin
+    esa:heic0715c ['hubble'] | Extreme star cluster bursts into life (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0712f ['hubble'] | Uncovering the Veil Nebula | NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration, and the  Digitized Sky Survey 2. Acknowledgment: J. Hester (Arizona St
+    esa:heic0712e ['hubble'] | Uncovering the Veil Nebula | NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration, and the Digitized Sky Survey 2. Acknowledgment: J. Hester (Arizona Sta
+    esa:heic0712g ['hubble'] | Wide-field ground-based astrophoto of the Veil Nebula | NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration,  and the Digitized Sky Survey 2. Acknowledgment: J. Hester (Arizona St
+    esa:heic0712d ['hubble'] | Wide-field ground-based astrophoto of the Veil Nebula, annotated | NASA, ESA, the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration,  and the Digitized Sky Survey 2. Acknowledgment: J. Hester (Arizona St
+    esa:heic0515b ['hubble'] | The surroundings of the Crab Nebula (ground-based image) | Akira Fujii, Davide De Martin (ESA/Hubble) and NASA, ESA & Allison Loll/Jeff Hester (Arizona State University)
+    esa:heic0510a ['hubble'] | The North America Nebula (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic2102b ['hubble'] | Wide-Field View of the Supernova Remnant 1E 0102.2-7219 | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: Davide De Martin
+    esa:heic1307b ['hubble'] | Visible and infrared views of the Horsehead Nebula | NASA, ESA, and the Hubble Heritage Team (AURA/STScI); ESO
+    esa:heic0720d ['hubble'] | Wide-field view of HD 189733b and surroundings (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0720b ['hubble'] | Wide-field view of HD 189733b and surroundings (DSS2 excerpt, ground-based image | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0702b ['hubble'] | Overview of the region around N90 (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic0515d ['hubble'] | Digitized Sky Survey 2 image of the Crab Nebula (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble)
+    esa:heic0414c ['hubble'] | The Cat's Eye Nebula's position in the sky (ground-based image) | SA, NASA, HEIC, Hubble Heritage Team (STScI/AURA), Nordic Optical Telescope, Romano Corradi (Isaac Newton Group of Telescopes, Spain) and Di
+    esa:heic0411b ['hubble'] | N11B's position in the Large Magellanic Cloud | NASA/ESA, the Hubble Heritage Team (AURA/STScI)/HEIC, Eckhard Slawik and Digitized Sky Survey 2
+    esa:opo1235d ['hubble'] | 30 Doradus nebula and star clusters | NASA, ESA, D. Lennon and E. Sabbi (ESA/STScI), J. Anderson, S.E. de Mink, R. van der Marel, T. Sohn, and N. Walborn (STScI), N. Bastian (Exc
+    esa:heic0607d ['hubble'] | Large and small stars in harmonious coexistence (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:potw2114a ['hubble'] | Spiral Snapshot | ESA/Hubble & NASA, ESO, J. Lee and the PHANGS-HST Team
+    esa:heic1516a ['hubble'] | Hubble image of ESO 381-12 | NASA, ESA, P. Goudfrooij (STScI)
+    esa:potw1752b ['hubble'] | Galaxy cluster RCS2 J2327 | ESO & ESA/Hubble & NASA
+    esa:potw1752a ['hubble'] | Hubble and HAWK-I explore a cluster with the mass of two quadrillion Suns | ESO, ESA/Hubble & NASA
+    esa:heic0804a ['hubble'] | The gargantuan galaxy NGC 1132 | NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgment: M. West (ESO, Chile)
+    esa:heic1514a ['hubble'] | Hubble views bizarre cosmic quartet HCG 16 | NASA, ESA, ESO Acknowledgement: Jane Charlton (Pennsylvania State University, USA)
+    esa:potw2204a ['hubble'] | Strike! | ESA/Hubble & NASA, J. Dalcanton, Dark Energy Survey, DOE, FNAL, DECam, CTIO, NOIRLab/NSF/AURA, ESO — Acknowledgement: J. Schmidt
+    esa:potw2203a ['hubble'] | Sail of Stars | ESA/Hubble & NASA, ESO, R. J. Foley — Acknowledgement: R. Colombari
+    esa:heic1415a ['hubble'] | Centaurus A halo | Image credit: ESA/Hubble, NASA, Digitized Sky Survey, MPG/ESO Acknowledgement: Davide de Martin
+    esa:potw1249a ['hubble'] | Glitter galaxy — An edge-on view of the ESO 318-13 galaxy | ESA/Hubble & NASA
+    esa:opo0639a ['roman'] | Visible-light and x-ray composite image of galaxy cluster 1E 0657-556 | X-ray: NASA/CXC/M.Markevitch et al.Optical: NASA/STScI; Magellan/U.Arizona/D.Clowe et al.Lensing Map: NASA/STScI; ESO WFI; Magellan/U.Arizon
+    esa:heic1812a ['hubble'] | Image of ESO 325-G004 | ESO, ESA/Hubble, NASA
+    esa:heic1511a ['hubble'] | Artist’s illustration of galaxy with jets from a supermassive black hole | ESA/Hubble, L. Calçada (ESO)
+    esa:heic1502c ['hubble'] | Wide-field view of the Andromeda Galaxy showing the extent of the PHAT survey | M31 PHAT Mosaic Credit: NASA, ESA, J. Dalcanton (University of Washington), B. F. Williams (University of Washington, USA), L. C. Johnson (U
+    esa:heic1404b ['hubble', 'chandra'] | Hubble and Chandra composite of ESO 137-001 | NASA, ESA, CXC
+    esa:heic1404a ['hubble'] | New Hubble image of spiral galaxy ESO 137-001 | NASA, ESA — Acknowledgements: Ming Sun (UAH), and Serge Meunier
+    esa:heic1911b ['hubble'] | Ground-based view of the sky around the galaxy ESO 495-21 | ESA/Hubble, NASA, Digitized Sky Survey 2Acknowledgement: Davide de Martin
+    esa:heic1415b ['hubble'] | Centaurus A halo annotated | Image credit: ESA/Hubble, NASA, Digitized Sky Survey, MPG/ESO Acknowledgement: Davide de Martin
+    esa:heic1414b ['hubble'] | Wide field image of the region around two merging galaxies in SDSS J1531+3414 (g | Image credit: NASA, ESA/Hubble and Digitized Sky Survey (DSS) — Acknowledgement: Davide de Martin
+    esa:heic1006b ['hubble'] | Wide-field view of Messier 66 (ground-based image) | NASA, ESA and and Digitized Sky Survey 2 . Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic1004a ['hubble'] | ACS image of ESO 306-17 | NASA, ESA and Michael West (ESO)
+    esa:heic0810bh ['hubble'] | ESO 148-2 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810aj ['hubble'] | ESO 593-8 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810bz ['hubble'] | ESO 69-6 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810bc ['hubble'] | ESO 239-IG002 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810aw ['hubble'] | ESO 99-4 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810cc ['hubble'] | ESO 255-7 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810ck ['hubble'] | ESO 550-IG025 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810ao ['hubble'] | ESO 77-14 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810bi ['hubble'] | ESO 507-70 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:heic0810cj ['hubble'] | ESO 286-19 | NASA, ESA, the Hubble Heritage Team (STScI/AURA)-ESA/Hubble Collaboration and A. Evans (University of Virginia, Charlottesville/NRAO/Stony B
+    esa:opo1928a ['hubble'] | Galaxies Used to Refine the Hubble Constant | NASA, ESA, W. Freedman (University of Chicago), ESO, and the Digitized Sky Survey
+    esa:heic2201b ['hubble'] | Wide-Field View of Arp 143 | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: D. De Martin
+    esa:heic1903b ['hubble'] | Bedin 1 in NGC 6752 | ESA/Hubble, NASA, Bedin et al., Digitized Sky Survey 2
+    esa:heic1719e ['hubble'] | Hubble observing the Sculptor Dwarf Galaxy | ESA/Hubble, Digitized Sky Survey 2
+    esa:opo1538a ['hubble'] | Hubble Spots White Dwarfs in Milky Way's Central Hub | Credit for Hubble Images: NASA, ESA, A. Calamida and K. Sahu (STScI), and the SWEEPS Science Team Credit for Ground-based Image: A. Fujii
+    esa:heic1112e ['hubble'] | Labelled wide-field view of the Andromeda Galaxy (ground-based image) | ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic1812c ['hubble'] | Two methods of measuring the mass of a galaxy | ESA/Hubble, ESO, NASA
+    esa:heic2213b ['hubble'] | Wide-Field View Abell 611 | ESA/Hubble, Digitized Sky Survey 2. — Acknowledgement: D. De Martin
+    esa:opo0929a ['hubble'] | Hubble Image Showcases Star Birth in M83, the Southern Pinwheel | NASA, ESA, R. O'Connell(University of Virginia), B. Whitmore (Space Telescope Science Institute), M. Dopita (Australian National University)
+    esa:potw1016a ['hubble'] | Frenzied star birth in Haro 11 | ESA/Hubble/ESO and NASA
+    esa:opo1353d ['hubble', 'spitzer'] | Himiko (Subaru, Hubble, and Spitzer close-up view) | NASA, ESA, ESO, NRAO, NAOJ, JAO, M. Ouchi (University of Tokyo), R. Ellis (California Institute of Technology), Y. Ono (University of Tokyo)
+    esa:opo1353c ['hubble'] | Himiko (Hubble close-up view) | NASA, ESA, ESO, NRAO, NAOJ, JAO, M. Ouchi (University of Tokyo), R. Ellis (California Institute of Technology), Y. Ono (University of Tokyo)
+    esa:opo1220k ['hubble'] | Wide-field view of the Andromeda Galaxy | NASA, ESA, R. van der Marel and T. Brown (STScI), and the Digitized Sky Survey. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic1719d ['hubble'] | Wide-field image of the sky around the Sculptor Dwarf Galaxy | ESA/Hubble, Digitized Sky Survey 2
+    esa:heic0912b ['hubble'] | Wide-field view of the region around NGC 2623 (ground-based image) | NASA, ESA and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0911e ['hubble'] | Composite image showing NGC 4522 within its home cluster | NASA, ESA and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0911f ['hubble'] | Digitized Sky Survey Image of NGC 4402 (ground-based image) | NASA, ESA and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0911g ['hubble'] | Composite image showing NGC 4402 within its home cluster | NASA, ESA and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0901c ['hubble'] | Wide-field view of the Coma Galaxy Cluster (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0815i ['hubble'] | Wide-field view of the Virgo cluster of galaxies (ground-based image) | NASA, ESA, and the Digitized Sky Survey — Acknowledgment: Z. Levay (STScI) and D. De Martin (ESA/Hubble)
+    esa:heic0812d ['hubble'] | Wide-field view of the region around the Antennae Galaxies (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble)
+    esa:heic0805h ['hubble'] | Wide-field image of the Virgo constellation (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0804c ['hubble'] | Annotated Hubble image of NGC 1132 | NASA, ESA and the Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration. Acknowledgment: M. West (ESO, Chile)
+    esa:heic0719b ['hubble'] | The Phantom Galaxy M74 from the DSS (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0717b ['hubble'] | Arp 87 from the DSS (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0710k ['hubble'] | Wide-field image showing the region of M81 and M82 (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble)
+    esa:heic0604h ['hubble'] | Digitized Sky Survey 2 image of M82 and M81 (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble )
+    esa:heic0603d ['hubble'] | Small Magellanic Cloud (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin
+    esa:heic0514c ['hubble'] | Small Magellanic Cloud  (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble )
+    esa:heic0003b ['hubble'] | First close look at gamma-ray burst host galaxy ESO 184-G82 | ESA, Stephen Holland (Danish Centre for Astrophysics with the HST), Jens Hjorth, Johan Fynbo (University of Copenhagen)
+    esa:heic1719c ['hubble'] | Sculptor Dwarf Galaxy (ground-based view) | ESA/Hubble, Digitized Sky Survey 2
+    esa:heic1112f ['hubble'] | Wide-field view of the Andromeda Galaxy | ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0506c ['hubble'] | The Whirlpool Galaxy (M51a) with it's sparkling arms is the first galaxy found t | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Mahdi Zamani (ESA/Hubble)
+    esa:heic1806b ['hubble'] | Ground-based view of the sky around the galaxies NGC 1052-DF4 NGC & 1052-DF2 | ESA/Hubble, NASA, Digitized Sky Survey 2Acknowledgement: Davide de Martin
+    esa:heic0905b ['hubble'] | Wide-field view of NGC 7049 (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0911d ['hubble'] | Digitized Sky Survey Image of NGC 4522 (ground-based image) | NASA, ESA and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0813e ['hubble'] | Wide-field view of the Coma Galaxy Cluster (DSS2 excerpt, ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0914c ['hubble'] | A wide-field view of the region around NGC 4710 (ground-based image) | NASA, ESA and Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0804d ['hubble'] | NGC 1132 wide-field (ground-based image) | NASA, ESA, and Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0709d ['hubble'] | Wide-field image of the ZwCl0024+1652 region (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic0706b ['hubble'] | NGC 1672 in Dorado (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic0705c ['hubble'] | Wide field image of Abell 2667 region (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic0615d ['hubble'] | Wide view of the Antennae galaxies (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble)
+    esa:heic0614c ['hubble'] | Wide-field image of the Spiderweb Galaxy (ground-based image) | Digitized Sky Survey 2 and ESA/Hubble. ESA/Hubble and Digitized Sky Survey 2. Acknowledgement: Davide De Martin (ESA/Hubble ).
+    esa:heic0602i ['hubble'] | Digitized Sky Survey 2 image of the Pinwheel Galaxy (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble )
+    esa:opo0607b ['hubble'] | Lick observatory ground-based image of SN2002fk in NGC 1309 | NASA, ESA, The Hubble Heritage Team, (STScI/AURA) and A. Riess (STScI)
+    esa:opo0402a ['hubble'] | Too Fast, Too Furious: A Galaxy's Fatal Plunge | NASA/ESA, W. Keel (U Alabama), F. Owen (NRAO), M. Ledlow (Gemini Obs.), and D. Wang (U Mass.)
+    esa:heic0902b ['hubble'] | Wide-field view of NGC 7173 (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic1108c ['hubble'] | Wide-field image of the area around the Meathook galaxy (ground-based image) | ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0716c ['hubble'] | I Zwicky 18 (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0606c ['hubble'] | Hubble captures a "five-star" rated gravitational lens (ground-based image)ESA/Webb: nebulae -> 127 of 132 records
+ESA/Webb: galaxies -> 258 of 275 records
+ESA/Webb: stars -> 77 of 105 records
+ESA/Webb: quasarsblackholes -> 2 of 4 records
+ESA/Webb: 464 candidate assets from 4 categories (28 below min_width 1600)
+ | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin
+    esa:opo0413b ['hubble'] | Hubble sees stars as numerous as grains of sand in nearby galaxy (ground-based i | NASA, ESA, and The Hubble Heritage Team (AURA/STScI)
+    esa:heic0913d ['hubble'] | Digitized Sky Survey Image of NGC 4755 (ground-based image) | ESO, ESA/Hubble and Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic2308b ['hubble'] | Hubble sees a glittering globular cluster embedded inside our Milky Way | NASA, ESA, Stéphane Guisard, ESO, Digitized Sky Survey, ESA/Hubble, Roger Cohen (Rutgers University), Joseph DePasquale (STScI)
+    esa:heic2103e ['hubble'] | Wide-Field View of Globular Cluster NGC 6397 | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: Davide De Martin
+    esa:opo0742a ['hubble'] | Hubble Finds Young White Dwarfs on the Fast Track | Credit for Ground-based Image: D. Verschatse (Antilhue Observatory, Chile)Credit for Hubble Images: NASA, ESA, and H. Richer (University of 
+    esa:heic0708c ['hubble'] | Wide-field image of the NGC 2808 region (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:opo1325a ['hubble'] | Hubble finds evidence of multiple stellar populations in globular cluster 47 Tuc | NASA, ESA, Digitized Sky Survey (DSS; STcI/AURA/UKSTU/AAO), H. Richer and J. Heyl (University of British Columbia), and J. Anderson and J. K
+    esa:heic1221d ['hubble'] | Globular clusters seen by Hubble and ESO | M 4: ESO. Omega Cen: ESO/INAF-VST/OmegaCAM.  M 80: The Hubble Heritage Team (AURA/STScI/NASA/ESA). M 53: ESA/Hubble & NASA. NGC 6752: ESA/Hu
+    esa:heic0809b ['hubble'] | Wide-field of Omega Centauri and its surroundings (DSS2, ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0619e ['hubble'] | Star on a Hubble diet (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic0616d ['hubble'] | Globular cluster 47 Tucanae (ground-based image) | ESA/Hubble (Davide De Martin), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic1221c ['hubble'] | NGC 6388 seen by Hubble and ESO | NASA, ESA, ESO, F. Ferraro (University of Bologna)
+    esa:heic2105b ['hubble'] | Wide-Field View of AG Carinae | ESA/Hubble, Digitized Sky Survey 2. — Acknowledgement: Davide De Martin
+    esa:heic2014a ['hubble'] | Betelgeuse’s Dust Cloud (Artist’s Impression) | ESO, ESA/Hubble, M. Kornmesser
+    esa:heic1704c ['hubble', 'chandra'] | Composite image of supernova 1987A | ALMA: ESO/NAOJ/NRAO/A. Angelich Hubble: NASA, ESA, R. Kirshner (Harvard-Smithsonian Center for Astrophysics and Gordon and Betty Moore Found
+    esa:heic2112b ['hubble'] | Wide-Field View of CW Leonis | ESA/Hubble, Digitized Sky Survey 2. — Acknowledgement: D. De Martin
+    esa:heic2205c ['hubble'] | Wide-Field View of the Hickson Compact Group 40 | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: D. De Martin
+    esa:heic0915b ['hubble'] | A wide-field view of the region around NGC 7023 (ground-based image) | NASA, ESA and Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic2018c ['hubble'] | Wide-Field View of NGC 2525 | ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: Davide De Martin
+    esa:heic1106d ['hubble'] | Wide field view of Abell 383 (ground-based image) | ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0609b ['hubble'] | The region around Cassiopeia A  (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin
+    esa:heic0516e ['hubble'] | Sirius (ground-based image) | ESA/Hubble and Digitized Sky Survey 2. Acknowledgements: Davide De Martin (ESA/Hubble )
+    esa:dsscygx ['hubble'] | Cygnus X-1 (ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic1506a ['hubble'] | Collage of six cluster collisions with dark matter maps | NASA, ESA, D. Harvey (École Polytechnique Fédérale de Lausanne, Switzerland), R. Massey (Durham University, UK), the Hubble SM4 ERO Team, ST
+    esa:heic0802b ['hubble'] | Hubble maps dark matter web in a large galaxy cluster | Credit for the Hubble images: NASA, ESA, C. Heymans (University of British Columbia, Vancouver), M. Gray (University of Nottingham, U.K.), M
+    esa:heic1005d ['hubble'] | The field around the COSMOS survey (ground-based image) | ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0802a ['hubble'] | Hubble maps dark matter web in a large galaxy cluster | Credit for the Hubble images: NASA, ESA, C. Heymans (University of British Columbia, Vancouver), M. Gray (University of Nottingham, U.K.), M
+    esa:eso1633a ['hubble'] | ALMA probes the Hubble Ultra Deep Field | ALMA (ESO/NAOJ/NRAO)/NASA/ESA/J. Dunlop et al. and S. Beckwith (STScI) and the HUDF Team.
+    esa:eso1633b ['hubble'] | ALMA probes the Hubble Ultra Deep Field | ALMA (ESO/NAOJ/NRAO)/NASA/ESA/J. Dunlop et al. and S. Beckwith (STScI) and the HUDF Team.
+    esa:heic0701j ['hubble'] | DSS COSMOS field (ground-based image) | Davide De Martin (ESA/Hubble), the ESA/ESO/NASA Photoshop FITS Liberator & Digitized Sky Survey 2
+    esa:heic1111e ['hubble'] | Wide-field view of Abell 2744 (ground-based image) | ESA/Hubble & Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:eso1633d ['hubble'] | ALMA deep view of part of the Hubble Ultra Deep Field | B. Saxton (NRAO/AUI/NSF); ALMA (ESO/NAOJ/NRAO); NASA/ESA Hubble
+    esa:heic1622a ['hubble'] | Close-up of star near a supermassive black hole (artist’s impression) | ESA/Hubble, ESO, M. Kornmesser
+    esa:heic1622b ['hubble'] | Supermassive black hole with torn-apart star (artist’s impression) | ESA/Hubble, ESO, M. Kornmesser
+    esa:heic0910m ['hubble'] | Digitized Sky Survey Image of PKS 0405-123 (ground-based image) | NASA, ESA, the Hubble SM4 ERO Team and Digitized Sky Survey 2
+    esa:heic0817c ['hubble'] | The Perseus Cluster (DSS2 excerpt, ground-based image) | NASA, ESA, and the Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)
+    esa:heic0910l ['hubble'] | Fingerprinting the distant Universe using the light from quasar PKS 0405-123 | NASA, ESA and the Hubble SM4 ERO Team and DSS
+FRESH ESA/Webb 38 of them under 1600 wide 6
+  ground words but named after a space telescope:
+    esawebb:weic2517a ['webb', 'hubble'] | Butterfly Nebula NGC 6302 (Hubble and Webb + ALMA images, side by side) | ESA/Webb, NASA & CSA, M. Matsuura, J. Kastner, K. Noll, ALMA (ESO/NAOJ/NRAO), N. Hirano, M. Zamani (ESA/Webb)
+    esawebb:weic2517c ['webb'] | Butterfly Nebula NGC 6302 (Webb and ALMA image, annotated) | ESA/Webb, NASA & CSA, M. Matsuura, ALMA (ESO/NAOJ/NRAO), N. Hirano, M. Zamani (ESA/Webb)
+    esawebb:weic2517f ['webb', 'hubble'] | Butterfly Nebula NGC 6302 (Hubble and Webb + ALMA images, stacked) | ESA/Webb, NASA & CSA, M. Matsuura, J. Kastner, K. Noll, ALMA (ESO/NAOJ/NRAO), N. Hirano, J. Kastner, M. Zamani (ESA/Webb)
+    esawebb:weic2617e ['webb', 'spitzer'] | Location of star IRS 3 | ESA/Webb, NASA & CSA, NOIRLab/NSF/AURA/E. Slawik/M. Zamani, ESO/S. Guisard, NASA/JPL-Caltech/S. Stolovy (Spitzer Science Center/Caltech), F.
+    esawebb:weic2615c ['webb'] | Centaurus A: ground-based context | ESO, NASA, ESA, CSA, STScI, ESO; Image Processing: A. Pagan (STScI)
+    esawebb:potm2603a ['webb', 'hubble'] | A pair of planet-forming discs | ESA/Webb, NASA & CSA, ESA/Hubble, ALMA (ESO/NAOJ/NRAO), G. Duchêne, M. Villenave
+    esawebb:AT2025abao ['webb'] | AT 2025abao in the Andromeda Galaxy | Image: NASA, ESA, CSA, STScI, V. Karambelkar (Columbia), K. De (Columbia). Image Processing: A. Pagan (STScI) — Acknowledgment: R. Gendler, 
+    esawebb:potm2603b ['webb', 'hubble'] | Oph 163131 (wide view) | ESA/Webb, NASA & CSA, ESA/Hubble, ALMA (ESO/NAOJ/NRAO), M. Villenave
+    esawebb:potm2501b ['webb', 'hubble'] | The many faces of HH 30 | ESA/Webb, NASA & CSA, ESA/Hubble, ALMA (ESO/NAOJ/NRAO)NOIRLab: nebulae -> 284 of 436 records
+NOIRLab: galaxies -> 377 of 750 records
+NOIRLab: starclusters -> 94 of 155 records
+NOIRLab: 755 candidate assets from 3 categories (206 below min_width 1600)
+ESO: nebulae -> 206 of 273 records
+ESO: galaxies -> 161 of 281 records
+ESO: starclusters -> 107 of 201 records
+ESO: 474 candidate assets from 3 categories (100 below min_width 1600)
+
+    esawebb:potm2603d ['webb', 'hubble'] | Oph 163131 (annotated close-up) | ESA/Webb, NASA & CSA, ESA/Hubble, ALMA (ESO/NAOJ/NRAO), M. Villenave
+FRESH NOIRLab 467 of them under 1600 wide 79
+  names a space telescope: [('noirlab:noao0307a', ['hubble'], 'The Helix Nebula, NGC 7293', 'NASA, NOAO, ESA, the Hubble Helix Nebula Team, M. Meixner (STScI), and T.A. Rector (University of Alaska Anchorage/NSF NOIRLab)'), ('noirlab:noao0126a', ['hubble'], 'The Horsehead Nebula/IC434', 'T.A.Rector (NOIRLab/NSF/AURA) and Hubble Heritage Team (STScI/AURA/NASA)'), ('noirlab:noao1308a', ['spitzer', 'herschel'], 'NGC 6334 - A Mini Starburst Region?', 'S. Willis (CfA+ISU); ESA/Herschel; NASA/JPL-Caltech/ Spitzer; CTIO/NOAO/AURA/NSF.'), ('noirlab:noao-n1999lg', ['hubble'], 'NGC 1999/L1641N', 'T.A.Rector, B.Wolpa and G.Jacoby (NOIRLab/NSF/AURA) and Hubble Heritage Team (STScI/AURA/NASA)'), ('noirlab:noaoann07017a', ['hubble'], 'NGC 3372', 'Hubble Image: NASA, ESA, N. Smith (University of California, Berkeley), and The Hubble Heritage Team (STScI/AURA);CTIO Image: N. Smith (University of California, Berkeley) and NOAO/AURA/NSF'), ('noirlab:noirlab2516b', ['webb'], 'Zhúlóng: The most distant spiral galaxy', 'NOIRLab/NSF/AURA/NASA/CSA/ESA/M. Xiao (University of Geneva)/G. Brammer (Niels Bohr Institute)/D. de Martin & M. Zamani (NSF NOIRLab)'), ('noirlab:DonatielloII-esahubble', ['hubble'], 'Can You Spot It?', 'ESA/Hubble & NASA, B. Mutlu-Pakdil — Acknowledgment: G. Donatiello'), ('noirlab:NGC1433', ['webb'], 'JWST Image of Galaxies', 'NASA, ESA, CSA, and J. Lee (NOIRLab). Image processing: A. Pagan (STScI)'), ('noirlab:noirlab2516c', ['webb'], 'Zhúlóng: The most distant spiral galaxy', 'NOIRLab/NSF/AURA/NASA/CSA/ESA/M. Xiao (University of Geneva)/G. Brammer (Niels Bohr Institute)/D. de Martin & M. Zamani (NSF NOIRLab)'), ('noirlab:noirlab2019d', ['hubble'], 'Hubble Space Telescope image of SN 2019ehk', 'CTIO/SOAR/NOIRLab/NSF/AURA/Northwestern University/C. Kilpatrick/University of California Santa Cruz/NASA-ESA Hubble Space Telescope'), ('noirlab:NGC1365', ['webb'], 'NGC 1365 with JWST', 'Science: NASA, ESA, CSA, and J. Lee (NOIRLab). Image processing: A. Pagan (STScI)'), ('noirlab:gemini0802c', ['hubble'], 'Globular Clusters and Omega Centauri', 'NASA, ESA, and the Hubble Heritage Team (STScI/AURA) Acknowledgment: A. Cool (San Francisco State University) and J. Anderson (STScI)'), ('noirlab:noao9802a', ['hubble'], 'Massive Star in R136 Revealed by HST Spectroscopy', 'WFPC2 Science Team and NASA/NOAO')]
+FRESH ESO 345 of them under 1600 wide 45
+  names a space telescope: [('eso:eso1119a', ['wise'], 'VST image of the star-forming region Messier 17', 'ESO/INAF-VST/OmegaCAM. Acknowledgement: OmegaCen/Astro-WISE/Kapteyn Institute'), ('eso:eso2511a', ['hubble'], 'VLT image of a double-detonation supernova', 'ESO/P. Das et al. Background stars (Hubble): K. Noll et al.'), ('eso:eso0903a', ['roman'], 'Centaurus A', 'ESO/WFI (Optical); MPIfR/ESO/APEX/A.Weiss et al. (Submillimetre); NASA/CXC/CfA/R.Kraft et al. (X-ray)'), ('eso:eso1137a', ['hubble'], 'Antennae Galaxies composite of ALMA and Hubble obs', 'ALMA (ESO/NAOJ/NRAO). Visible light image: the NASA/ESA Hubble Space Telescope'), ('eso:potw1806b', ['hubble'], 'VLT map of gas within NGC 7252’s minispiral', 'ESO/ESA/Hubble & NASA/J. Weaver et al.'), ('eso:eso1126a', ['wise'], 'VST’s view of the Leo Triplet and beyond', 'ESO/INAF-VST/OmegaCAM. Acknowledgement: OmegaCen/Astro-WISE/Kapteyn Institute'), ('eso:eso2615b', ['webb'], 'Closeup view of the RUBIES-UDS-QG-z7 galaxy', 'ALMA(ESO/NAOJ/NRAO)/F. Valentino et al./NASA/ESA/CSA/J. Dunlop, A. Muzzin et al.'), ('eso:eso2615c', ['webb'], 'The area around the RUBIES-UDS-QG-z7 galaxy', 'NASA/ESA/CSA/J. Dunlop, A. Muzzin et al.'), ('eso:eso2615a', ['webb'], 'The RUBIES-UDS-QG-z7 galaxy and the region around ', 'ALMA(ESO/NAOJ/NRAO)/F. Valentino et al./NASA/ESA/CSA/J. Dunlop, A. Muzzin et al.'), ('eso:eso2507a', ['webb'], 'Furthest detection of oxygen in the early Universe', 'ALMA (ESO/NAOJ/NRAO)/S. Carniani et al./S. Schouws et al/JWST: NASA, ESA, CSA, STScI, Brant Robertson (UC Santa Cruz), Ben Johnson (CfA), Sandro Tacchella (Cambridge), Phill Cargile (CfA)'), ('eso:eso1243d', ['hubble'], 'Hubble image of the globular star cluster NGC 6362', 'ESA/Hubble & NASA'), ('eso:eso1235d', ['hubble'], 'NASA/ESA Hubble Space Telescope image of the centr', 'ESA/Hubble & NASA'), ('eso:eso0940d', ['hubble'], 'Digitized sky survey 2 image of NGC 4755', 'ESO, ESA/Hubble and Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)')]
