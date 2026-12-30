@@ -8,7 +8,9 @@
 name: Dad show
 on:
   schedule:
+    # Two starts a day: GitHub sometimes skips one (it skipped Dec 30's). A repeat sends nothing twice.
     - cron: "20 14 * * *"   # 8:20 AM Central in winter
+    - cron: "20 21 * * *"   # 3:20 PM Central in winter, just after an episode airs
   workflow_dispatch:
   push:
     paths:
