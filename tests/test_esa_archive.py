@@ -285,6 +285,27 @@ def test_a_slow_page_is_tried_again_before_the_listing_stops(monkeypatch):
     assert tries["n"] == 3
 
 
+def test_a_passing_400_is_tried_again_and_a_missing_page_is_not(monkeypatch):
+    import romanfeed.sources.esa_archive as mod
+    monkeypatch.setattr(mod.time, "sleep", lambda s: None)
+    calls = []
+
+    def get(self, url):
+        calls.append(url)
+        resp = requests.Response()
+        if url.endswith("/page/2/"):
+            resp.status_code = 404
+        elif len(calls) == 1:
+            resp.status_code = 400
+        else:
+            return [_record("a")]
+        raise requests.HTTPError("x", response=resp)
+
+    monkeypatch.setattr(EsaArchive, "_get", get)
+    assert [r["ID"] for r in EsaArchive(_settings())._category("galaxies")] == ["a"]
+    assert len(calls) == 3
+
+
 def test_a_page_that_keeps_failing_stops_the_listing_with_a_warning(monkeypatch, caplog):
     import logging
     import romanfeed.sources.esa_archive as mod
@@ -330,9 +351,11 @@ def test_an_observatory_archive_keeps_only_free_observations(monkeypatch):
         rec("marked", title="b'IC 417 (annotated)'"), rec("plain", title="b'IC 417 (unannotated)'"),
         rec("other", rights="b'All rights reserved'"), rec("huge", dims=(55536, 30291)),
         rec("CG4_DSS_16b_BRI"), rec("wide", title="b'NGC 772 Wide-Field View'"),
+        rec("field", title="b'Field around GRB 250702B'"), rec("sn", title="b'SN2002ic'"),
+        rec("snhost", title="b'Supernova SN2011fe in M101'"),
         rec("imager", title="b'Wide Field Imager view of a spiral'")])
     got = {a.asset_id: a for a in src.fetch()}
-    assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge", "noirlab:imager"}
+    assert set(got) == {"noirlab:ok", "noirlab:plain", "noirlab:huge", "noirlab:imager", "noirlab:snhost"}
     assert got["noirlab:huge"].url.endswith("publicationjpg/huge.jpg") and got["noirlab:huge"].width == 4000
     assert "nebulae" in got["noirlab:ok"].keywords and got["noirlab:ok"].source == "NOIRLab"
 
