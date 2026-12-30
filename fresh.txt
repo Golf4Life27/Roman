@@ -1,0 +1,154 @@
+nasa_images: 168 candidate assets from 2 queries
+roman: 15/168 assets look like real science imagery
+ESO: category 'starclusters' failed: 400 Client Error: Bad Request for url: https://www.eso.org/public/images/archive/category/starclusters/json/
+ESO: category 'nebulae' failed: 400 Client Error: Bad Request for url: https://www.eso.org/public/images/archive/category/nebulae/json/
+ESO: category 'cosmology' failed: 400 Client Error: Bad Request for url: https://www.eso.org/public/images/archive/category/cosmology/json/
+ESO: category 'galaxies' failed: 400 Client Error: Bad Request for url: https://www.eso.org/public/images/archive/category/galaxies/json/
+ESO: category 'stars' failed: 400 Client Error: Bad Request for url: https://www.eso.org/public/images/archive/category/stars/json/
+ESO: category 'galaxyclusters' failed: 400 Client Error: Bad Request for url: https://www.eso.org/public/images/archive/category/galaxyclusters/json/
+ESO: 0 candidate assets from 6 categories (0 below min_width 1600)
+nasa_images: 2216 candidate assets from 48 queries
+ESA/Webb: nebulae -> 127 of 132 records
+ESA/Webb: galaxies -> 258 of 275 records
+ESA/Webb: stars -> 77 of 105 records
+ESA/Webb: quasarsblackholes -> 2 of 4 records
+ESA/Webb: 464 candidate assets from 4 categories (28 below min_width 1600)
+NOIRLab: nebulae -> 284 of 436 records
+NOIRLab: galaxies -> 377 of 750 records
+NOIRLab: starclusters -> 94 of 155 records
+NOIRLab: galaxyclusters -> 31 of 77 records
+NOIRLab: stars -> 16 of 365 records
+NOIRLab: cosmology -> 6 of 48 records
+NOIRLab: 808 candidate assets from 6 categories (242 below min_width 1600)
+ESA/Hubble: 'nebulae' stopped at page 2 after 3 tries (HTTPSConnectionPool(host='esahubble.org', port=443): Read timed out. (read timeout=60)); 100 images read
+ESA/Hubble: 'cosmology' stopped at page 2 after 3 tries (HTTPSConnectionPool(host='esahubble.org', port=443): Read timed out. (read timeout=60)); 100 images read
+ESA/Hubble: 'blackholes' stopped at page 2 after 3 tries (HTTPSConnectionPool(host='esahubble.org', port=443): Read timed out. (read timeout=60)); 100 images read
+ESA/Hubble: 'galaxies' stopped at page 2 after 3 tries (HTTPSConnectionPool(host='esahubble.org', port=443): Read timed out. (read timeout=60)); 100 images read
+ESA/Hubble: 'starclusters' stopped at page 3 after 3 tries (HTTPSConnectionPool(host='esahubble.org', port=443): Read timed out. (read timeout=60)); 200 images read
+ESA/Hubble: nebulae -> 92 of 100 records
+ESA/Hubble: galaxies -> 94 of 100 records
+ESA/Hubble: starclusters -> 173 of 200 records
+ESA/Hubble: stars -> 352 of 621 records
+ESA/Hubble: cosmology -> 83 of 100 records
+ESA/Hubble: blackholes -> 58 of 100 records
+ESA/Hubble: 852 candidate assets from 6 categories (346 below min_width 1600)
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (113331312 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (92160000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+NASA Roman Space Telescope 15
+NASA Image Library 2216
+ESA/Hubble 852
+ESA/Webb 464
+NOIRLab 808
+ESO 0
+[446s] listings read
+GROUND ARCHIVES, pictures named after a space telescope:
+   noirlab:DonatielloII-esahubble ['hubble'] | Can You Spot It? | ESA/Hubble & NASA, B. Mutlu-Pakdil — Acknowledgment: G. Donatiello
+   noirlab:NGC1433 ['webb'] | JWST Image of Galaxies | NASA, ESA, CSA, and J. Lee (NOIRLab). Image processing: A. Pagan (STScI)
+   noirlab:noirlab2019d ['hubble'] | Hubble Space Telescope image of SN 2019ehk | CTIO/SOAR/NOIRLab/NSF/AURA/Northwestern University/C. Kilpatrick/University of California Santa Cruz/NASA-ESA Hubble Space Telescope
+   noirlab:NGC1365 ['webb'] | NGC 1365 with JWST | Science: NASA, ESA, CSA, and J. Lee (NOIRLab). Image processing: A. Pagan (STScI)
+   noirlab:gemini0802c ['hubble'] | Globular Clusters and Omega Centauri | NASA, ESA, and the Hubble Heritage Team (STScI/AURA) Acknowledgment: A. Cool (San Francisco State University) and J. Anderson (STScI)
+   noirlab:noao9802a ['hubble'] | Massive Star in R136 Revealed by HST Spectroscopy | WFPC2 Science Team and NASA/NOAO
+   noirlab:gemini0302b ['hubble'] | Looking Sharp: Images from New Gemini Spectrograph Rival View from Spa | Hubble Heritage Team/STScI/AURA/NASA
+   noirlab:WR140 ['webb'] | WR 140 with JWST | NASA, ESA, CSA, STScI, JPL-Caltech, NSF NOIRLab
+SPACE ARCHIVES, survey or ground words, still named:
+   esa:heic0105a ['hubble'] | Eleven years in orbit: Hubble observes the popular Horsehead nebula | NASA, NOAO, ESA and The Hubble Heritage Team (STScI/AURA)
+   esa:heic0602a ['hubble'] | Largest ever galaxy portrait - stunning HD image of Pinwheel Galaxy | Image: European Space Agency & NASA Acknowledgements: Project Investigators for the original Hubble data: K.D.
+   esa:heic2313a ['hubble'] | Dwarf irregular galaxy UGC 8091 | ESA/Hubble, NASA Y. Choi (NOIRLab), K. Gilbert (Space Telescope Science Institute), J. Dalcanton (Flatiron Ins
+   esa:heic2308b ['hubble'] | Hubble sees a glittering globular cluster embedded inside our Milky Way | NASA, ESA, Stéphane Guisard, ESO, Digitized Sky Survey, ESA/Hubble, Roger Cohen (Rutgers University), Joseph D
+   esa:opo0742a ['hubble'] | Hubble Finds Young White Dwarfs on the Fast Track | Credit for Ground-based Image: D. Verschatse (Antilhue Observatory, Chile)Credit for Hubble Images: NASA, ESA,
+   esa:opo1538a ['hubble'] | Hubble Spots White Dwarfs in Milky Way's Central Hub | Credit for Hubble Images: NASA, ESA, A. Calamida and K. Sahu (STScI), and the SWEEPS Science Team Credit for G
+   esa:opo1438c ['hubble', 'chandra'] | Supernova 1993J in spiral galaxy M81 | NASA, ESA, A. Zezas (CfA), and A. Filippenko (UC Berkeley) Acknowledgment: Hubble Heritage Team (STScI/AURA), 
+   esawebb:circinus-galaxy ['webb', 'hubble'] | Circinus Galaxy (Hubble and Webb) | NASA, ESA, CSA, E. Lopez-Rodriguez (University of South Carolina), D. Thatte (STScI), Image Processing: A. Pag
+   esawebb:weic2306a ['webb'] | NGC 1433 (MIRI Image) | NASA, ESA, CSA, and J. Lee (NOIRLab), A. Pagan (STScI)
+   esawebb:weic2306e ['webb'] | NGC 1365 (MIRI Image) | NASA, ESA, CSA, and J. Lee (NOIRLab), A. Pagan (STScI)
+   esawebb:SextansA-PAHs2 ['webb'] | Sextans A PAHs pull-out (NIRCam and MIRI image) | STScI, NASA, ESA, CSA, KPNO, NSF's NOIRLab, AURA, E. Tarantino (STScI), P. Massey (Lowell Obs.), G. Jacoby (NS
+   esawebb:weic2617e ['webb', 'spitzer'] | Location of star IRS 3 | ESA/Webb, NASA & CSA, NOIRLab/NSF/AURA/E. Slawik/M. Zamani, ESO/S. Guisard, NASA/JPL-Caltech/S. Stolovy (Spitz
+   esawebb:CEERS3 ['webb'] | Black hole existed 570 million years after Big Bang (NIRSpec MSA emission spectrum) | NASA, ESA, CSA, Leah Hustak (STScI), S. Finkelstein (UT Austin), R. Larson (UT Austin), P. Arrabal Haro (NSF's
+   esawebb:CEERS5 ['webb'] | Set of extremely distant galaxies (NIRSpec MSA emission spectra) | NASA, ESA, CSA, L. Hustak (STScI), S. Finkelstein (UT Austin), S. Fujimoto (UT Austin), P. A. Haro (NSF's NOIR
+   esawebb:weic2306b ['webb'] | NGC 1433 (MIRI Image - Annotated) | NASA, ESA, CSA, and J. Lee (NOIRLab), A. Pagan (STScI)
+   esawebb:potm2407b ['webb', 'hubble'] | Messier 106 viewed by Hubble and Webb | ESA/Webb, NASA & CSA, J. Glenn, KPNO/NOIRLab/NSF/AURA, the Hubble Heritage Team (STScI/AURA), R. Gendler, M.T.
+   esawebb:CEERS4 ['webb'] | Two extremely distant active supermassive black holes (NIRSpec MSA emission spectra) | NASA, ESA, CSA, Leah Hustak (STScI), S. Finkelstein (UT Austin), R. Larson (UT Austin), P. Arrabal Haro (NSF's
+   esawebb:weic2306f ['webb'] | NGC 1365 (MIRI Image - Annotated) | NASA, ESA, CSA, and J. Lee (NOIRLab), A. Pagan (STScI)
+   esawebb:weic2306d ['webb'] | NGC 7496 (MIRI Image - Annotated) | NASA, ESA, CSA, and J. Lee (NOIRLab), A. Pagan (STScI)
+   esawebb:weic2501a ['webb'] | Observations of Wolf-Rayet 140 (MIRI Images, annotated) | NASA, ESA, CSA, STScI, E. Lieb (University of Denver), R. Lau (NSF NOIRLab), J. Hoffman (University of Denver)
+   esawebb:weic2501b ['webb'] | Observations of Wolf-Rayet 140 (MIRI Images, clean) | NASA, ESA, CSA, STScI, E. Lieb (University of Denver), R. Lau (NSF NOIRLab), J. Hoffman (University of Denver)
+   esawebb:weic2501c ['webb'] | Wolf-Rayet 140 (MIRI image, annotated) - September 2023 | NASA, ESA, CSA, STScI, E. Lieb (University of Denver), R. Lau (NSF NOIRLab), J. Hoffman (University of Denver)
+   esawebb:weic2501d ['webb'] | Wolf-Rayet 140 (MIRI image) - September 2023 | NASA, ESA, CSA, STScI, E. Lieb (University of Denver), R. Lau (NSF NOIRLab), J. Hoffman (University of Denver)
+   esawebb:weic2501e ['webb'] | Wolf-Rayet 140 (MIRI image) - July 2022 | NASA, ESA, CSA, STScI, E. Lieb (University of Denver), R. Lau (NSF NOIRLab), J. Hoffman (University of Denver)
+[560s] == 2026-12-31 nebula: 80 pictures, 80 never shown, 0 shown in the 7 days before; 14 square or upright under 1600 wide; from {'NOIRLab': 76, 'NASA Image Library': 2, 'ESA/Hubble': 2}
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100000000 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100669640 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+[676s] == 2027-01-01 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; 29 square or upright under 1600 wide; from {'NOIRLab': 62, 'ESA/Hubble': 4, 'NASA Image Library': 13, 'ESA/Webb': 1}
+LOW SUPPLY: 147 fresh images left for deep-space-ambient, about 1.8 more videos at 80 each (350 suitable of 562 fetched). Widen the source queries.
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (98437500 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+80 of 80 pictures were never shown before
+[772s] == 2027-01-02 nebula: 80 pictures, 80 never shown, 0 shown in the 7 days before; 17 square or upright under 1600 wide; from {'NOIRLab': 69, 'ESA/Hubble': 6, 'ESA/Webb': 3, 'NASA Image Library': 2}
+LOW SUPPLY: 219 fresh images left for deep-space-ambient, about 2.7 more videos at 80 each (649 suitable of 1088 fetched). Widen the source queries.
+80 of 80 pictures were never shown before
+[860s] == 2027-01-03 galaxy: 80 pictures, 80 never shown, 0 shown in the 7 days before; 33 square or upright under 1600 wide; from {'NASA Image Library': 14, 'NOIRLab': 60, 'ESA/Hubble': 6}
+80 of 80 pictures were never shown before
+[950s] == 2027-01-04 nebula->mixed: 80 pictures, 80 never shown, 0 shown in the 7 days before; 30 square or upright under 1600 wide; from {'NOIRLab': 55, 'NASA Image Library': 7, 'ESA/Hubble': 17, 'ESA/Webb': 1}
+LOW SUPPLY: 188 fresh images left for deep-space-ambient, about 2.4 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+80 of 80 pictures were never shown before
+[1030s] == 2027-01-05 galaxy->mixed: 80 pictures, 80 never shown, 0 shown in the 7 days before; 30 square or upright under 1600 wide; from {'NOIRLab': 48, 'NASA Image Library': 13, 'ESA/Hubble': 17, 'ESA/Webb': 2}
+LOW SUPPLY: 31 fresh images left for deep-space-ambient, about 0.4 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 15/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (100125649 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+15 of 80 pictures were never shown before
+[1083s] == 2027-01-06 nebula->mixed: 80 pictures, 15 never shown, 0 shown in the 7 days before; 3 square or upright under 1600 wide; from {'NOIRLab': 10, 'ESA/Hubble': 55, 'NASA Image Library': 12, 'ESA/Webb': 3}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1119s] == 2027-01-07 galaxy->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 0 square or upright under 1600 wide; from {'ESA/Webb': 11, 'NASA Image Library': 35, 'ESA/Hubble': 34}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1164s] == 2027-01-08 nebula->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 0 square or upright under 1600 wide; from {'NASA Image Library': 32, 'ESA/Hubble': 26, 'ESA/Webb': 22}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (96167859 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/PIL/Image.py:3593: DecompressionBombWarning: Image size (89703936 pixels) exceeds limit of 89478485 pixels, could be decompression bomb DOS attack.
+  warnings.warn(
+0 of 80 pictures were never shown before
+[1207s] == 2027-01-09 galaxy->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 0 square or upright under 1600 wide; from {'NASA Image Library': 38, 'ESA/Hubble': 22, 'ESA/Webb': 20}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1272s] == 2027-01-10 nebula->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 0 square or upright under 1600 wide; from {'ESA/Hubble': 20, 'NASA Image Library': 23, 'ESA/Webb': 12, 'NOIRLab': 25}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1336s] == 2027-01-11 galaxy->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 10 square or upright under 1600 wide; from {'NOIRLab': 77, 'ESA/Webb': 1, 'ESA/Hubble': 1, 'NASA Image Library': 1}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1367s] == 2027-01-12 nebula->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 24 square or upright under 1600 wide; from {'NOIRLab': 67, 'NASA Image Library': 9, 'ESA/Hubble': 3, 'ESA/Webb': 1}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1414s] == 2027-01-13 galaxy->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 17 square or upright under 1600 wide; from {'NOIRLab': 66, 'NASA Image Library': 6, 'ESA/Hubble': 5, 'ESA/Webb': 3}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1447s] == 2027-01-14 nebula->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 29 square or upright under 1600 wide; from {'NOIRLab': 62, 'ESA/Hubble': 7, 'NASA Image Library': 11}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1464s] == 2027-01-15 galaxy->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 30 square or upright under 1600 wide; from {'NOIRLab': 62, 'NASA Image Library': 7, 'ESA/Hubble': 10, 'ESA/Webb': 1}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1488s] == 2027-01-16 nebula->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 31 square or upright under 1600 wide; from {'NOIRLab': 48, 'ESA/Hubble': 18, 'NASA Image Library': 13, 'ESA/Webb': 1}
+LOW SUPPLY: 0 fresh images left for deep-space-ambient, about 0.0 more videos at 80 each (1415 suitable of 4355 fetched). Widen the source queries.
+only 0/80 never shown after download checks; the rest are the ones shown longest ago, for deep-space-ambient
+0 of 80 pictures were never shown before
+[1517s] == 2027-01-17 galaxy->mixed: 80 pictures, 0 never shown, 0 shown in the 7 days before; 14 square or upright under 1600 wide; from {'ESA/Hubble': 40, 'NOIRLab': 23, 'NASA Image Library': 14, 'ESA/Webb': 3}
