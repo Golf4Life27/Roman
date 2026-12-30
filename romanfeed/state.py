@@ -145,7 +145,10 @@ class Ledger:
         self.conn.commit()
 
     def refused_asset_ids(self, channel: str) -> set[str]:
-        return {r[0] for r in self.conn.execute("SELECT asset_id FROM assets_refused WHERE channel = ?", (channel,))}
+        # "N pixels wide" was written Dec 29-30 2026, before upright and square
+        # pictures were judged by their height; those get a second look.
+        return {r[0] for r in self.conn.execute(
+            "SELECT asset_id FROM assets_refused WHERE channel = ? AND reason NOT LIKE '%pixels wide'", (channel,))}
 
     def last_shown(self, channel: str) -> dict[str, str]:
         """{asset id: when a long video last showed it}, from every video on

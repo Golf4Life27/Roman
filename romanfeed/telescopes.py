@@ -130,15 +130,20 @@ def telescope_short(asset: ImageAsset) -> str | None:
     return " & ".join(short[k] for k in keys[:2] if k != EARTH)
 
 
+LEAD_WIDTH = 1600
+
+
 def prefer_known_lead(assets: list[ImageAsset]) -> list[ImageAsset]:
     """Move the first asset with a known telescope to the front.
 
     The lead image names the video and opens it with the intro card; an intro
     that cannot say which telescope took the picture is half an intro. The
-    rest of the curated order is untouched."""
-    for i, a in enumerate(assets):
-        if telescope_line(a):
-            if i:
-                return [a] + assets[:i] + assets[i + 1:]
-            return list(assets)
+    rest of the curated order is untouched. It is also the thumbnail, so a
+    small picture never leads while a full-width one is there."""
+    wide = [not 0 < a.width < LEAD_WIDTH for a in assets]
+    known = [bool(telescope_line(a)) for a in assets]
+    for ok in ([w and k for w, k in zip(wide, known)], wide, known):
+        if any(ok):
+            i = ok.index(True)
+            return [assets[i]] + assets[:i] + assets[i + 1:]
     return list(assets)
