@@ -62,6 +62,10 @@ GROUND_TITLE = re.compile(r"\bground[- ]based\b|\bdigiti[sz]ed sky survey\b|\bds
 # & Digitized Sky Survey 2", which names who made the picture, not the camera.
 SURVEY = re.compile(r"\bdigiti[sz]ed sky survey\b|\bdss2?\b")
 
+# "ALMA deep view of part of the Hubble Ultra Deep Field": the title names the
+# telescope or camera on the ground that took it.
+GROUND_CAMERA = re.compile(r"\b(?:alma|vlt|vlti|muse|hawk-i|vista|vst|gemini|decam|dark energy camera|very large telescope)\b")
+
 
 def _named(text: str) -> set[str]:
     return {key for key, _full, _short, pats in TELESCOPES if any(re.search(p, text) for p in pats)}
@@ -78,7 +82,7 @@ def telescopes_for(asset: ImageAsset) -> list[str]:
         # ("The Hubble Ultra Deep Field seen with MUSE"), so the credit line
         # has to name it. A credit that names a telescope on the ground too is
         # a composite: then the title has to say it as well.
-        found = _named(credit)
+        found = set() if GROUND_CAMERA.search(title) else _named(credit)
         if GROUND.search(credit):
             found &= _named(title)
         return sorted(found, key=order.index)
@@ -133,15 +137,20 @@ def telescope_short(asset: ImageAsset) -> str | None:
     return " & ".join(short[k] for k in keys[:2] if k != EARTH)
 
 
+LEAD_WIDTH = 1600
+
+
 def prefer_known_lead(assets: list[ImageAsset]) -> list[ImageAsset]:
     """Move the first asset with a known telescope to the front.
 
     The lead image names the video and opens it with the intro card; an intro
     that cannot say which telescope took the picture is half an intro. The
-    rest of the curated order is untouched."""
-    for i, a in enumerate(assets):
-        if telescope_line(a):
-            if i:
-                return [a] + assets[:i] + assets[i + 1:]
-            return list(assets)
+    rest of the curated order is untouched. It is also the thumbnail, so a
+    small picture never leads while a full-width one is there."""
+    wide = [not 0 < a.width < LEAD_WIDTH for a in assets]
+    known = [bool(telescope_line(a)) for a in assets]
+    for ok in ([w and k for w, k in zip(wide, known)], wide, known):
+        if any(ok):
+            i = ok.index(True)
+            return [assets[i]] + assets[:i] + assets[i + 1:]
     return list(assets)

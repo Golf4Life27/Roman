@@ -29,7 +29,7 @@ from datetime import date
 
 from PIL import Image, ImageChops
 
-from romanfeed.sources.base import ImageAsset
+from romanfeed.sources.base import ImageAsset, sharp_enough
 from romanfeed.state import Ledger
 from romanfeed.telescopes import GROUND_ARCHIVES, GROUND_TITLE
 
@@ -418,6 +418,7 @@ def select_assets(
     prefer_keyword: str = "roman",
     max_flat_black: float = 0.02,
     subject: str = "space",
+    fills_frame: bool = True,
 ) -> list[ImageAsset]:
     used = ledger.used_asset_ids(channel)
     suitable = [a for a in candidates if not looks_unsuitable(a, subject)]
@@ -470,9 +471,9 @@ def select_assets(
                 log.warning("skipping %s: %s", asset.asset_id, e)
                 rejected.add(asset.asset_id)
                 continue
-            if w < min_width:
+            if not (w >= min_width if fills_frame else sharp_enough(w, h, min_width)):
                 log.debug("skipping %s: %dx%d below min_width %d", asset.asset_id, w, h, min_width)
-                refuse(asset, f"{w} pixels wide")
+                refuse(asset, f"too small, {w}x{h}")
                 continue
             if max_flat_black > 0:
                 try:

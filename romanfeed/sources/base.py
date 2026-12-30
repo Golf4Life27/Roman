@@ -30,6 +30,21 @@ def check_image(path: Path, content_length: str | None = None) -> None:
         im.load()
 
 
+# A long video shows a picture this narrow for its height whole, on a blurred
+# copy of itself, instead of filling the frame (render/captions.fit_canvas).
+SHOWN_WHOLE_RATIO = 16 / 9 * 0.65
+
+
+def sharp_enough(width: int, height: int, min_width: int) -> bool:
+    """Big enough for the 16:9 frame. A picture that fills it needs `min_width`.
+    One shown whole only has to be as tall as a 16:9 picture of that width:
+    1100 x 1100 on screen is sharper than 1600 x 900. Thin upright strips are
+    left out: they are mostly rows of cut-outs."""
+    if width >= min_width:
+        return True
+    return height * 0.6 <= width <= height * SHOWN_WHOLE_RATIO and height * 16 >= min_width * 9
+
+
 @dataclass
 class ImageAsset:
     """One still image with everything needed to render and credit it."""

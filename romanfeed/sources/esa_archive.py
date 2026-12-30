@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import requests
 
-from romanfeed.sources.base import USER_AGENT, ImageAsset, ImageSource
+from romanfeed.sources.base import USER_AGENT, ImageAsset, ImageSource, sharp_enough
 
 log = logging.getLogger(__name__)
 
@@ -165,7 +165,9 @@ def _image_id(record: dict) -> str:
 # copies of a picture and side-by-side sets.
 _NOT_A_VIEW = re.compile(r"\bspectr(?:um|a)\b|(?<!un)(?<!no )(?<!non-)annotat|\bwith labels\b|\blabell?ed\b|\bfinder\b|"
                          r"\blocation of\b|\bcompar(?:ison|ed)\b|\bbefore and after\b|\bmontage\b|\bcollage\b|"
-                         r"\bwide[- ]field view\b|\bimage of the field\b|\bcomparing\b", re.I)
+                         r"\bwide[- ]field view\b|\bimage of the field\b|\bcomparing\b|"
+                         r"\bfield around\b|\blensing map\b|\bmass distribution\b|\b(?:radio|gamma-ray) burst\b|\bGRB|"
+                         r"^SN ?\d{4}\w*$", re.I)
 # Sky-survey plates around an object ("CG4_DSS_16b_..."): mostly empty sky.
 _SURVEY_ID = re.compile(r"_DSS_", re.I)
 
@@ -241,7 +243,9 @@ class EsaArchive(ImageSource):
                 last = e
             except requests.HTTPError as e:
                 status = getattr(e.response, "status_code", None)
-                if status is None or status < 500:
+                # ESO answered 400 to every listing for a minute on Dec 30 2026
+                # and served them all minutes later.
+                if status is None or (status < 500 and status not in (400, 429)):
                     raise
                 last = e
             if attempt + 1 < PAGE_TRIES:
@@ -267,7 +271,7 @@ class EsaArchive(ImageSource):
                 batch = self._page(CATEGORY_PAGE_JSON.format(base=self.base, category=category, page=page))
             except requests.HTTPError as e:
                 status = getattr(e.response, "status_code", None)
-                if status is not None and status >= 500:
+                if status is not None and status != 404:
                     log.warning("%s: %r stopped at page %d after %d tries (%s); %d images read",
                                 self.name, category, page, PAGE_TRIES, e, len(records))
                 break
@@ -334,7 +338,7 @@ class EsaArchive(ImageSource):
                 # Dimensions come with the listing, so undersized images cost
                 # nothing to reject -- unlike the NASA path, which must
                 # download first to find out.
-                if width and width < self.settings.min_width:
+                if width and not sharp_enough(width, height, self.settings.min_width):
                     too_small += 1
                     continue
                 out[asset_id] = ImageAsset(
