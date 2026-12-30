@@ -238,6 +238,38 @@ def test_a_ground_based_picture_on_the_hubble_archive_is_not_called_hubble():
     pic = ImageAsset(asset_id="esahubble:opo0820b", title="Ground-based image of Seyfert galaxy NGC 4395", url="",
                      source="ESA/Hubble", credit="NASA, ESA and Digitized Sky Survey 2", keywords=["Hubble"])
     assert telescope_short(pic) is None and is_ground(pic)
+    # Most say "ESA/Hubble" in the credit line, for who processed them.
+    for title, credit in (("Wide-field view of Messier 66 (ground-based image)", "NASA, ESA and Digitized Sky Survey 2. Acknowledgment: Davide De Martin (ESA/Hubble)"),
+                          ("Wide-Field View of Arp 143", "ESA/Hubble, Digitized Sky Survey 2. Acknowledgement: D. De Martin")):
+        pic = ImageAsset(asset_id="esa:y", title=title, url="", source="ESA/Hubble", credit=credit, keywords=["Hubble"])
+        assert telescope_short(pic) is None and is_ground(pic)
+    both = ImageAsset(asset_id="esa:z", title="Hubble sees a glittering globular cluster", url="", source="ESA/Hubble",
+                      credit="NASA, ESA, ESO, Digitized Sky Survey, ESA/Hubble")
+    assert telescope_short(both) == "Hubble"
     hubble = ImageAsset(asset_id="esahubble:x", title="Seyfert galaxy NGC 4395", url="", source="ESA/Hubble",
                         credit="NASA, ESA", keywords=["Hubble"])
     assert telescope_short(hubble) == "Hubble" and not is_ground(hubble)
+
+
+def test_an_observatory_picture_is_never_credited_to_a_space_telescope_it_only_mentions():
+    from romanfeed.telescopes import telescopes_for
+
+    def named(title, credit, source="ESO"):
+        return telescopes_for(ImageAsset(asset_id="x:1", title=title, url="", source=source, credit=credit))
+
+    assert named("Centaurus A", "ESO/WFI (Optical); MPIfR/ESO/APEX/A.Weiss et al.") == []        # read as Roman's camera
+    assert named("Messier 17", "ESO/INAF-VST/OmegaCAM. Acknowledgement: OmegaCen/Astro-WISE/Kapteyn Institute") == []
+    assert named("The Horsehead Nebula", "T.A.Rector (NOIRLab/NSF/AURA) and Hubble Heritage Team", "NOIRLab") == []
+    assert named("The Hubble Ultra Deep Field seen with MUSE", "ESO/MUSE HUDF collaboration") == []
+    assert named("Hubble image of NGC 6362", "ESA/Hubble & NASA") == ["hubble"]
+    assert named("JWST Image of Galaxies", "NASA, ESA, CSA, and J. Lee (NOIRLab)", "NOIRLab") == ["webb"]
+
+
+def test_a_ground_picture_whose_title_credits_hubble_is_left_out():
+    from romanfeed.curation.selector import looks_unsuitable
+
+    def pic(title):
+        return ImageAsset(asset_id="esa:1", title=title, url="", source="ESA/Hubble", keywords=["Galaxies"])
+
+    assert looks_unsuitable(pic("Hubble sees stars as numerous as grains of sand in nearby galaxy (ground-based image)"))
+    assert not looks_unsuitable(pic("Arp 87 from the DSS (ground-based image)"))

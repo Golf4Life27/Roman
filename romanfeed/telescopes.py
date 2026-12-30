@@ -19,13 +19,13 @@ from romanfeed.sources.base import ImageAsset
 # Order matters only for display when several match; Roman first because
 # it is the channel's headline act.
 TELESCOPES: list[tuple[str, str, str, tuple[str, ...]]] = [
-    ("roman", "NASA's Nancy Grace Roman Space Telescope", "Roman", (r"\bnancy grace roman\b", r"\broman space telescope\b", r"\bwfi\b")),
+    ("roman", "NASA's Nancy Grace Roman Space Telescope", "Roman", (r"\bnancy grace roman\b", r"\broman space telescope\b")),
     ("webb", "the James Webb Space Telescope", "Webb", (r"\bwebb\b", r"\bjwst\b", r"\bnircam\b", r"\bmiri\b", r"\bniriss\b", r"\bnirspec\b", r"\bcsa\b")),
     ("hubble", "the Hubble Space Telescope", "Hubble", (r"\bhubble\b", r"\bhst\b", r"\bwfc3\b", r"\bwfpc2\b", r"\bacs\b", r"\bstis\b", r"\bnicmos\b")),
     ("spitzer", "NASA's Spitzer Space Telescope", "Spitzer", (r"\bspitzer\b",)),
     ("chandra", "NASA's Chandra X-ray Observatory", "Chandra", (r"\bchandra\b",)),
     ("euclid", "ESA's Euclid space telescope", "Euclid", (r"\beuclid\b",)),
-    ("wise", "NASA's WISE space telescope", "WISE", (r"\bwise\b", r"\bneowise\b")),
+    ("wise", "NASA's WISE space telescope", "WISE", (r"(?<!astro-)\bwise\b", r"\bneowise\b")),
     ("galex", "NASA's GALEX space telescope", "GALEX", (r"\bgalex\b",)),
     ("herschel", "ESA's Herschel Space Observatory", "Herschel", (r"\bherschel\b",)),
     # Not a telescope: the Earth-from-orbit photos (subject "earth"), taken by
@@ -51,52 +51,55 @@ def is_ground(asset: ImageAsset) -> bool:
     archive, or one the space archives host with only such a credit."""
     if asset.source in GROUND_ARCHIVES:
         return True
-    return not telescopes_for(asset) and (_ground_titled(asset)
-                                          or bool(GROUND.search(f"{asset.credit} {asset.title}".lower())))
+    return not telescopes_for(asset) and bool(
+        GROUND_TITLE.search(asset.title.lower()) or GROUND.search(f"{asset.credit} {asset.title}".lower()))
 
 
 # A space archive's own title that says the picture was taken from the
 # ground ("Ground-based image of Seyfert galaxy NGC 4395", esahubble.org).
-GROUND_TITLE = re.compile(r"\bground[- ]based\b")
+GROUND_TITLE = re.compile(r"\bground[- ]based\b|\bdigiti[sz]ed sky survey\b|\bdss2?\b")
+# Sky-survey plates that ESA/Hubble processed. Their credit reads "ESA/Hubble
+# & Digitized Sky Survey 2", which names who made the picture, not the camera.
+SURVEY = re.compile(r"\bdigiti[sz]ed sky survey\b|\bdss2?\b")
 
 
-def _ground_titled(asset: ImageAsset) -> bool:
-    return bool(GROUND_TITLE.search(asset.title.lower()))
-
-
-def _blob(asset: ImageAsset) -> str:
-    # An observatory's title may name a space telescope it did not use ("The
-    # Hubble Ultra Deep Field seen with MUSE"); only its credit line counts.
-    # The same goes for a space archive's picture whose title says it was
-    # taken from the ground: its keywords and archive name it after Hubble.
-    if asset.source in GROUND_ARCHIVES or _ground_titled(asset):
-        return asset.credit.lower()
-    # "Roman" alone is too common a word (the Roman empire, a person) to trust
-    # outside the dedicated source; the patterns above need the full name.
-    # The archive's own name ("ESA/Hubble") is left out: it says where the
-    # picture is hosted, not what took it (see the fallback below).
-    return " ".join([asset.credit, asset.title, " ".join(asset.keywords)]).lower()
+def _named(text: str) -> set[str]:
+    return {key for key, _full, _short, pats in TELESCOPES if any(re.search(p, text) for p in pats)}
 
 
 def telescopes_for(asset: ImageAsset) -> list[str]:
     """Keys of every telescope the asset's metadata names, in TELESCOPES order."""
-    blob = _blob(asset)
-    found = [key for key, _full, _short, pats in TELESCOPES if any(re.search(p, blob) for p in pats)]
+    order = [t[0] for t in TELESCOPES]
+    title, credit = asset.title.lower(), asset.credit.lower()
+    if GROUND_TITLE.search(title):
+        return []
+    if asset.source in GROUND_ARCHIVES:
+        # An observatory's title may name a space telescope it did not use
+        # ("The Hubble Ultra Deep Field seen with MUSE"), so the credit line
+        # has to name it. A credit that names a telescope on the ground too is
+        # a composite: then the title has to say it as well.
+        found = _named(credit)
+        if GROUND.search(credit):
+            found &= _named(title)
+        return sorted(found, key=order.index)
+    if SURVEY.search(credit):
+        return sorted(_named(title), key=order.index)
+    # "Roman" alone is too common a word (the Roman empire, a person) to trust
+    # outside the dedicated source; the patterns above need the full name.
+    # The archive's own name ("ESA/Hubble") is left out: it says where the
+    # picture is hosted, not what took it (see the fallback below).
+    found = _named(" ".join([credit, title, " ".join(asset.keywords).lower()]))
     # The archive is the fallback when the credit, title and keywords name no
     # telescope: esawebb.org and esahubble.org mostly host their own images.
     # Only a fallback, because each also hosts the other's pictures (an Orion
     # Bar credited to Hubble on esawebb.org read "Webb & Hubble", Dec 7) and
     # ground-based ones (NOAO pictures on esahubble.org read "Hubble").
     src = asset.source.lower()
-    if not found and not _ground_titled(asset) and not GROUND.search(" ".join([asset.credit, asset.title]).lower()):
-        if "esa/webb" in src:
-            found.insert(0, "webb")
-        elif "esa/hubble" in src:
-            found.insert(0, "hubble")
-    if "roman" in src and "roman" not in found:
-        found.insert(0, "roman")
-    order = [t[0] for t in TELESCOPES]
-    return sorted(dict.fromkeys(found), key=order.index)
+    if not found and not GROUND.search(f"{credit} {title}"):
+        found |= {key for key in ("webb", "hubble") if f"esa/{key}" in src}
+    if "roman" in src:
+        found.add("roman")
+    return sorted(found, key=order.index)
 
 
 def telescope_line(asset: ImageAsset) -> str | None:
