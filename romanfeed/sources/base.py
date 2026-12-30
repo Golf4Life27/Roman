@@ -38,10 +38,11 @@ SHOWN_WHOLE_RATIO = 16 / 9 * 0.65
 def sharp_enough(width: int, height: int, min_width: int) -> bool:
     """Big enough for the 16:9 frame. A picture that fills it needs `min_width`.
     One shown whole only has to be as tall as a 16:9 picture of that width:
-    1100 x 1100 on screen is sharper than 1600 x 900."""
+    1100 x 1100 on screen is sharper than 1600 x 900. Thin upright strips are
+    left out: they are mostly rows of cut-outs."""
     if width >= min_width:
         return True
-    return 0 < width <= height * SHOWN_WHOLE_RATIO and height * 16 >= min_width * 9
+    return height * 0.6 <= width <= height * SHOWN_WHOLE_RATIO and height * 16 >= min_width * 9
 
 
 @dataclass

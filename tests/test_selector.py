@@ -243,6 +243,7 @@ def test_square_and_upright_pictures_are_judged_by_their_height(tmp_path, monkey
     from romanfeed.sources.base import sharp_enough
 
     assert sharp_enough(1600, 900, 1600) and sharp_enough(1000, 1000, 1600) and sharp_enough(800, 1200, 1600)
+    assert not sharp_enough(700, 1600, 1600)   # a strip of cut-outs
     assert not sharp_enough(1500, 1200, 1600)   # fills the frame, so its width counts
     assert not sharp_enough(850, 850, 1600) and not sharp_enough(0, 0, 1600)
     # The rule and the renderer agree on which ones are shown whole: a filled frame has no dark edge.
