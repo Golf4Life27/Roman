@@ -1,4 +1,4 @@
-"""Read-only (Dec 31 daily run): channel numbers and what is booked Dec 30-Jan 1. Uploads nothing."""
+"""Read-only (Jan 1 daily run): channel numbers and what is booked Dec 31-Jan 2. Uploads nothing."""
 import re
 from datetime import date, datetime, timedelta, timezone
 
@@ -15,7 +15,7 @@ yr = _query(yta, today - timedelta(days=365), end, "estimatedMinutesWatched")
 print(f"watch hours 12 months to {end}: {float(yr[0]['estimatedMinutesWatched']) / 60:,.1f}")
 for r in _query(yta, today - timedelta(days=365), end, "estimatedMinutesWatched", dimensions="creatorContentType"):
     print("  ", FORMAT_LABELS.get(r["creatorContentType"], r["creatorContentType"]), f"{float(r['estimatedMinutesWatched']) / 60:,.1f}")
-for r in _query(yta, date(2026, 12, 24), today, "views,subscribersGained,subscribersLost", dimensions="day", sort="day"):
+for r in _query(yta, date(2026, 12, 25), today, "views,subscribersGained,subscribersLost", dimensions="day", sort="day"):
     print(r["day"], "views", r["views"], "+%s -%s" % (r["subscribersGained"], r["subscribersLost"]))
 pl = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
 items, tok = [], None
@@ -36,7 +36,7 @@ for i in range(0, len(ids), 50):
         secs = sum(int(x or 0) * k for x, k in zip(m.groups(), (86400, 3600, 60, 1)))
         rows.append((pa or pub, pub, pa, secs, v["status"]["privacyStatus"], v["statistics"].get("viewCount", "0"), v["id"], v["snippet"]["title"][:60]))
 for t, pub, pa, secs, priv, views, vid, title in sorted(rows):
-    if t.date() >= date(2026, 12, 30):
+    if t.date() >= date(2026, 12, 31):
         kind = "Short" if 0 < secs <= 180 else "long " if secs else "live?"
         print(f"{kind} {vid} {priv:8} uploaded {pub:%m-%d %H:%M} CT  publishAt {pa:%m-%d %H:%M} CT  views {views} | {title}" if pa else
               f"{kind} {vid} {priv:8} uploaded {pub:%m-%d %H:%M} CT  (no publishAt) views {views} | {title}")
