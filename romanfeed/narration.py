@@ -261,6 +261,28 @@ def api_key() -> str | None:
     return os.environ.get("GOOGLE_TTS_API_KEY", "").strip() or None
 
 
+def working_key(key: str | None, work: Path) -> str | None:
+    """`key` if the voice service still takes it, else None.
+
+    A key the service refuses (HTTP 401 or 403: the API switched off, the
+    key revoked, billing stopped) would fail every Short of the run, so the
+    run goes on music only, as with no key, and says why. Any other failure
+    keeps the key: it may be passing."""
+    if not key:
+        return key
+    try:
+        synthesize("Space.", work / "voice-check.wav", api_key=key, timeout=30)
+    except RuntimeError as exc:
+        if "HTTP 401" in str(exc) or "HTTP 403" in str(exc):
+            log.warning("the voice service refused the key (%s); this run's Shorts are music only", str(exc)[:120])
+            # Shown on the run's page too: the run passes, so nothing else says it.
+            print("::warning title=No voice::Google's voice service refused the key; Shorts are music only", flush=True)
+            return None
+    except requests.RequestException:
+        pass
+    return key
+
+
 def caption_chunks(text: str, *, start: float, duration: float, words_per_chunk: int = 6) -> list[tuple[float, float, str]]:
     """Split the script into on-screen chunks timed by their share of the characters.
 
