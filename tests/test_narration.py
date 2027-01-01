@@ -101,3 +101,13 @@ def test_a_refused_voice_key_means_music_only_not_a_failed_run(tmp_path, monkeyp
     codes[:] = [200]
     assert narration.working_key("k", tmp_path) == "k"
     assert narration.working_key(None, tmp_path) is None
+
+
+def test_a_story_waits_for_the_voice():
+    from romanfeed import shorts
+    from romanfeed.config import load_config
+
+    cfg = load_config("config/channels/deep-space-ambient.yaml")
+    done, why = shorts._story_short(cfg, None, None, work=None, out_dir=None, cache=None, mode="dry-run", upload=False,
+                                    manifest=None, key=None, done_ids=[])
+    assert done is None and "no voice" in why

@@ -1462,6 +1462,8 @@ def _story_short(cfg: ChannelConfig, ledger: Ledger, parent: Parent | None, *, w
     voices over composed music, with captions; YouTube only."""
     if not key:
         return None, "no text-to-speech key"
+    if not key:
+        return None, "there is no voice to tell it; the story keeps for later"
     story = story or story_mod.next_story(done_ids)
     if story is None:
         left = [x for x in story_mod.STORIES if story_mod.asset_id(x) not in set(done_ids)]

@@ -275,6 +275,8 @@ def working_key(key: str | None, work: Path) -> str | None:
     except RuntimeError as exc:
         if "HTTP 401" in str(exc) or "HTTP 403" in str(exc):
             log.warning("the voice service refused the key (%s); this run's Shorts are music only", str(exc)[:120])
+            # Shown on the run's page too: the run passes, so nothing else says it.
+            print("::warning title=No voice::Google's voice service refused the key; Shorts are music only", flush=True)
             return None
     except requests.RequestException:
         pass
