@@ -1839,7 +1839,7 @@ def run_shorts(cfg: ChannelConfig, *, count: int | None = None, dry_run: bool = 
         # The social cut is rendered whenever the channel has cross-posting
         # accounts set up (to watch while crosspost.mode is off), posted per mode.
         social_on = bool(cfg.crosspost.tiktok_account or cfg.crosspost.instagram_account)
-        key = narration.api_key() if cfg.shorts.narration else None
+        key = narration.working_key(narration.api_key(), work) if cfg.shorts.narration else None
         explained = ledger.explainer_days(cfg.channel.slug)
         seen_objects = recent_short_objects(ledger, cfg.channel.slug, cfg.shorts.repeat_days)
         scale_done = scale_posted(ledger, cfg.channel.slug)

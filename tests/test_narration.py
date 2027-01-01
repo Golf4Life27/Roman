@@ -80,3 +80,24 @@ def test_synthesize_reports_http_errors(monkeypatch, tmp_path):
                         lambda *a, **kw: types.SimpleNamespace(status_code=403, text="API not enabled"))
     with pytest.raises(RuntimeError, match="403"):
         narration.synthesize("Hi.", tmp_path / "v.wav", api_key="K")
+
+
+def test_a_refused_voice_key_means_music_only_not_a_failed_run(tmp_path, monkeypatch):
+    from romanfeed import narration
+
+    class Reply:
+        def __init__(self, code):
+            self.status_code, self.text = code, '{"error": {"code": %d}}' % code
+
+        def json(self):
+            return {"audioContent": ""}
+
+    codes = []
+    monkeypatch.setattr(narration.requests, "post", lambda *a, **k: Reply(codes.pop(0)))
+    codes[:] = [403]
+    assert narration.working_key("k", tmp_path) is None      # switched off: music only
+    codes[:] = [500]
+    assert narration.working_key("k", tmp_path) == "k"       # a passing fault keeps the voice
+    codes[:] = [200]
+    assert narration.working_key("k", tmp_path) == "k"
+    assert narration.working_key(None, tmp_path) is None
