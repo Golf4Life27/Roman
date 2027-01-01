@@ -110,4 +110,4 @@ def test_a_story_waits_for_the_voice():
     cfg = load_config("config/channels/deep-space-ambient.yaml")
     done, why = shorts._story_short(cfg, None, None, work=None, out_dir=None, cache=None, mode="dry-run", upload=False,
                                     manifest=None, key=None, done_ids=[])
-    assert done is None and "no voice" in why
+    assert done is None and "no text-to-speech key" in why
