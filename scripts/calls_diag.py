@@ -1,13 +1,19 @@
-"""Read-only (Jan 1): what Google's voice service answers. Makes and uploads nothing."""
-import os, re, requests
-k = os.environ.get("GOOGLE_TTS_API_KEY", "").strip()
-def show(name, r):
-    t = r.text.replace(k, "[key]") if k else r.text
-    print("==", name, r.status_code, re.sub(r"AIza[\w-]+", "[key]", t)[:1500] if r.status_code != 200 else "OK")
-print("key set:", bool(k))
-b = "https://texttospeech.googleapis.com/v1/"
-show("voices list", requests.get(b + "voices", params={"key": k, "languageCode": "en-US"}, timeout=30))
-for v in ("en-US-Chirp3-HD-Charon", "en-US-Neural2-D", "en-US-Standard-D"):
-    show("speak " + v, requests.post(b + "text:synthesize", params={"key": k}, timeout=30, json={
-        "input": {"text": "Space."}, "voice": {"languageCode": "en-US", "name": v}, "audioConfig": {"audioEncoding": "LINEAR16"}}))
-show("youtube with the same key", requests.get("https://www.googleapis.com/youtube/v3/videos", params={"key": k, "part": "id", "id": "0mcEsL-vC7w"}, timeout=30))
+"""Read-only (Jan 1): what YouTube itself has booked. Makes and uploads nothing."""
+import re
+from datetime import datetime, timedelta, timezone
+from romanfeed.publish.youtube import client
+from romanfeed.state import Ledger
+CT = timezone(timedelta(hours=-6)); yt = client()
+with Ledger("data/state.db") as led:
+    ids = [r[0] for r in led.conn.execute("SELECT youtube_id FROM shorts WHERE channel='deep-space-ambient' AND youtube_id IS NOT NULL ORDER BY created_at DESC LIMIT 14")]
+    ids += [r[0] for r in led.conn.execute("SELECT youtube_id FROM videos WHERE channel='deep-space-ambient' AND youtube_id IS NOT NULL ORDER BY uploaded_at DESC LIMIT 4")] if "uploaded_at" in [c[1] for c in led.conn.execute("PRAGMA table_info(videos)")] else []
+pl = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+ids = list(dict.fromkeys([i["contentDetails"]["videoId"] for i in yt.playlistItems().list(part="contentDetails", playlistId=pl, maxResults=30).execute()["items"]] + ids))
+print(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC")
+rows = []
+for v in yt.videos().list(part="snippet,status,contentDetails", id=",".join(ids[:50])).execute()["items"]:
+    at = v["status"].get("publishAt"); t = datetime.fromisoformat((at or v["snippet"]["publishedAt"]).replace("Z", "+00:00")).astimezone(CT)
+    rows.append((t, "BOOKED" if at else "since", v["status"]["privacyStatus"], v["status"].get("uploadStatus"), v["id"], v["contentDetails"].get("duration"), v["snippet"]["title"], v["snippet"]["description"]))
+for r in sorted(rows, key=lambda r: r[0]): print(f"{r[0]:%b %d %I:%M:%S%p}", *r[1:7])
+for r in sorted(rows, key=lambda r: r[0]):
+    if r[1] == "BOOKED": print("-----", r[4], "\n", r[7][:700])
